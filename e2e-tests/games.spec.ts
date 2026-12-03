@@ -49,8 +49,20 @@ test.describe('Game Listing and Navigation', () => {
     await test.step('Verify game title matches clicked game', async () => {
       if (gameTitle) {
         await expect(page.getByTestId('game-details-title')).toHaveText(gameTitle);
+        await expect(page).toHaveTitle(`${gameTitle} - Tailspin Toys`);
       }
     });
+  });
+
+  test('should name the browser tab after the game on each details page', async ({ page }) => {
+    for (const id of [1, 2]) {
+      await test.step(`Verify tab title for game ${id} uses the game title`, async () => {
+        await page.goto(`/game/${id}`);
+        const gameTitle = await page.getByTestId('game-details-title').textContent();
+        expect(gameTitle).toBeTruthy();
+        await expect(page).toHaveTitle(`${gameTitle} - Tailspin Toys`);
+      });
+    }
   });
 
   test('should display game details with all required information', async ({ page }) => {
