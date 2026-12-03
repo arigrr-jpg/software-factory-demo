@@ -57,9 +57,9 @@ test.describe('Game Listing and Navigation', () => {
     for (const id of [1, 2]) {
       await test.step(`Verify tab title for game ${id} uses the game title`, async () => {
         await page.goto(`/game/${id}`);
-        const gameTitle = await page.getByTestId('game-details-title').textContent();
-        expect(gameTitle).toBeTruthy();
-        await expect(page).toHaveTitle(`${gameTitle} - Tailspin Toys`);
+        const heading = page.getByTestId('game-details-title');
+        await expect(heading).not.toBeEmpty();
+        await expect(page).toHaveTitle(`${await heading.textContent()} - Tailspin Toys`);
       });
     }
   });
