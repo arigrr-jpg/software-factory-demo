@@ -95,6 +95,7 @@ The application lives at the repository root:
 
 - `db/`: Drizzle schema, migrations, transforms, seed, and `games.csv`
 - `src/lib/`: Node SQLite client (`db.ts`) and data-access helpers (`games.ts`)
+- `src/lib/feedback.ts`, `src/lib/feedback-dev-server.ts`, `src/components/FeedbackButton.astro`: dev-only feedback button that files `agent:explore` issues via `gh` (never in the static build)
 - `src/components/`: reusable `.astro` components
 - `src/layouts/`: Astro layout templates
 - `src/pages/`: Astro page routes (`index.astro` listing, `game/[id].astro`, `404.astro`, `about.astro`)

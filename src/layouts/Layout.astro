@@ -1,5 +1,6 @@
 ---
 import Header from "../components/Header.astro"
+import FeedbackButton from "../components/FeedbackButton.astro"
 import "../styles/global.css"
 
 interface Props {
@@ -38,6 +39,8 @@ const { title = "Tailspin Toys" } = Astro.props;
                 <slot />
             </div>
         </main>
+        {/* Files issues with your own gh login, so it never ships. */}
+        {import.meta.env.DEV && <FeedbackButton />}
     </body>
 </html>
 

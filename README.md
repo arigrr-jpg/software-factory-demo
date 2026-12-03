@@ -114,6 +114,8 @@ Four GitHub Actions workflows run Claude Code against issues and pull requests, 
 
 The agent scripts and prompts live in [`.sandcastle/agent-workflows/`](.sandcastle/agent-workflows/), and the skills they use in [`.agents/skills/`](.agents/skills/). Agents commit through a husky pre-commit hook that runs `npm run check`.
 
+**Feedback button (dev only).** Under `npm run dev`, a *Send feedback* button files an issue on `origin`'s GitHub repo with your own `gh` login, labelled `agent:explore` so the explore agent picks it up. It needs `gh auth login`. The endpoint is a Vite dev-server middleware (`src/lib/feedback-dev-server.ts`): it is not part of `npm run build`, accepts requests only from localhost on the dev server's own origin, and allows one issue every 10 seconds.
+
 Setup, under **Settings → Secrets and variables → Actions**:
 
 - `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` locally and paste the token.

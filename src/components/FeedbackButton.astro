@@ -1,0 +1,105 @@
+---
+/**
+ * Dev only: render it behind `import.meta.env.DEV`. Files what you type as a
+ * GitHub issue on your own repo (origin), labelled `agent:explore`, through
+ * the dev server's /__feedback endpoint, which runs `gh issue create` as you.
+ */
+---
+
+<div class="fixed right-4 bottom-4 z-50" data-feedback>
+    <button
+        type="button"
+        data-feedback-open
+        class="rounded-lg border border-dashed border-slate-500 bg-slate-800 px-4 py-2 text-sm text-slate-100 shadow-lg hover:bg-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+    >
+        Send feedback
+    </button>
+    <a data-feedback-link class="mt-2 hidden max-w-xs truncate text-xs text-blue-300 underline" target="_blank" rel="noreferrer"></a>
+
+    <dialog
+        data-feedback-dialog
+        aria-labelledby="feedback-heading"
+        class="m-auto w-full max-w-md rounded-lg bg-slate-800 p-6 text-slate-100 backdrop:bg-slate-900/70"
+    >
+        <form data-feedback-form class="space-y-3">
+            <h2 id="feedback-heading" class="text-lg font-semibold">Send feedback</h2>
+            <p class="text-sm text-slate-400">Files a GitHub issue on your repo, as you. It starts the explore agent.</p>
+            <label for="feedback-title" class="block text-sm font-medium">Title</label>
+            <input
+                id="feedback-title"
+                name="title"
+                required
+                maxlength="200"
+                class="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            />
+            <label for="feedback-description" class="block text-sm font-medium">What happened?</label>
+            <textarea
+                id="feedback-description"
+                name="description"
+                required
+                rows="4"
+                maxlength="5000"
+                class="max-h-[40vh] w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            ></textarea>
+            <p data-feedback-error role="alert" class="hidden text-sm text-red-400"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" data-feedback-cancel class="rounded-lg px-4 py-2 text-sm hover:bg-slate-700">Cancel</button>
+                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
+                    File issue
+                </button>
+            </div>
+        </form>
+    </dialog>
+</div>
+
+<script>
+    const root = document.querySelector<HTMLElement>('[data-feedback]');
+    const dialog = root?.querySelector<HTMLDialogElement>('[data-feedback-dialog]');
+    const form = root?.querySelector<HTMLFormElement>('[data-feedback-form]');
+    const errorEl = root?.querySelector<HTMLElement>('[data-feedback-error]');
+    const link = root?.querySelector<HTMLAnchorElement>('[data-feedback-link]');
+
+    if (root && dialog && form && errorEl && link) {
+        const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+
+        root.querySelector('[data-feedback-open]')?.addEventListener('click', () => dialog.showModal());
+        root.querySelector('[data-feedback-cancel]')?.addEventListener('click', () => dialog.close());
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            errorEl.classList.add('hidden');
+            if (submit) {
+                submit.disabled = true;
+                submit.textContent = 'Filing the issue…';
+            }
+            const data = new FormData(form);
+            try {
+                const response = await fetch('/__feedback', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title: data.get('title'),
+                        description: data.get('description'),
+                        page: location.pathname + location.search,
+                    }),
+                });
+                const result: { issueUrl?: string; error?: string } = await response.json();
+                if (!response.ok || !result.issueUrl) throw new Error(result.error ?? 'Filing failed.');
+                link.href = result.issueUrl;
+                link.textContent = `Issue filed: ${result.issueUrl}`;
+                link.classList.remove('hidden');
+                link.classList.add('block');
+                form.reset();
+                dialog.close();
+            } catch (error) {
+                errorEl.textContent = error instanceof Error ? error.message : String(error);
+                errorEl.classList.remove('hidden');
+            } finally {
+                if (submit) {
+                    submit.disabled = false;
+                    submit.textContent = 'File issue';
+                }
+            }
+        });
+    }
+</script>
