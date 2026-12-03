@@ -24,7 +24,9 @@
     "typecheck": "tsgo --noEmit -p tsconfig.tsgo.json",
     "typecheck:astro": "astro sync && astro check",
     "typecheck:all": "npm run typecheck && npm run typecheck:astro",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "npm run lint && npm run typecheck:all && npm run test:unit",
+    "prepare": "husky"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.12",
@@ -39,6 +41,7 @@
     }
   },
   "devDependencies": {
+    "@ai-hero/sandcastle": "^0.14.2",
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
@@ -48,10 +51,12 @@
     "eslint": "^10.15.0",
     "eslint-plugin-astro": "^3.2.1",
     "globals": "^17.14.0",
+    "husky": "^9.1.7",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.1",
     "tsx": "^4.23.15",
     "typescript-eslint": "^8.73.0",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "zod": "^3.25.76"
   }
 }

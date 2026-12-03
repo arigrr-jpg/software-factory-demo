@@ -101,6 +101,24 @@ npm run typecheck:all    # both of the above
 > [!NOTE]
 > The native compiler is used only for type checking (`--noEmit`); the site is still built by `astro build` (Vite/esbuild). The classic `typescript` package stays on v6 until `typescript-eslint` and `@astrojs/check` support the native API (~TS 7.1); a Dependabot `ignore` in `.github/dependabot.yml` holds the classic `typescript@7` bump until then.
 
+## Software factory
+
+Four GitHub Actions workflows run Claude Code against issues and pull requests, triggered by labels:
+
+| Label | Workflow | What it does |
+| --- | --- | --- |
+| `agent:explore` (issue) | `agent-explore.yml` | Reads every open `agent:explore` issue as a batch, closes duplicates, comments findings, and moves easy calls to `agent:implement` |
+| `agent:implement` (issue) | `agent-implement.yml` | Builds the ticket on a branch and opens a draft PR labelled `agent:review` |
+| `agent:review` (PR) | `agent-review.yml` | Reviews against `CODING_STANDARDS.md` and the ticket, commits fixes, and leaves inline comments for decisions |
+| `agent:implement-spec` (issue) | `agent-implement-spec.yml` | Splits a spec into a queue of tickets and builds them one by one (also runs every 15 minutes) |
+
+The agent scripts and prompts live in [`.sandcastle/agent-workflows/`](.sandcastle/agent-workflows/), and the skills they use in [`.agents/skills/`](.agents/skills/). Agents commit through a husky pre-commit hook that runs `npm run check`.
+
+Setup, under **Settings → Secrets and variables → Actions**:
+
+- `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` locally and paste the token.
+- `FACTORY_PAT`: a fine-grained personal access token for this repository with Issues, Pull requests, Contents, Workflows and Actions set to read/write.
+
 ## License 
 
 This project is licensed under the terms of the MIT open source license. Please refer to the [LICENSE](./LICENSE) for the full terms.

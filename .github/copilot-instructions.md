@@ -77,6 +77,7 @@ This is a crowdfunding platform for games with a developer theme. The applicatio
   - `npm run build` — build the static site (`prebuild` migrates + seeds the local SQLite database)
   - `npm run preview` — serve the built `dist/` output
   - `npm run lint` — ESLint
+  - `npm run check` — lint, both type checks and unit tests (run by the husky pre-commit hook)
   - `npm run test:unit` — Vitest unit tests
   - `npm run test:e2e` — Playwright E2E tests (builds + previews first)
   - `npm run typecheck` — type-check the pure TypeScript with `tsgo` (TypeScript 7 native compiler, via `@typescript/native-preview`) using `tsconfig.tsgo.json`
@@ -102,3 +103,6 @@ The application lives at the repository root:
 - `e2e-tests/`: Playwright E2E tests (home, games, accessibility)
 - `drizzle.config.ts`, `vitest.config.ts`, `astro.config.mjs`, `playwright.config.ts`: tooling config
 - `README.md`: Project documentation
+- `.sandcastle/agent-workflows/`: scripts and prompts for the label-driven agent workflows (`.github/workflows/agent-*.yml`)
+- `.agents/skills/` (linked from `.claude/skills`): skills those agents use
+- `CODING_STANDARDS.md`, `GLOSSARY.md`: entry points the agents read
