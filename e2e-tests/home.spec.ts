@@ -24,4 +24,11 @@ test.describe('Home Page', () => {
     // Check that the welcome message is present using more specific locator
     await expect(page.getByText('Find your next game! And maybe even back one! Explore our collection!')).toBeVisible();
   });
+
+  test('should render the hero heading and subtitle in yellow', async ({ page }) => {
+    // Tailwind v4 yellow-300
+    const yellow300 = 'oklch(0.905 0.182 98.111)';
+    await expect(page.getByTestId('page-hero-title')).toHaveCSS('color', yellow300);
+    await expect(page.getByTestId('page-hero-subtitle')).toHaveCSS('color', yellow300);
+  });
 });
