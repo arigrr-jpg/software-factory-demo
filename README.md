@@ -103,7 +103,7 @@ npm run typecheck:all    # both of the above
 
 ## Software factory
 
-Four GitHub Actions workflows run Claude Code against issues and pull requests, triggered by labels:
+Four GitHub Actions workflows run GitHub Copilot CLI against issues and pull requests, triggered by labels:
 
 | Label | Workflow | What it does |
 | --- | --- | --- |
@@ -116,9 +116,10 @@ The agent scripts and prompts live in [`.sandcastle/agent-workflows/`](.sandcast
 
 **Feedback button (dev only).** Under `npm run dev`, a *Send feedback* button files an issue on `origin`'s GitHub repo with your own `gh` login, labelled `agent:explore` so the explore agent picks it up. It needs `gh auth login`. The endpoint is a Vite dev-server middleware (`src/lib/feedback-dev-server.ts`): it is not part of `npm run build`, accepts requests only from localhost on the dev server's own origin, and allows one issue every 10 seconds.
 
+The agent jobs grant the built-in `GITHUB_TOKEN` the `copilot-requests: write` permission for Copilot inference; no Copilot token secret is needed. In a personally owned repository, usage is billed to the repository owner's Copilot seat.
+
 Setup, under **Settings → Secrets and variables → Actions**:
 
-- `CLAUDE_CODE_OAUTH_TOKEN`: run `claude setup-token` locally and paste the token.
 - `FACTORY_PAT`: a fine-grained personal access token for this repository with Issues, Pull requests, Contents, Workflows and Actions set to read/write.
 
 ## License 
