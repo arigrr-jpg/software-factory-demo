@@ -23,7 +23,7 @@ export const writeJson = (filename: string, value: unknown): void => {
 
 // The one agent every factory workflow runs. The job passes a GitHub token
 // scoped to Copilot Requests and read-only repository access.
-export const copilotAgent = () =>
+export const copilotAgent = (): ReturnType<typeof sandcastle.copilot> =>
   sandcastle.copilot("claude-opus-5.5", {
     env: {
       GITHUB_TOKEN: required("GITHUB_TOKEN"),
