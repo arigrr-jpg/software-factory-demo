@@ -28,7 +28,7 @@ test.describe('Home Page', () => {
   test('should render the hero heading and subtitle in yellow', async ({ page }) => {
     // Tailwind v4 yellow-300
     const yellow300 = 'oklch(0.905 0.182 98.111)';
-    await expect(page.getByTestId('page-hero-title')).toHaveCSS('color', yellow300);
-    await expect(page.getByTestId('page-hero-subtitle')).toHaveCSS('color', yellow300);
+    await expect(page.getByRole('heading', { name: 'Welcome to Tailspin Toys', level: 1 })).toHaveCSS('color', yellow300);
+    await expect(page.getByText('Find your next game! And maybe even back one! Explore our collection!')).toHaveCSS('color', yellow300);
   });
 });
