@@ -1,0 +1,63 @@
+# Glosario del workshop
+
+Vocabulario común del workshop de desarrollo agéntico: la teoría, la práctica y la demo usan estas palabras y ninguna otra. Los términos que vienen de las fuentes o de las herramientas en inglés se quedan en inglés.
+
+## La evolución
+
+**Prompt**:
+Una instrucción a un modelo, de una sola vez, cuyo resultado revisa una persona.
+_Evitar_: consulta, petición
+
+**Agente**:
+Un modelo que usa herramientas por su cuenta hasta terminar una tarea.
+_Evitar_: agent, bot, asistente
+
+**Inner loop**:
+El ciclo propio del agente: decide, usa una herramienta, mira el resultado y repite.
+_Evitar_: bucle interno, agent loop
+
+**Outer loop**:
+Un ciclo alrededor del agente que lo vuelve a ejecutar hasta que las verificaciones automáticas pasan.
+_Evitar_: bucle externo, bucle hasta verde
+
+**Software factory**:
+Varios outer loops encadenados por eventos, de la idea al pull request, con una persona que aprueba al final.
+_Evitar_: fábrica de software, dark factory (solo como analogía)
+
+## Piezas
+
+**Skill**:
+Un paquete de instrucciones reutilizable que un agente carga cuando la tarea lo pide.
+_Evitar_: comando, plantilla de prompt
+
+**Phase**:
+Un paso de la software factory con una sola responsabilidad; en la práctica se ejecuta a mano como skill y en la demo la dispara una etiqueta.
+_Provisional_
+_Evitar_: rol, etapa
+
+## Phases
+
+**Explore**:
+La phase que lee los tickets, agrupa duplicados y decide si cada uno está listo para implementarse.
+_Provisional_
+_Evitar_: Triage, Planner
+
+**Decompose**:
+La phase que corta una spec en una cola ordenada de tickets.
+_Provisional_
+_Evitar_: Planner
+
+**Implement**:
+La phase que construye un ticket en una rama y abre un pull request.
+_Provisional_
+_Evitar_: Implementer, QA
+
+**Review**:
+La phase que revisa un pull request, corrige lo que nadie tiene que decidir y deja a la persona solo las decisiones.
+_Provisional_
+_Evitar_: Reviewer
+
+**Human gate**:
+El punto en el que una persona aprueba y hace el merge; la software factory nunca lo salta.
+_Provisional_
+_Evitar_: compuerta humana, Release

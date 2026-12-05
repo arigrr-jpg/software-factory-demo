@@ -68,7 +68,7 @@ function send(res: ServerResponse, status: number, body: object): void {
 export function feedbackDevServer(): Plugin {
     let lastFiledAt = 0;
     return {
-        name: 'tailspin-feedback-dev-server',
+        name: 'bktbank-feedback-dev-server',
         apply: 'serve',
         configureServer(server) {
             server.middlewares.use(FEEDBACK_PATH, async (req, res) => {

@@ -7,6 +7,7 @@
     "db/**/*.ts",
     "src/lib/**/*.ts",
     "src/types/**/*.ts",
+    "api/**/*.ts",
     "e2e-tests/**/*.ts",
     "drizzle.config.ts",
     "playwright.config.ts",

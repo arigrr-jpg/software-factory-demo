@@ -70,7 +70,7 @@ npm ci
 
 ### Database / Build-Time Data
 
-**Symptom**: Empty pages, `no such table`, or a build that produces no game pages.
+**Symptom**: Empty pages, `no such table`, or a build that produces no account pages.
 
 The SQLite database must be migrated and seeded **before** `astro build`. The `prebuild` and `predev` npm hooks run the TypeScript migration and seed tasks in `db/` automatically when you use `npm run build` or `npm run dev`. To set up the database on its own:
 
@@ -78,8 +78,8 @@ The SQLite database must be migrated and seeded **before** `astro build`. The `p
 npm run db:setup     # db:migrate + db:seed
 ```
 
-- The database lives at `tailspin.db` (gitignored) and is regenerated from `db/games.csv`.
-- To force a clean rebuild: `rm -f tailspin.db && rm -rf dist && npm run build`.
+- The database lives at `bktbank.db` (gitignored) and is regenerated from `db/*.csv`.
+- To force a clean rebuild: `rm -f bktbank.db && rm -rf dist && npm run build`.
 
 ---
 
@@ -89,12 +89,12 @@ npm run db:setup     # db:migrate + db:seed
 
 1. **Read the failing assertion** — Vitest prints expected vs received inline.
 2. **In-memory database**: Helper tests build a fresh `:memory:` Node SQLite database, run migrations, and seed fixtures per test. If a schema change isn't reflected, regenerate migrations with `npm run db:generate`.
-3. **Determinism**: Star ratings are derived from a stable hash of the title (`ratingFromTitle`) — never `Math.random`. A flaky rating assertion usually means non-deterministic data crept in.
+3. **Determinism**: Seed data and amounts are fixed integer cents — never `Math.random` or `Date.now`. A flaky assertion on balances or dates usually means non-deterministic data crept in.
 
 Run a single file:
 
 ```bash
-npx vitest run src/lib/games.test.ts
+npx vitest run src/lib/accounts.test.ts
 ```
 
 ---
@@ -115,7 +115,7 @@ npx vitest run src/lib/games.test.ts
 **Symptom**: Unit tests, lint, or type checks pass locally but fail in CI (or vice versa).
 
 - **Node version mismatch**: CI uses the current Node LTS release.
-- **Database state**: CI always builds from a clean seed. Locally, delete `tailspin.db` and rebuild if you suspect stale data.
+- **Database state**: CI always builds from a clean seed. Locally, delete `bktbank.db` and rebuild if you suspect stale data.
 
 ---
 

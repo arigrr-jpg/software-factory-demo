@@ -1,1 +1,113 @@
 @import "tailwindcss";
+
+/* El tema se controla con la clase `dark` en <html> (ver Layout.astro y AppNav.astro). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Paleta BKT, sobria y alineada con la web actual de Bankinter: blanco, grises y el naranja como
+ * acento. Naranja de relleno #ff821c (siempre con texto oscuro encima) y naranja de texto #bd4313
+ * en modo claro. El turquesa marca solo las cuentas de ahorro. Nada de degradados ni brillos.
+ */
+@theme {
+  --color-ink-950: #121415;
+  --color-ink-900: #191b1c;
+  --color-ink-800: #222527;
+  --color-ink-700: #2c3033;
+  --color-orange-500: #ff821c;
+  --color-orange-600: #f76900;
+  --color-orange-700: #bd4313;
+  /* Asap (OFL): la alternativa libre más parecida a BankinterSans, servida desde @fontsource-variable/asap. */
+  --font-sans: "Asap Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+
+  /* Movimiento del diálogo "Proponer cambio" (se anula con prefers-reduced-motion, más abajo). */
+  --animate-rise: rise 280ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  --animate-pop: pop 520ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  --animate-ripple: ripple 1.4s ease-out 2;
+  --animate-wiggle: wiggle 900ms ease-in-out 1;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.4); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes ripple {
+    from { opacity: 0.7; transform: scale(1); }
+    to { opacity: 0; transform: scale(1.9); }
+  }
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-12deg); }
+    40% { transform: rotate(10deg); }
+    60% { transform: rotate(-6deg); }
+    80% { transform: rotate(3deg); }
+  }
+}
+
+/*
+ * Tema claro (por defecto): se reasignan los tokens que usan las utilidades (text-white, text-slate-*,
+ * ink-*, matices 300) para que el mismo marcado funcione en ambos temas. Las superficies que siguen
+ * oscuras en modo claro llevan `.on-dark`, que restaura los valores del tema oscuro para su subárbol.
+ */
+html:not(.dark) {
+  color-scheme: light;
+  --page-bg: #f5f6fa;
+  --surface: #ffffff;
+  --surface-border: #d0d5e2;
+  --color-white: #191b1c;
+  --color-slate-100: #191b1c;
+  --color-slate-200: #2b2f31;
+  --color-slate-300: #3d4452;
+  --color-slate-400: #5f6a83;
+  --color-ink-800: #ffffff;
+  --color-ink-900: #ffffff;
+  --color-orange-400: #bd4313;
+  --color-orange-300: #bd4313;
+  --color-emerald-300: #065f46;
+  --color-rose-300: #b42318;
+  --color-teal-300: #0f6b67;
+}
+
+html.dark {
+  color-scheme: dark;
+  --page-bg: var(--color-ink-950);
+  --surface: var(--color-ink-900);
+  --surface-border: rgb(255 255 255 / 0.1);
+}
+
+.on-dark {
+  --color-white: #ffffff;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #a3acbf;
+  --color-ink-800: #222527;
+  --color-ink-900: #191b1c;
+  --color-orange-400: #ff9a45;
+  --color-orange-300: #ffb26e;
+  --color-emerald-300: #6ee7b7;
+  --color-rose-300: #fda4af;
+  --color-teal-300: #5eead4;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body {
+    background-color: var(--page-bg);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible { outline: 2px solid var(--color-orange-400); outline-offset: 3px; border-radius: 0.5rem; }
+}
+
+@layer components {
+  .surface {
+    background: var(--surface);
+    border: 1px solid var(--surface-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

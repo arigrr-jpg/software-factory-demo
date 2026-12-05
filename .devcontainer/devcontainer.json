@@ -1,7 +1,7 @@
 // For format details, see https://aka.ms/devcontainer.json. For config options, see the
 // README at: https://github.com/devcontainers/templates/tree/main/src/typescript-node
 {
-	"name": "Tailspin Toys (Astro + Drizzle + Node SQLite)",
+	"name": "BKT Bank (Astro + Drizzle + Node SQLite)",
 	"image": "mcr.microsoft.com/devcontainers/typescript-node:5-26-bookworm",
 	"features": {
 		"ghcr.io/devcontainers/features/github-cli:1": {}

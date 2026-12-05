@@ -1,0 +1,115 @@
+---
+import BrandMark from './BrandMark.astro';
+import FeedbackButton from './FeedbackButton.astro';
+import Icon from './Icon.astro';
+import type { IconName } from '../types/icons';
+
+interface NavLink {
+  href: string;
+  label: string;
+  testId: string;
+  icon: IconName;
+}
+
+const links: NavLink[] = [
+  { href: '/', label: 'Posición global', testId: 'nav-home', icon: 'home' },
+  { href: '/cards', label: 'Tarjetas', testId: 'nav-cards', icon: 'card' },
+  { href: '/about', label: 'Acerca de', testId: 'nav-about', icon: 'info' },
+];
+
+// Dev: files issues with your gh login. Deployed with PUBLIC_WORKSHOP_FEEDBACK=true: through the /api/feedback function.
+const feedbackMode = import.meta.env.DEV
+  ? 'dev'
+  : import.meta.env.PUBLIC_WORKSHOP_FEEDBACK === 'true'
+    ? 'workshop'
+    : null;
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const isActive = (href: string): boolean =>
+  href === '/' ? path === '/' || path.startsWith('/accounts') : path.startsWith(href);
+---
+
+<aside class="lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:flex lg:flex-col lg:border-r lg:border-white/10 lg:bg-ink-900">
+  <div class="flex items-center justify-between px-5 py-4 lg:px-7 lg:py-8">
+    <a href="/" class="flex items-center gap-3" data-testid="brand">
+      <BrandMark />
+      <span class="text-xl font-bold tracking-tight text-white">BKT <span class="text-orange-400">Bank</span></span>
+    </a>
+    <button
+      type="button"
+      data-theme-toggle
+      data-testid="theme-toggle"
+      aria-label="Cambiar a modo claro"
+      class="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-white/5 text-slate-200 transition hover:border-orange-500 hover:text-white"
+    >
+      <Icon name="sun" class="hidden h-5 w-5 dark:block" />
+      <Icon name="moon" class="h-5 w-5 dark:hidden" />
+    </button>
+  </div>
+
+  <nav
+    aria-label="Principal"
+    class="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-white/10 bg-ink-800 p-1.5 shadow-lg shadow-black/10 lg:static lg:inset-auto lg:mx-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+  >
+    <ul class="grid auto-cols-fr grid-flow-col gap-1 lg:flex lg:flex-col lg:gap-1.5">
+      {links.map((link) => {
+        const active = isActive(link.href);
+        return (
+          <li>
+            <a
+              href={link.href}
+              data-testid={link.testId}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'group flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium transition lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm',
+                active
+                  ? 'bg-orange-500 text-ink-950'
+                  : 'text-slate-300 hover:bg-white/5 hover:text-white',
+              ]}
+            >
+              <Icon name={link.icon} class="h-5 w-5 shrink-0" />
+              {link.label}
+            </a>
+          </li>
+        );
+      })}
+      {feedbackMode && <FeedbackButton mode={feedbackMode} />}
+    </ul>
+  </nav>
+
+  <div class="mt-auto hidden space-y-4 p-4 lg:block">
+    <div class="surface rounded-2xl p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400"><Icon name="shield" /></span>
+      <p class="mt-3 text-sm font-semibold text-white">Tu dinero, en tiempo real</p>
+      <p class="mt-1 text-xs leading-relaxed text-slate-300">Controla gastos, tarjetas y ahorro desde un único panel.</p>
+    </div>
+    <div class="flex items-center gap-3 rounded-2xl border border-white/10 p-3">
+      <span class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-500/15 text-sm font-bold text-white" aria-hidden="true">AM</span>
+      <div class="min-w-0">
+        <p class="truncate text-sm font-semibold text-white">Ana Martín</p>
+        <p class="truncate text-xs text-slate-400">Cliente demo</p>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+
+  function sync(): void {
+    const dark = root.classList.contains('dark');
+    button?.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+  }
+
+  button?.addEventListener('click', () => {
+    const dark = root.classList.toggle('dark');
+    try {
+      localStorage.setItem('theme', dark ? 'dark' : 'light');
+    } catch {
+      /* almacenamiento no disponible: el tema solo dura la sesión */
+    }
+    sync();
+  });
+  sync();
+</script>

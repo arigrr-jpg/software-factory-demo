@@ -1,0 +1,4 @@
+account_iban,label,network,last4,expiry,status
+ES0001820000000000000001,Débito Nómina,Visa,4821,2029-06,Activa
+ES0001820000000000000001,Crédito Oro,Mastercard,7743,2028-11,Activa
+ES0001820000000000000003,Débito Compartida,Visa,1190,2027-03,Bloqueada

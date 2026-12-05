@@ -14,7 +14,7 @@ export interface DatabaseConnection {
 }
 
 /** Default local SQLite file used for dev/build when DATABASE_URL is unset. */
-const DEFAULT_DATABASE_URL = 'file:tailspin.db';
+const DEFAULT_DATABASE_URL = 'file:bktbank.db';
 
 let cachedDb: Database | undefined;
 

@@ -7,15 +7,15 @@ applyTo: '**/*.test.ts'
 
 Unit tests run with **Vitest** (`npm run test:unit`). They cover the two highest-value, framework-free layers:
 
-1. **Pure transforms** (`db/transforms.ts`) — CSV parsing, description building, de-duplication, deterministic ratings.
-2. **Data-access helpers** (`src/lib/games.ts`) — ordering, lookups — exercised against a real in-memory **Node SQLite** database.
+1. **Pure transforms** (`db/transforms.ts`) — CSV parsing, euro → cents conversion, category de-duplication.
+2. **Data-access helpers** (`src/lib/accounts.ts`) — balances, ordering, lookups — exercised against a real in-memory **Node SQLite** database.
 
 > [!IMPORTANT]
 > Keep tests independent of the Astro runtime. Helpers accept an **injectable `db`** argument; tests pass an in-memory database, pages pass the real client. Never start an Astro server to unit test data logic.
 
 ## File Structure
 
-- Co-locate tests next to the code: `transforms.test.ts` beside `transforms.ts`, `games.test.ts` beside `games.ts`.
+- Co-locate tests next to the code: `transforms.test.ts` beside `transforms.ts`, `accounts.test.ts` beside `accounts.ts`.
 - Name pattern: `<module>.test.ts`.
 - Use `describe('<module / function>')` blocks and `it('does X when Y')` cases.
 - Add type annotations on helpers and fixtures — this codebase requires explicit types.
@@ -50,21 +50,21 @@ describe('ratingFromTitle', () => {
 ```ts
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
-import { getAllGames, getGameById } from './games';
+import { getAllAccounts } from './accounts';
 
-describe('getAllGames', () => {
+describe('getAllAccounts', () => {
   let db: Awaited<ReturnType<typeof createTestDatabase>>;
 
   beforeEach(async () => {
     db = await createTestDatabase();
-    // …seed publishers, categories, games…
+    // …seed accounts, categories, transactions…
   });
 
-  it('returns games ordered by title with their relations', async () => {
-    const games = await getAllGames(db);
-    const titles = games.map((g) => g.title);
-    expect(titles).toEqual([...titles].sort());
-    expect(games[0].category).not.toBeNull();
+  it('returns accounts ordered by name with their balance in cents', async () => {
+    const accounts = await getAllAccounts(db);
+    const names = accounts.map((a) => a.name);
+    expect(names).toEqual([...names].sort());
+    expect(Number.isInteger(accounts[0].balanceCents)).toBe(true);
   });
 });
 ```
@@ -72,9 +72,9 @@ describe('getAllGames', () => {
 ## Required Coverage
 
 - Success cases with valid data
-- Not-found cases (`getGameById` for a missing id returns `null`)
+- Not-found cases (`getAccountById` for a missing id returns `null`)
 - Empty database/collection scenarios
-- Ordering guarantees (alphabetical by title) — static builds depend on this being deterministic
+- Ordering guarantees (accounts by name, transactions newest first) — static builds depend on this being deterministic
 - Determinism of seed-derived values
 
 ## Best Practices
@@ -82,5 +82,5 @@ describe('getAllGames', () => {
 - Follow Arrange-Act-Assert.
 - One behaviour per `it`; avoid asserting unrelated things in a single case.
 - Don't mock the database — an in-memory Node SQLite instance is fast and exercises real SQL/joins.
-- Keep fixtures minimal but representative of relationships (game → publisher, game → category).
+- Keep fixtures minimal but representative of relationships (transaction → account, transaction → category).
 - If a schema change breaks tests, regenerate migrations with `npm run db:generate` and update fixtures.

@@ -1,6 +1,6 @@
 import { defineConfig } from 'drizzle-kit';
 
-const url = process.env.DATABASE_URL ?? 'file:tailspin.db';
+const url = process.env.DATABASE_URL ?? 'file:bktbank.db';
 
 export default defineConfig({
     dialect: 'sqlite',
