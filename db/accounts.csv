@@ -1,0 +1,4 @@
+iban,name,type,currency,opening_balance
+ES0001820000000000000001,Cuenta Nómina,Corriente,EUR,1200.00
+ES0001820000000000000002,Cuenta Ahorro,Ahorro,EUR,8500.00
+ES0001820000000000000003,Cuenta Compartida,Corriente,EUR,350.00

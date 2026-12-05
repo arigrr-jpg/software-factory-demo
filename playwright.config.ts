@@ -55,6 +55,8 @@ export default defineConfig({
   /* Build the static site and serve it before starting the tests */
   webServer: {
     command: 'npm run build && npm run preview -- --port 4321 --host',
+    // Builds the workshop "Proponer cambio" button; the tests mock its /api/feedback function.
+    env: { PUBLIC_WORKSHOP_FEEDBACK: 'true' },
     url: 'http://localhost:4321',
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000, // 2 minutes to allow for build + seed

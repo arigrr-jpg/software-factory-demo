@@ -50,7 +50,7 @@ describe('parseFeedback', () => {
 describe('fileFeedbackIssue', () => {
     it("files a labelled issue on origin's repo", async () => {
         const { run, calls } = fakeRun('git@github.com:acme/toys.git');
-        const result = await fileFeedbackIssue(run, { title: 'Bug', description: 'Broke', page: '/game/1' });
+        const result = await fileFeedbackIssue(run, { title: 'Bug', description: 'Broke', page: '/accounts/1' });
 
         expect(result).toEqual({ status: 201, issueUrl: 'https://github.com/acme/toys/issues/7' });
         const [, ghArgs] = calls[1];
@@ -58,7 +58,7 @@ describe('fileFeedbackIssue', () => {
             'issue', 'create',
             '--repo', 'acme/toys',
             '--title', 'Bug',
-            '--body', '_Sent from the feedback button on `/game/1`._\n\nBroke\n',
+            '--body', '_Sent from the feedback button on `/accounts/1`._\n\nBroke\n',
             '--label', 'agent:explore',
         ]);
     });

@@ -1,11 +1,35 @@
 # Glossary
 
-Tailspin Toys is a crowdfunding site for games with a developer theme.
+BKT Bank is a fictional online bank: a customer sees their accounts, their transactions and their cards. Code uses the English term; the UI shows the Spanish one in brackets.
 
-- **Game**: a project seeking funding. Has a title, description, star rating,
-  one category and one publisher (`games` table).
-- **Publisher**: the studio behind a game (`publishers` table).
-- **Category**: a game's genre (`categories` table).
-- **Star rating**: a game's 0–5 rating (`games.star_rating`).
-- **Catalog**: the full set of games, seeded from `db/games.csv` and exported
-  to `db/catalog.json` by `npm run db:export`.
+**Account** (Cuenta):
+A place where the customer's money is held, identified by its IBAN, with a type (Corriente, Ahorro) and a currency (`accounts` table).
+_Avoid_: wallet, deposit
+
+**Balance** (Saldo):
+An account's opening balance plus the sum of its transactions, in cents. It is computed, never stored.
+_Avoid_: total, funds
+
+**Global position** (Posición global):
+All of the customer's accounts and their combined balance, shown on the home page.
+_Avoid_: dashboard, overview
+
+**Transaction** (Movimiento):
+A single debit or credit on an account, with a booking date, a description, a category and a signed amount in cents (`transactions` table).
+_Avoid_: movement, operation, payment
+
+**Debit** (Cargo) / **Credit** (Abono):
+A transaction with a negative amount (money out) / a positive amount (money in).
+_Avoid_: expense / income as a sign of the amount
+
+**Category** (Categoría):
+The spending group a transaction belongs to, such as Vivienda or Supermercado (`categories` table).
+_Avoid_: tag, type
+
+**Card** (Tarjeta):
+A debit or credit card linked to an account, shown by its network, last four digits, expiry and status (`cards` table).
+_Avoid_: payment method
+
+**Amount in cents**:
+Every money value in the app: a signed integer number of euro cents. It becomes euros only when formatted for display.
+_Avoid_: price, float amount

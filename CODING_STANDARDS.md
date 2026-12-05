@@ -1,10 +1,10 @@
 # Coding Standards
 
 The factory's agents (implement, review, decompose) read this file. The rules
-themselves live in the Copilot instruction files, so humans and every agent
+themselves live in `AGENTS.md` and the instruction files, so humans and every agent
 read the same source:
 
-- [`.github/copilot-instructions.md`](.github/copilot-instructions.md): project
+- [`AGENTS.md`](AGENTS.md): project
   overview, data-layer and Astro patterns, required checks.
 - [`.github/instructions/`](.github/instructions/): per-area rules. Read the
   ones whose `applyTo` matches the files you touch:

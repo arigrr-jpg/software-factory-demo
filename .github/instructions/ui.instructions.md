@@ -4,7 +4,7 @@ description: 'Central UI strategy and component development philosophy'
 
 # UI Component Strategy
 
-This file defines the central UI development strategy for Tailspin Toys. Technology-specific guidance is in separate instruction files.
+This file defines the central UI development strategy for BKT Bank. Technology-specific guidance is in separate instruction files.
 
 ## Component Architecture
 
@@ -24,7 +24,7 @@ Refer to technology-specific instruction files:
 
 - Every interactive element MUST include a `data-testid` attribute
 - Use descriptive test IDs that identify the element's purpose and context
-- Examples: `data-testid="game-card-{game.id}"`, `data-testid="submit-button"`, `data-testid="nav-home"`
+- Examples: `data-testid="account-card-{account.id}"`, `data-testid="submit-button"`, `data-testid="nav-home"`
 
 ### Accessibility
 
@@ -34,7 +34,7 @@ Refer to technology-specific instruction files:
 - Loading states should use `role="status"` and `aria-live="polite"` for screen reader announcements
 - Include Escape key handlers for dismissible elements (menus, modals)
 - Ensure keyboard navigation works for all interactive elements, with proper focus management
-- Include visible focus states: `focus:ring-2 focus:ring-blue-500 focus:outline-none`
+- Include visible focus states: `focus:ring-2 focus:ring-orange-500 focus:outline-none`
 - Maintain sufficient color contrast (especially in dark theme)
 
 ### Design Consistency

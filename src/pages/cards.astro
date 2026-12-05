@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import PaymentCard from '../components/PaymentCard.astro';
+import PageHero from '../components/PageHero.astro';
+import EmptyState from '../components/EmptyState.astro';
+import Icon from '../components/Icon.astro';
+import { getDatabase } from '../lib/db';
+import { getAllCards } from '../lib/accounts';
+
+export const prerender = true;
+
+const cards = await getAllCards(getDatabase());
+const active = cards.filter((card) => card.status === 'Activa').length;
+---
+
+<Layout title="BKT Bank - Tarjetas">
+  <PageHero eyebrow="Pagos" title="Tarjetas" subtitle="Tus tarjetas de débito y crédito." />
+
+  {cards.length > 0 && (
+    <p class="-mt-2 mb-8 flex flex-wrap gap-3 text-sm">
+      <span class="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3.5 py-1.5 font-medium text-emerald-300">
+        <Icon name="shield" class="h-4 w-4" /> {active} activas
+      </span>
+      <span class="inline-flex items-center gap-2 rounded-full bg-rose-500/15 px-3.5 py-1.5 font-medium text-rose-300">
+        <Icon name="lock" class="h-4 w-4" /> {cards.length - active} bloqueadas
+      </span>
+    </p>
+  )}
+
+  {cards.length === 0 ? (
+    <EmptyState text="No hay tarjetas disponibles." />
+  ) : (
+    <div class="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-3" data-testid="cards-grid">
+      {cards.map((card) => <PaymentCard card={card} />)}
+    </div>
+  )}
+</Layout>

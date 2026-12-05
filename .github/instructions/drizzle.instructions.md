@@ -9,20 +9,21 @@ The app's data lives in a local SQLite database accessed through **Drizzle ORM**
 
 ## Layout
 
-- `db/schema.ts` — Drizzle table definitions (`publishers`, `categories`, `games`) and inferred row types. The single source of truth for the schema.
-- `db/transforms.ts` — **pure** functions (CSV parsing, description building, de-duplication, deterministic `ratingFromTitle`). No DB access — easy to unit test.
-- `db/seed.ts` — idempotent seeding from `db/games.csv` using the transforms.
+- `db/schema.ts` — Drizzle table definitions (`accounts`, `categories`, `transactions`, `cards`) and inferred row types. The single source of truth for the schema.
+- `db/transforms.ts` — **pure** functions (CSV parsing, euro → cents conversion, category de-duplication and descriptions). No DB access — easy to unit test.
+- `db/seed.ts` — idempotent seeding from `db/accounts.csv`, `db/transactions.csv` and `db/cards.csv` using the transforms.
 - `db/migrate.ts` — applies generated migrations.
 - `db/migrations/` — generated SQL migrations (do not hand-edit).
 - `db/test-helpers.ts` — `createTestDatabase()` returns a migrated in-memory Node SQLite db for tests.
-- `src/lib/db.ts` — `createDatabase(url)` / `getDatabase()` build the Drizzle client from `DATABASE_URL` (defaults to the local `tailspin.db` file).
-- `src/lib/games.ts` — typed, **injectable-db** data-access helpers used by pages and tests.
+- `src/lib/db.ts` — `createDatabase(url)` / `getDatabase()` build the Drizzle client from `DATABASE_URL` (defaults to the local `bktbank.db` file).
+- `src/lib/accounts.ts` — typed, **injectable-db** data-access helpers used by pages and tests.
+- `src/lib/money.ts`, `src/lib/insights.ts` — pure formatting and metrics over already-loaded data.
 
 ## Schema Conventions
 
 - Use `sqliteTable` with explicit column names (`text`, `integer`, `real`).
 - Primary keys: `integer('id').primaryKey({ autoIncrement: true })`.
-- Mark required columns `.notNull()`; nullable columns (e.g. `starRating`) are left nullable.
+- Mark required columns `.notNull()`; nullable columns (e.g. `categories.description`) are left nullable.
 - Foreign keys use `.references(() => other.id)`.
 - Export inferred types (`typeof table.$inferSelect`) and build app-facing types from them — don't redeclare row shapes by hand.
 
@@ -43,21 +44,23 @@ Helpers take the `db` instance as their first argument so they work both with th
 ```ts
 import { asc, count, eq } from 'drizzle-orm';
 import type { Database } from './db';
-import { games } from '../../db/schema';
+import { accounts } from '../../db/schema';
 
-export async function getAllGameIds(db: Database): Promise<number[]> {
-  const rows = await db.select({ id: games.id }).from(games).orderBy(asc(games.title));
+export async function getAllAccountIds(db: Database): Promise<number[]> {
+  const rows = await db.select({ id: accounts.id }).from(accounts).orderBy(asc(accounts.name));
   return rows.map((r) => r.id);
 }
 ```
 
-- Always `order by` a stable column (title) so static builds are deterministic.
-- Map raw rows to the app-facing `Game`/`Publisher`/`Category` types in one place; don't leak Drizzle row shapes into components.
-- Keep ordering/lookup logic in `games.ts`, not in pages.
+- Always `order by` a stable column (account name, booking date then id) so static builds are deterministic.
+- Map raw rows to the app-facing `Account`/`Transaction`/`Category`/`BankCard` types in one place; don't leak Drizzle row shapes into components.
+- Keep ordering/lookup logic in `src/lib/` helpers, not in pages.
 
 ## Determinism
 
-Seed-derived values must be reproducible across builds. Derive star ratings from a stable hash of the title (`ratingFromTitle`) — **never** `Math.random()`.
+Seed-derived values must be reproducible across builds — **never** `Math.random()` or `Date.now()`.
+
+Money is always **integer cents**, signed: negative = debit, positive = credit. Never store or compute money as a float; format it only at the edge with `src/lib/money.ts`.
 
 ## Testing
 

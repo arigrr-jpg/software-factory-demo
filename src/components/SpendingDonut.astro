@@ -1,0 +1,66 @@
+---
+import Amount from './Amount.astro';
+import { categoryStyle } from '../lib/categories';
+import { formatMoney } from '../lib/money';
+import type { CategorySpend } from '../lib/insights';
+
+interface Props {
+  spending: CategorySpend[];
+  currency?: string;
+}
+
+const { spending, currency = 'EUR' } = Astro.props;
+const top = spending.slice(0, 5);
+const rest = spending.slice(5);
+const slices = rest.length > 0
+  ? [...top, { name: 'Otros', cents: rest.reduce((s, c) => s + c.cents, 0), share: rest.reduce((s, c) => s + c.share, 0) }]
+  : top;
+const totalCents = spending.reduce((sum, item) => sum + item.cents, 0);
+
+const GAP = 1.2;
+let offset = 0;
+const arcs = slices.map((slice) => {
+  const length = Math.max(slice.share * 100 - GAP, 0.5);
+  const arc = { ...slice, length, offset, color: categoryStyle(slice.name).color };
+  offset += slice.share * 100;
+  return arc;
+});
+const summary = slices
+  .map((s) => `${s.name} ${Math.round(s.share * 100)}%`)
+  .join(', ');
+---
+
+<div class="flex flex-col items-center gap-6" data-testid="spending-chart">
+  <div class="relative h-44 w-44 shrink-0">
+    <svg viewBox="0 0 42 42" class="h-full w-full -rotate-90" role="img" aria-label={`Gasto por categoría: ${summary}`}>
+      <circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--color-white)" stroke-opacity="0.08" stroke-width="4.5"></circle>
+      {arcs.map((arc) => (
+        <circle
+          cx="21"
+          cy="21"
+          r="15.9155"
+          fill="none"
+          stroke={arc.color}
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-dasharray={`${arc.length} ${100 - arc.length}`}
+          stroke-dashoffset={-arc.offset}
+        ></circle>
+      ))}
+    </svg>
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <span class="text-xs text-slate-400">Gastado</span>
+      <span class="text-lg font-bold tracking-tight text-white">{formatMoney(totalCents, currency)}</span>
+    </div>
+  </div>
+  <ul class="w-full space-y-2.5">
+    {arcs.map((arc) => (
+      <li class="flex items-center gap-3 text-sm">
+        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style={`background:${arc.color}`} aria-hidden="true"></span>
+        <span class="flex-1 truncate text-slate-200">{arc.name}</span>
+        <span class="text-xs text-slate-400">{Math.round(arc.share * 100)}%</span>
+        <Amount cents={arc.cents} currency={currency} class="w-24 text-right text-sm" />
+      </li>
+    ))}
+  </ul>
+</div>

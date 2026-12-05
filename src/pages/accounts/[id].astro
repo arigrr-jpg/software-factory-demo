@@ -1,0 +1,128 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import Amount from '../../components/Amount.astro';
+import BalanceChart from '../../components/BalanceChart.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import Icon from '../../components/Icon.astro';
+import { getDatabase } from '../../lib/db';
+import { getAccountById, getAllAccountIds, getTransactionsByAccount } from '../../lib/accounts';
+import { categoryStyle } from '../../lib/categories';
+import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
+import { formatDate, formatIban } from '../../lib/money';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () => {
+  const ids = await getAllAccountIds(getDatabase());
+  return ids.map((id) => ({ params: { id: String(id) } }));
+}) satisfies GetStaticPaths;
+
+const { id } = Astro.params;
+const db = getDatabase();
+const account = await getAccountById(db, Number(id));
+if (!account) {
+  return Astro.redirect('/404');
+}
+const movements = await getTransactionsByAccount(db, account.id);
+const flow = summarizeCashFlow(movements);
+const movementsCents = movements.reduce((sum, movement) => sum + movement.amountCents, 0);
+const daily = dailyBalances(account.balanceCents - movementsCents, movements);
+const savings = account.type === 'Ahorro';
+---
+
+<Layout title={`BKT Bank - ${account.name}`}>
+  <div data-testid="account-details" class="">
+    <a
+      href="/"
+      class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-slate-200 transition hover:border-orange-500 hover:text-white"
+      data-testid="back-link"
+    >
+      <Icon name="back" class="h-4 w-4" /> Volver a la posición global
+    </a>
+
+    <section class="surface relative mt-6 rounded-[2rem] p-6 sm:p-8">
+      <div>
+        <span
+          class:list={[
+            'inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold',
+            savings ? 'bg-teal-500/10 text-teal-300' : 'bg-orange-500/10 text-orange-400',
+          ]}
+        >
+          <Icon name={savings ? 'piggy' : 'wallet'} class="h-4 w-4" />
+          {account.type}
+        </span>
+        <h1 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">{account.name}</h1>
+        <p class="mt-1 font-mono text-sm text-slate-400">{formatIban(account.iban)}</p>
+        <p class="mt-6 text-sm text-slate-300">Saldo disponible</p>
+        <p class="text-5xl font-black tracking-tight sm:text-6xl" data-testid="account-balance">
+          <Amount cents={account.balanceCents} currency={account.currency} />
+        </p>
+      </div>
+      <BalanceChart days={daily} currency={account.currency} />
+    </section>
+
+    <dl class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="account-stats">
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Icon name="arrow-down-left" class="h-4 w-4" /></span>
+          Ingresos
+        </dt>
+        <dd class="mt-2 text-2xl"><Amount cents={flow.incomeCents} currency={account.currency} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="arrow-up-right" class="h-4 w-4" /></span>
+          Gastos
+        </dt>
+        <dd class="mt-2 text-2xl"><Amount cents={flow.expenseCents} currency={account.currency} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="receipt" class="h-4 w-4" /></span>
+          Movimientos
+        </dt>
+        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white">{movements.length}</dd>
+      </div>
+    </dl>
+
+    <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Movimientos</h2>
+    {movements.length === 0 ? (
+      <EmptyState text="Esta cuenta no tiene movimientos." />
+    ) : (
+      <div class="surface overflow-x-auto rounded-[2rem]">
+        <table class="w-full min-w-[32rem] text-left text-sm" data-testid="transactions-table">
+          <caption class="sr-only">Movimientos de {account.name}</caption>
+          <thead class="text-xs uppercase tracking-wider text-slate-400">
+            <tr class="border-b border-white/10">
+              <th scope="col" class="px-5 py-4 font-semibold">Fecha</th>
+              <th scope="col" class="px-5 py-4 font-semibold">Concepto</th>
+              <th scope="col" class="px-5 py-4 font-semibold">Categoría</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Importe</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            {movements.map((movement) => {
+              const style = categoryStyle(movement.category?.name);
+              return (
+                <tr class="transition hover:bg-white/[0.04]" data-testid={`transaction-${movement.id}`}>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-slate-300">{formatDate(movement.bookingDate)}</td>
+                  <td class="px-5 py-3.5 font-medium text-white">{movement.description}</td>
+                  <td class="px-5 py-3.5">
+                    <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', style.chip]}>
+                      <Icon name={style.icon} class="h-3.5 w-3.5" />
+                      {movement.category?.name ?? '—'}
+                    </span>
+                  </td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                    <Amount cents={movement.amountCents} currency={account.currency} signed />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </div>
+</Layout>

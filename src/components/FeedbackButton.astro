@@ -1,104 +1,358 @@
 ---
 /**
- * Dev only: render it behind `import.meta.env.DEV`. Files what you type as a
- * GitHub issue on your own repo (origin), labelled `agent:explore`, through
- * the dev server's /__feedback endpoint, which runs `gh issue create` as you.
+ * "Proponer cambio": AppNav renders it as the last menu item. What the person
+ * types becomes a GitHub issue labelled `agent:explore`, which starts the
+ * Explore phase.
+ *
+ * - `dev` (`astro dev`): posts to the dev server's /__feedback, which runs
+ *   `gh issue create` as you, on origin's repo.
+ * - `workshop` (built with PUBLIC_WORKSHOP_FEEDBACK=true, deployed on Vercel):
+ *   posts to the /api/feedback function with a name and the workshop code;
+ *   the function files the issue with its own token. Participants need no
+ *   GitHub account.
  */
+import Icon from './Icon.astro';
+
+interface Props {
+    mode: 'dev' | 'workshop';
+}
+
+const { mode } = Astro.props;
+const workshop = mode === 'workshop';
+const endpoint = workshop ? '/api/feedback' : '/__feedback';
+
+const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory la explora'];
+const field =
+    'w-full rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white transition hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25';
 ---
 
-<div class="fixed right-4 bottom-4 z-50" data-feedback>
+<li data-feedback data-mode={mode} data-endpoint={endpoint}>
     <button
         type="button"
         data-feedback-open
-        class="rounded-lg border border-dashed border-slate-500 bg-slate-800 px-4 py-2 text-sm text-slate-100 shadow-lg hover:bg-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        data-testid="nav-feedback"
+        class="group relative flex w-full flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-white lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm"
     >
-        Send feedback
+        <span class="relative">
+            <Icon name="message" class="h-5 w-5 shrink-0 transition group-hover:animate-wiggle" />
+            <span class="absolute -right-1 -top-1 flex h-2.5 w-2.5" aria-hidden="true">
+                <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-orange-500 opacity-75"></span>
+                <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-orange-500"></span>
+            </span>
+        </span>
+        Proponer cambio
     </button>
-    <a data-feedback-link class="mt-2 hidden max-w-xs truncate text-xs text-blue-300 underline" target="_blank" rel="noreferrer"></a>
 
     <dialog
         data-feedback-dialog
+        data-testid="feedback-dialog"
         aria-labelledby="feedback-heading"
-        class="m-auto w-full max-w-md rounded-lg bg-slate-800 p-6 text-slate-100 backdrop:bg-slate-900/70"
+        class="surface m-auto max-h-[92vh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto rounded-3xl p-0 text-white shadow-sm open:animate-rise backdrop:bg-black/50"
     >
-        <form data-feedback-form class="space-y-3">
-            <h2 id="feedback-heading" class="text-lg font-semibold">Send feedback</h2>
-            <p class="text-sm text-slate-400">Files a GitHub issue on your repo, as you. It starts the explore agent.</p>
-            <label for="feedback-title" class="block text-sm font-medium">Title</label>
-            <input
-                id="feedback-title"
-                name="title"
-                required
-                maxlength="200"
-                class="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-            <label for="feedback-description" class="block text-sm font-medium">What happened?</label>
-            <textarea
-                id="feedback-description"
-                name="description"
-                required
-                rows="4"
-                maxlength="5000"
-                class="max-h-[40vh] w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            ></textarea>
-            <p data-feedback-error role="alert" class="hidden text-sm text-red-400"></p>
-            <div class="flex justify-end gap-2 pt-2">
-                <button type="button" data-feedback-cancel class="rounded-lg px-4 py-2 text-sm hover:bg-slate-700">Cancel</button>
-                <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium hover:bg-blue-700 disabled:opacity-50">
-                    File issue
-                </button>
+        <header class="flex items-start gap-4 border-b border-white/10 px-6 pb-5 pt-6">
+            <span data-feedback-badge class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-ink-950">
+                <Icon name="sparkles" class="h-6 w-6" />
+            </span>
+            <div class="min-w-0 flex-1">
+                <h2 id="feedback-heading" class="text-xl font-bold tracking-tight">Propón un cambio a BKT Bank</h2>
+                <p class="mt-1 text-sm text-slate-400">
+                    Tu idea se convierte en un issue de GitHub y la software factory la recoge en la phase Explore.
+                </p>
             </div>
-        </form>
+            <button
+                type="button"
+                data-feedback-cancel
+                aria-label="Cerrar"
+                class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 text-slate-300 transition hover:rotate-90 hover:border-orange-500 hover:text-white"
+            >
+                <Icon name="plus" class="h-5 w-5 rotate-45" />
+            </button>
+        </header>
+
+        <ol class="flex items-center gap-2 px-6 py-4" data-testid="feedback-steps" aria-label="Progreso">
+            {steps.map((label, index) => (
+                <li data-feedback-step data-state={index === 0 ? 'active' : 'todo'} class="group flex flex-1 items-center gap-2">
+                    <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 text-xs font-bold text-slate-400 transition-all duration-300 group-data-[state=active]:scale-110 group-data-[state=active]:border-orange-500 group-data-[state=active]:bg-orange-500 group-data-[state=active]:text-ink-950 group-data-[state=done]:border-orange-500 group-data-[state=done]:text-orange-400">
+                        <span class="group-data-[state=done]:hidden">{index + 1}</span>
+                        <Icon name="check" class="hidden h-4 w-4 group-data-[state=done]:block" />
+                    </span>
+                    <span class="hidden text-xs font-medium text-slate-400 transition group-data-[state=active]:text-white sm:inline">{label}</span>
+                    {index < steps.length - 1 && (
+                        <span class="relative h-0.5 flex-1 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+                            <span class="absolute inset-y-0 left-0 w-0 bg-orange-500 transition-[width] duration-700 ease-out group-data-[state=done]:w-full"></span>
+                        </span>
+                    )}
+                </li>
+            ))}
+        </ol>
+
+        <div data-feedback-compose class="grid gap-6 px-6 pb-6 md:grid-cols-[1fr_16rem]">
+            <form data-feedback-form class="space-y-4" novalidate>
+                {workshop && (
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="space-y-1.5">
+                            <label for="feedback-author" class="block text-sm font-medium">Tu nombre</label>
+                            <input id="feedback-author" name="author" required maxlength="60" autocomplete="name" data-testid="feedback-author" class={field} />
+                        </div>
+                        <div class="space-y-1.5">
+                            <label for="feedback-code" class="block text-sm font-medium">Código del workshop</label>
+                            <input id="feedback-code" name="code" type="password" required autocomplete="off" data-testid="feedback-code" class={field} />
+                        </div>
+                    </div>
+                )}
+                <div class="space-y-1.5">
+                    <div class="flex items-baseline justify-between">
+                        <label for="feedback-title" class="block text-sm font-medium">Título</label>
+                        <span data-feedback-count="title" class="text-xs tabular-nums text-slate-400">0/200</span>
+                    </div>
+                    <input id="feedback-title" name="title" required maxlength="200" placeholder="Ej.: Exportar los movimientos a CSV" data-testid="feedback-title" class={field} />
+                </div>
+                <div class="space-y-1.5">
+                    <div class="flex items-baseline justify-between">
+                        <label for="feedback-description" class="block text-sm font-medium">¿Qué cambiarías?</label>
+                        <span data-feedback-count="description" class="text-xs tabular-nums text-slate-400">0/5000</span>
+                    </div>
+                    <textarea
+                        id="feedback-description"
+                        name="description"
+                        required
+                        rows="5"
+                        maxlength="5000"
+                        placeholder="Qué pasa hoy, qué te gustaría y por qué."
+                        data-testid="feedback-description"
+                        class={`max-h-[40vh] ${field}`}
+                    ></textarea>
+                </div>
+                <p data-feedback-error role="alert" data-testid="feedback-error" class="hidden rounded-xl border border-rose-300/40 px-3 py-2 text-sm text-rose-300"></p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" data-feedback-cancel class="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Cancelar</button>
+                    <button
+                        type="submit"
+                        data-testid="feedback-submit"
+                        class="group/submit inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-ink-950 transition hover:-translate-y-0.5 hover:bg-orange-600 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
+                    >
+                        <svg data-feedback-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.25"></circle>
+                            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"></path>
+                        </svg>
+                        <span data-feedback-submit-label>Enviar propuesta</span>
+                        <span data-feedback-submit-icon class="transition group-hover/submit:translate-x-0.5"><Icon name="send" class="h-4 w-4" /></span>
+                    </button>
+                </div>
+            </form>
+
+            <aside aria-label="Vista previa del issue" class="space-y-2">
+                <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Vista previa</p>
+                <div class="rounded-2xl border border-dashed border-white/20 p-4 transition" data-feedback-preview>
+                    <p class="text-xs text-slate-400">Issue nuevo</p>
+                    <p data-preview-title class="mt-1 break-words font-semibold text-slate-400">Tu título aparecerá aquí<span class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-orange-500 align-middle" aria-hidden="true"></span></p>
+                    <span class="mt-2 inline-flex items-center rounded-full border border-orange-500/40 px-2 py-0.5 text-xs font-medium text-orange-400">agent:explore</span>
+                    {workshop && <p data-preview-author class="mt-3 text-xs text-slate-400">Propuesta de <span class="font-medium text-white">…</span></p>}
+                    <p data-preview-description class="mt-3 line-clamp-6 whitespace-pre-line break-words text-sm text-slate-300"></p>
+                </div>
+            </aside>
+        </div>
+
+        <div data-feedback-done role="status" data-testid="feedback-done" class="hidden px-6 pb-8 pt-2 text-center">
+            <div class="relative mx-auto flex h-20 w-20 items-center justify-center">
+                <span data-feedback-ripple class="absolute inset-0 rounded-full border-2 border-orange-500 opacity-0"></span>
+                <span data-feedback-check class="relative flex h-20 w-20 items-center justify-center rounded-full bg-orange-500 text-ink-950">
+                    <Icon name="check" class="h-10 w-10" />
+                </span>
+            </div>
+            <h3 class="mt-5 text-2xl font-bold tracking-tight">¡Propuesta enviada!</h3>
+            <p class="mt-1 text-sm text-slate-400">
+                Es el issue <a data-feedback-link data-testid="feedback-link" class="font-semibold text-orange-400 underline hover:no-underline" target="_blank" rel="noreferrer"></a>.
+                La software factory lo recogerá en unos minutos.
+            </p>
+            <div class="mt-6 flex justify-center gap-2">
+                <button type="button" data-feedback-again class="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Proponer otra</button>
+                <button type="button" data-feedback-close class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 transition hover:bg-orange-600">Cerrar</button>
+            </div>
+        </div>
     </dialog>
-</div>
+</li>
 
 <script>
+    interface FeedbackResponse {
+        issueUrl?: string;
+        issueNumber?: number;
+        error?: string;
+    }
+
+    const STORAGE_KEY = 'bkt-workshop-feedback';
     const root = document.querySelector<HTMLElement>('[data-feedback]');
     const dialog = root?.querySelector<HTMLDialogElement>('[data-feedback-dialog]');
     const form = root?.querySelector<HTMLFormElement>('[data-feedback-form]');
+    const compose = root?.querySelector<HTMLElement>('[data-feedback-compose]');
+    const done = root?.querySelector<HTMLElement>('[data-feedback-done]');
     const errorEl = root?.querySelector<HTMLElement>('[data-feedback-error]');
     const link = root?.querySelector<HTMLAnchorElement>('[data-feedback-link]');
 
-    if (root && dialog && form && errorEl && link) {
+    if (root && dialog && form && compose && done && errorEl && link) {
+        const endpoint = root.dataset.endpoint ?? '/__feedback';
+        const steps = [...root.querySelectorAll<HTMLElement>('[data-feedback-step]')];
         const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+        const spinner = root.querySelector<HTMLElement>('[data-feedback-spinner]');
+        const submitLabel = root.querySelector<HTMLElement>('[data-feedback-submit-label]');
+        const submitIcon = root.querySelector<HTMLElement>('[data-feedback-submit-icon]');
+        const badge = root.querySelector<HTMLElement>('[data-feedback-badge]');
+        const check = root.querySelector<HTMLElement>('[data-feedback-check]');
+        const ripple = root.querySelector<HTMLElement>('[data-feedback-ripple]');
+        const preview = root.querySelector<HTMLElement>('[data-feedback-preview]');
+        const previewTitle = root.querySelector<HTMLElement>('[data-preview-title]');
+        const previewAuthor = root.querySelector<HTMLElement>('[data-preview-author] span');
+        const previewDescription = root.querySelector<HTMLElement>('[data-preview-description]');
+        const caret = previewTitle?.querySelector('span')?.cloneNode(true) ?? null;
+        const input = (name: string): HTMLInputElement | HTMLTextAreaElement | null =>
+            form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`);
 
-        root.querySelector('[data-feedback-open]')?.addEventListener('click', () => dialog.showModal());
-        root.querySelector('[data-feedback-cancel]')?.addEventListener('click', () => dialog.close());
+        const setStep = (current: number): void => {
+            steps.forEach((step, index) => {
+                step.dataset.state = index < current ? 'done' : index === current ? 'active' : 'todo';
+                if (index === current) step.setAttribute('aria-current', 'step');
+                else step.removeAttribute('aria-current');
+            });
+        };
+
+        /** Restarts a CSS animation on an element. */
+        const play = (element: HTMLElement | null, className: string): void => {
+            if (!element) return;
+            element.classList.remove(className);
+            void element.offsetWidth;
+            element.classList.add(className);
+        };
+
+        const renderPreview = (): void => {
+            const title = input('title')?.value.trim() ?? '';
+            const description = input('description')?.value.trim() ?? '';
+            if (previewTitle) {
+                previewTitle.textContent = title || 'Tu título aparecerá aquí';
+                previewTitle.classList.toggle('text-slate-400', !title);
+                previewTitle.classList.toggle('text-white', Boolean(title));
+                if (caret) previewTitle.append(caret);
+            }
+            if (previewAuthor) previewAuthor.textContent = input('author')?.value.trim() || '…';
+            if (previewDescription) previewDescription.textContent = description;
+            preview?.classList.toggle('border-dashed', !title && !description);
+            preview?.classList.toggle('border-orange-500/60', Boolean(title || description));
+            for (const counter of root.querySelectorAll<HTMLElement>('[data-feedback-count]')) {
+                const field = input(counter.dataset.feedbackCount ?? '');
+                if (field) counter.textContent = `${field.value.length}/${field.maxLength}`;
+            }
+        };
+
+        const remembered = (): { author?: string; code?: string } => {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+            } catch {
+                return {};
+            }
+        };
+
+        const remember = (author: string, code: string): void => {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({ author, code }));
+            } catch {
+                /* almacenamiento no disponible: se volverá a pedir */
+            }
+        };
+
+        const showError = (message: string): void => {
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+        };
+
+        const setSending = (sending: boolean): void => {
+            if (submit) submit.disabled = sending;
+            spinner?.classList.toggle('hidden', !sending);
+            submitIcon?.classList.toggle('hidden', sending);
+            if (submitLabel) submitLabel.textContent = sending ? 'Creando el issue…' : 'Enviar propuesta';
+        };
+
+        const showCompose = (): void => {
+            compose.classList.remove('hidden');
+            done.classList.add('hidden');
+            errorEl.classList.add('hidden');
+            setStep(0);
+            renderPreview();
+        };
+
+        root.querySelector('[data-feedback-open]')?.addEventListener('click', () => {
+            const saved = remembered();
+            const author = input('author');
+            const code = input('code');
+            if (author && !author.value && saved.author) author.value = saved.author;
+            if (code && !code.value && saved.code) code.value = saved.code;
+            showCompose();
+            dialog.showModal();
+            play(badge, 'animate-wiggle');
+            (author && !author.value ? author : input('title'))?.focus();
+        });
+        root.querySelectorAll('[data-feedback-cancel], [data-feedback-close]').forEach((button) =>
+            button.addEventListener('click', () => dialog.close()),
+        );
+        root.querySelector('[data-feedback-again]')?.addEventListener('click', () => {
+            showCompose();
+            input('title')?.focus();
+        });
+        form.addEventListener('input', renderPreview);
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             errorEl.classList.add('hidden');
-            if (submit) {
-                submit.disabled = true;
-                submit.textContent = 'Filing the issue…';
+            const invalid = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[required]')].find((f) => !f.value.trim());
+            if (invalid) {
+                showError(`Falta «${form.querySelector(`label[for="${invalid.id}"]`)?.textContent ?? invalid.name}».`);
+                invalid.focus();
+                return;
             }
+
             const data = new FormData(form);
+            const author = String(data.get('author') ?? '');
+            const code = String(data.get('code') ?? '');
+            setSending(true);
+            setStep(1);
             try {
-                const response = await fetch('/__feedback', {
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         title: data.get('title'),
                         description: data.get('description'),
                         page: location.pathname + location.search,
+                        author,
+                        code,
                     }),
                 });
-                const result: { issueUrl?: string; error?: string } = await response.json();
-                if (!response.ok || !result.issueUrl) throw new Error(result.error ?? 'Filing failed.');
-                link.href = result.issueUrl;
-                link.textContent = `Issue filed: ${result.issueUrl}`;
-                link.classList.remove('hidden');
-                link.classList.add('block');
-                form.reset();
-                dialog.close();
-            } catch (error) {
-                errorEl.textContent = error instanceof Error ? error.message : String(error);
-                errorEl.classList.remove('hidden');
-            } finally {
-                if (submit) {
-                    submit.disabled = false;
-                    submit.textContent = 'File issue';
+                const result: FeedbackResponse = await response.json().catch(() => ({}));
+                if (!response.ok || !result.issueUrl) {
+                    if (response.status === 401) {
+                        const codeField = input('code');
+                        if (codeField) {
+                            codeField.value = '';
+                            codeField.focus();
+                        }
+                    }
+                    throw new Error(result.error ?? 'No se pudo crear el issue.');
                 }
+                if (author || code) remember(author, code);
+                const number = result.issueNumber ?? Number(result.issueUrl.match(/\/issues\/(\d+)/)?.[1]);
+                link.href = result.issueUrl;
+                link.textContent = Number.isFinite(number) ? `#${number}` : result.issueUrl;
+                input('title')!.value = '';
+                input('description')!.value = '';
+                compose.classList.add('hidden');
+                done.classList.remove('hidden');
+                setStep(2);
+                play(check, 'animate-pop');
+                play(ripple, 'animate-ripple');
+                link.focus();
+            } catch (error) {
+                setStep(0);
+                showError(error instanceof Error ? error.message : String(error));
+            } finally {
+                setSending(false);
             }
         });
     }

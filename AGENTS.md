@@ -1,0 +1,90 @@
+# BKT Bank · agentic development workshop
+
+This repo holds the workshop: the theory (`contenido/`, `docs/presentation/`), the hands-on exercises (`exercises/`) and **BKT Bank**, the fictional online bank the software factory builds on (the app lives at the repo root).
+
+BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled with **Tailwind CSS v4**. Data lives in a local SQLite database accessed at build time through **Drizzle ORM + Node.js's built-in SQLite driver**; pages query the database directly in frontmatter. There is no client-side UI framework and no backend API, except one Vercel Function (`api/feedback.ts`) for the workshop feedback form.
+
+## Agent notes
+
+- Explore the project before generating code, and read the `.github/instructions/` file whose `applyTo` matches the files you touch.
+- Finish a task with the change and its verification; leave no summary markdown files behind.
+- Use absolute paths when running scripts and shell commands.
+- Commit and push to `main` only when explicitly asked; work on a branch.
+- All data is fictional: invented accounts, IBANs, amounts and names. Real personal or banking data never enters the repo.
+- The app's UI is in Spanish (`lang="es"`); code, identifiers and commit messages are in English.
+
+## Code standards
+
+### Before each commit
+
+- Run unit tests, lint and type checks through the `quality-checks` skill (it wraps `npm run check`, which the husky pre-commit hook also runs). Run the Playwright E2E suite directly with `npm run test:e2e`.
+- For frontend changes, verify `npm run build` and `npm run test:e2e`.
+- When changing the data layer (schema, helpers, transforms), update and run the corresponding unit tests. Review existing tests before adding new ones.
+- When updating the schema, generate and commit the drizzle-kit migration (`npm run db:generate`).
+- When adding functionality, scripts or structure, update the README and this file.
+
+### Formatting
+
+- TypeScript with explicit types for function parameters and return values, especially in `db/` and `src/lib/`.
+- Frontend code (TypeScript, Astro) passes ESLint (`npm run lint`).
+
+### Data layer (Drizzle + Node SQLite)
+
+- Tables in `db/schema.ts`; schema changes through drizzle-kit migrations. See `drizzle.instructions.md`.
+- Data-access helpers in `src/lib/` take an **injectable `db`** as their first argument so they're testable.
+- CSV/seed logic stays as pure functions in `db/transforms.ts`.
+- Money is always **integer cents**, signed: negative = debit, positive = credit. Never a float.
+- Seed-derived values are deterministic (no `Math.random`, no `Date.now`) and queries order by stable columns, so static builds are reproducible.
+
+### Astro
+
+- Pages, layouts and components are `.astro`. See `astro.instructions.md`.
+- Query data in page frontmatter via the `src/lib/` helpers (build time, static output).
+- Dynamic routes use `getStaticPaths()` + `export const prerender = true`.
+- Keep a branded `404.astro` (unknown routes are real 404s under static output).
+- Add a scoped `<script>` only for genuine client interactivity.
+- Every interactive or test-relevant element carries a `data-testid`.
+
+### Styling
+
+- Tailwind utility classes only, with the BKT Bank theme: `ink-*` tokens, orange accent, light/dark mode. See `style.instructions.md`.
+- Meet WCAG 2.1 AA; the E2E suite runs axe in both modes.
+
+### GitHub Actions workflows
+
+- Follow good security practices and set workflow permissions explicitly.
+- Comment what each task does.
+- Keep the Playwright CI container image derived from the locked `@playwright/test` version so dependency updates use matching browsers.
+
+## npm
+
+- Use public npm (`https://registry.npmjs.org/`) for cloud dependency operations. Committed lockfile tarball URLs stay on public npm; CI rejects other origins.
+- **Skills take precedence.** Before running a command directly, check whether a skill covers the task (e.g. `quality-checks`).
+- `predev` and `prebuild` run `db:setup` (migrate + seed); you never need to run it by hand before `dev` or `build`.
+- If `npm run test:e2e` fails with "exited early", run `npx astro preview stop`.
+
+> [!NOTE]
+> TypeScript 7 (`tsgo`) is adopted **side-by-side** for type checking only. ESLint + `typescript-eslint` and `astro check` still use the classic `typescript` package (kept at v6; a Dependabot `ignore` holds it). Keep it at v6 until `typescript-eslint` and `@astrojs/check` support the native API.
+
+## Software factory
+
+- `.sandcastle/agent-workflows/`: scripts and prompts for the label-driven agent workflows (`.github/workflows/agent-*.yml`).
+- `.agents/skills/` (linked from `.claude/skills`): skills those agents use.
+- `CODING_STANDARDS.md` and `GLOSSARY.md` are the entry points the factory's agents read. `GLOSSARY.md` holds the **app's** domain vocabulary (accounts, transactions, cards).
+- `src/lib/feedback*.ts`, `src/lib/workshop-feedback.ts`, `api/feedback.ts` and `src/components/FeedbackButton.astro`: the "Proponer cambio" menu item (rendered by `AppNav`) that files `agent:explore` issues. In `astro dev` it runs `gh` as you; in a build with `PUBLIC_WORKSHOP_FEEDBACK=true` it posts a name and the workshop code to the Vercel Function, which files the issue with a server-side token. The README lists the Vercel environment variables.
+
+## Workshop glossary
+
+`GLOSARIO.md` is the canonical vocabulary of the workshop (in Spanish). Read it before writing theory, slides, exercises, prompts or skills, and maintain it in the same change:
+
+- Write each concept with its canonical term. When the text uses a word listed under `_Evitar_`, replace it with the term.
+- When the text introduces a concept the glossary lacks, add the entry in the same change, in the file's format: bold term, one or two sentences on what it is, and `_Evitar_` with the rejected synonyms.
+- Terms that come from English sources or tools stay in English; the exceptions are in the glossary itself (e.g. **Agente**).
+- A `_Provisional_` term may change. When renaming it, change every occurrence in the repo in the same change and move the old name to `_Evitar_`.
+
+App vocabulary (accounts, transactions, cards) goes in `GLOSSARY.md`, never in `GLOSARIO.md`.
+
+## Workshop content
+
+- Workshop material (theory, slides, exercises) is written in Spanish.
+- `contenido/fuentes/<slug>.md` holds one summary per source (article, video or transcript): link, author, date, a summary in our own words, and the glossary terms it introduces. Quote at most short sentences; the full source stays outside the repo.

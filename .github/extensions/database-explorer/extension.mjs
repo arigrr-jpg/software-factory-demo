@@ -9,7 +9,7 @@ const MAX_DISPLAY_ROWS = 250;
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
 function databaseUrl() {
-    return process.env.DATABASE_URL ?? `file:${join(PROJECT_ROOT, ".data", "tailspin.db")}`;
+    return process.env.DATABASE_URL ?? `file:${join(PROJECT_ROOT, ".data", "bktbank.db")}`;
 }
 
 function readRequestBody(request) {
@@ -202,7 +202,7 @@ function renderHtml() {
         </aside>
         <section class="panel">
           <label class="query-label" for="query">Query</label>
-          <textarea id="query" aria-label="SQL query">SELECT * FROM games LIMIT 25;</textarea>
+          <textarea id="query" aria-label="SQL query">SELECT * FROM transactions LIMIT 25;</textarea>
           <div class="actions">
             <button id="run" type="button">Run query</button>
             <span id="status" role="status" aria-live="polite"></span>

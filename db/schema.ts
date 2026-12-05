@@ -1,9 +1,12 @@
-import { sqliteTable, integer, text, real } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
 
-export const publishers = sqliteTable('publishers', {
+export const accounts = sqliteTable('accounts', {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    name: text('name').notNull().unique(),
-    description: text('description'),
+    name: text('name').notNull(),
+    iban: text('iban').notNull().unique(),
+    type: text('type').notNull(),
+    currency: text('currency').notNull(),
+    openingBalanceCents: integer('opening_balance_cents').notNull(),
 });
 
 export const categories = sqliteTable('categories', {
@@ -12,19 +15,33 @@ export const categories = sqliteTable('categories', {
     description: text('description'),
 });
 
-export const games = sqliteTable('games', {
+export const transactions = sqliteTable('transactions', {
     id: integer('id').primaryKey({ autoIncrement: true }),
-    title: text('title').notNull(),
-    description: text('description').notNull(),
-    starRating: real('star_rating'),
+    accountId: integer('account_id')
+        .notNull()
+        .references(() => accounts.id),
     categoryId: integer('category_id')
         .notNull()
         .references(() => categories.id),
-    publisherId: integer('publisher_id')
-        .notNull()
-        .references(() => publishers.id),
+    bookingDate: text('booking_date').notNull(),
+    description: text('description').notNull(),
+    // Signed amount in cents: negative = debit, positive = credit.
+    amountCents: integer('amount_cents').notNull(),
 });
 
-export type PublisherRow = typeof publishers.$inferSelect;
+export const cards = sqliteTable('cards', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    accountId: integer('account_id')
+        .notNull()
+        .references(() => accounts.id),
+    label: text('label').notNull(),
+    network: text('network').notNull(),
+    last4: text('last4').notNull(),
+    expiry: text('expiry').notNull(),
+    status: text('status').notNull(),
+});
+
+export type AccountRow = typeof accounts.$inferSelect;
 export type CategoryRow = typeof categories.$inferSelect;
-export type GameRow = typeof games.$inferSelect;
+export type TransactionRow = typeof transactions.$inferSelect;
+export type CardRow = typeof cards.$inferSelect;

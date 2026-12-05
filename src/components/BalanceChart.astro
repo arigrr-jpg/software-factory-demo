@@ -1,0 +1,172 @@
+---
+/**
+ * Daily balance chart: one point per calendar day, round gridlines with amounts, date labels,
+ * and a tooltip that follows the pointer or the arrow keys (the chart is focusable).
+ */
+import { balanceChart, type DailyBalance } from '../lib/insights';
+import { formatDayMonth, formatMoney, formatMoneyRounded } from '../lib/money';
+
+interface Props {
+  days: DailyBalance[];
+  currency?: string;
+}
+
+const { days, currency = 'EUR' } = Astro.props;
+const chart = balanceChart(days.map((day) => day.balanceCents));
+const step = days.length > 1 ? 100 / (days.length - 1) : 100;
+
+// One date label per week and always the last day; a weekly label too close to it gives way.
+const lastIndex = days.length - 1;
+const labelIndexes = days.map((_, index) => index).filter((index) => index % 7 === 0 && lastIndex - index >= 6);
+labelIndexes.push(lastIndex);
+
+const lowest = days.reduce((a, b) => (b.balanceCents < a.balanceCents ? b : a), days[0]);
+const highest = days.reduce((a, b) => (b.balanceCents > a.balanceCents ? b : a), days[0]);
+const summary =
+  days.length === 0
+    ? 'Sin movimientos en el periodo.'
+    : `Saldo diario del ${formatDayMonth(days[0].date)} al ${formatDayMonth(days[lastIndex].date)}: ` +
+      `empieza en ${formatMoney(days[0].balanceCents, currency)} y termina en ${formatMoney(days[lastIndex].balanceCents, currency)}. ` +
+      `Mínimo de ${formatMoney(lowest.balanceCents, currency)} el ${formatDayMonth(lowest.date)}; ` +
+      `máximo de ${formatMoney(highest.balanceCents, currency)} el ${formatDayMonth(highest.date)}.`;
+
+const changeLabel = (day: DailyBalance): string =>
+  day.movementCount === 0
+    ? 'Sin movimientos'
+    : `${day.changeCents >= 0 ? '+' : ''}${formatMoney(day.changeCents, currency)} · ${day.movementCount} ${day.movementCount === 1 ? 'movimiento' : 'movimientos'}`;
+---
+
+{days.length > 1 && (
+  <figure class="mt-6" data-balance-chart data-testid="balance-chart">
+    <figcaption class="mb-3 text-xs font-medium text-slate-400">Evolución del saldo diario</figcaption>
+    <p class="sr-only" data-testid="balance-chart-summary">{summary}</p>
+
+    <div class="ml-16 mb-7">
+      <div
+        class="relative h-44 rounded-lg outline-offset-4 sm:h-52"
+        tabindex="0"
+        role="group"
+        aria-label="Gráfica del saldo diario. Usa las flechas para recorrer los días."
+        data-chart-plot
+      >
+        {chart.ticks.map((tick) => (
+          <div class="pointer-events-none absolute inset-x-0 border-t border-white/10" style={`top:${tick.y}%`} aria-hidden="true">
+            <span class="absolute right-full top-0 -translate-y-1/2 whitespace-nowrap pr-3 text-xs text-slate-400">
+              {formatMoneyRounded(tick.valueCents, currency)}
+            </span>
+          </div>
+        ))}
+
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+          <defs>
+            <linearGradient id="balance-fill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ff821c" stop-opacity="0.16"></stop>
+              <stop offset="1" stop-color="#ff821c" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <path d={chart.area} fill="url(#balance-fill)"></path>
+          <path d={chart.line} fill="none" stroke="#ff821c" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+        </svg>
+
+        {labelIndexes.map((index) => (
+          <span
+            class:list={[
+              'pointer-events-none absolute top-full mt-2 whitespace-nowrap text-xs text-slate-400',
+              index === 0 ? '' : index === lastIndex ? '-translate-x-full' : '-translate-x-1/2',
+              // Narrow screens keep one label every two weeks.
+              index !== lastIndex && (index / 7) % 2 === 1 && 'hidden sm:block',
+            ]}
+            style={`left:${chart.points[index].x}%`}
+            aria-hidden="true"
+          >
+            {formatDayMonth(days[index].date)}
+          </span>
+        ))}
+
+        <div class="absolute inset-0 flex" aria-hidden="true">
+          {days.map((day, index) => (
+            <div
+              class="h-full"
+              style={`position:absolute;left:${Math.max(chart.points[index].x - step / 2, 0)}%;width:${step}%`}
+              data-day
+              data-x={chart.points[index].x}
+              data-y={chart.points[index].y}
+              data-date={formatDayMonth(day.date)}
+              data-balance={formatMoney(day.balanceCents, currency)}
+              data-change={changeLabel(day)}
+            ></div>
+          ))}
+        </div>
+
+        <div class="pointer-events-none absolute inset-y-0 hidden w-px bg-slate-400/50" data-chart-crosshair aria-hidden="true"></div>
+        <div
+          class="pointer-events-none absolute hidden h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink-900 bg-orange-500"
+          data-chart-dot
+          aria-hidden="true"
+        ></div>
+        <div
+          class="surface pointer-events-none absolute top-0 z-10 hidden min-w-40 rounded-xl px-3 py-2 text-xs shadow-lg"
+          data-chart-tooltip
+          data-testid="balance-chart-tooltip"
+          aria-live="polite"
+        >
+          <p class="font-semibold text-white" data-tip-date></p>
+          <p class="mt-0.5 text-sm font-bold text-white" data-tip-balance></p>
+          <p class="mt-0.5 text-slate-400" data-tip-change></p>
+        </div>
+      </div>
+    </div>
+  </figure>
+)}
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-balance-chart]')) {
+    const plot = figure.querySelector<HTMLElement>('[data-chart-plot]');
+    const crosshair = figure.querySelector<HTMLElement>('[data-chart-crosshair]');
+    const dot = figure.querySelector<HTMLElement>('[data-chart-dot]');
+    const tooltip = figure.querySelector<HTMLElement>('[data-chart-tooltip]');
+    const days = [...figure.querySelectorAll<HTMLElement>('[data-day]')];
+    if (!plot || !crosshair || !dot || !tooltip || days.length === 0) continue;
+
+    const parts = {
+      date: tooltip.querySelector<HTMLElement>('[data-tip-date]'),
+      balance: tooltip.querySelector<HTMLElement>('[data-tip-balance]'),
+      change: tooltip.querySelector<HTMLElement>('[data-tip-change]'),
+    };
+    let current = days.length - 1;
+
+    const show = (index: number): void => {
+      current = Math.min(Math.max(index, 0), days.length - 1);
+      const day = days[current];
+      const x = Number(day.dataset.x);
+      const y = Number(day.dataset.y);
+      if (parts.date) parts.date.textContent = day.dataset.date ?? '';
+      if (parts.balance) parts.balance.textContent = day.dataset.balance ?? '';
+      if (parts.change) parts.change.textContent = day.dataset.change ?? '';
+      crosshair.style.left = `${x}%`;
+      dot.style.left = `${x}%`;
+      dot.style.top = `${y}%`;
+      // Keep the tooltip inside the plot: right of the point on the left half, left of it otherwise.
+      tooltip.style.left = x < 55 ? `calc(${x}% + 12px)` : '';
+      tooltip.style.right = x < 55 ? '' : `calc(${100 - x}% + 12px)`;
+      for (const el of [crosshair, dot, tooltip]) el.classList.remove('hidden');
+    };
+    const hide = (): void => {
+      for (const el of [crosshair, dot, tooltip]) el.classList.add('hidden');
+    };
+
+    days.forEach((day, index) => day.addEventListener('pointerenter', () => show(index)));
+    plot.addEventListener('pointerleave', () => {
+      if (document.activeElement !== plot) hide();
+    });
+    plot.addEventListener('focus', () => show(current));
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', (event) => {
+      const moves: Record<string, number> = { ArrowLeft: current - 1, ArrowRight: current + 1, Home: 0, End: days.length - 1 };
+      if (event.key in moves) {
+        event.preventDefault();
+        show(moves[event.key]);
+      }
+    });
+  }
+</script>

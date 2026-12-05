@@ -1,16 +1,15 @@
 ---
 interface Props {
-    title: string;
-    subtitle?: string;
+  title: string;
+  subtitle?: string;
+  eyebrow?: string;
 }
 
-const { title, subtitle } = Astro.props;
+const { title, subtitle, eyebrow } = Astro.props;
 ---
 
-<div class="max-w-3xl mb-10" data-testid="page-hero">
-    <h1 class="text-4xl font-bold mb-4 text-slate-100" data-testid="page-hero-title">{title}</h1>
-    {subtitle && (
-        <p class="text-xl text-slate-300" data-testid="page-hero-subtitle">{subtitle}</p>
-    )}
-    <slot />
-</div>
+<section class="mb-8">
+  {eyebrow && <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-orange-400">{eyebrow}</p>}
+  <h1 class="text-3xl font-bold tracking-tight text-white sm:text-4xl">{title}</h1>
+  {subtitle && <p class="mt-2 max-w-2xl text-base text-slate-300">{subtitle}</p>}
+</section>

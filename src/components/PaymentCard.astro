@@ -1,0 +1,60 @@
+---
+import Icon from './Icon.astro';
+import { formatDate } from '../lib/money';
+import type { BankCard } from '../types/bank';
+
+interface Props {
+  card: BankCard;
+}
+
+const { card } = Astro.props;
+const blocked = card.status !== 'Activa';
+const credit = card.network === 'Mastercard';
+const [expYear, expMonth] = card.expiry.split('-');
+// Flat card faces in the BKT palette: orange debit, dark credit, grey when blocked.
+const face = blocked ? 'on-dark bg-[#5f6a83] text-white' : credit ? 'on-dark bg-ink-900 text-white' : 'bg-orange-500 text-ink-950';
+---
+
+<article class="group" data-testid={`payment-card-${card.id}`}>
+  <div
+    class:list={[
+      'relative aspect-[1.586/1] overflow-hidden rounded-3xl p-6 shadow-sm',
+      face,
+    ]}
+  >
+    <div class="relative flex h-full flex-col justify-between">
+      <div class="flex items-start justify-between">
+        <h3 class="text-sm font-semibold">{card.label}</h3>
+        <span class="text-base font-bold tracking-tight">{card.network}</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="h-8 w-11 rounded-md bg-[#d0d5e2]" aria-hidden="true"></span>
+        <Icon name="wifi" class="h-6 w-6 rotate-90 opacity-80" />
+      </div>
+      <div>
+        <p class="whitespace-nowrap font-mono text-base tracking-[0.12em] sm:text-lg">•••• •••• •••• {card.last4}</p>
+        <div class="mt-2 flex items-end justify-between text-xs font-medium">
+          <span>Caduca {card.expiry}</span>
+          <span class="truncate pl-3">{card.accountName}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="surface mt-3 flex items-center justify-between rounded-2xl px-4 py-3 text-sm">
+    <div class="min-w-0">
+      <p class="truncate font-medium text-white">{card.label}</p>
+      <p class="truncate text-xs text-slate-400">{card.accountName} · vence {formatDate(`${expYear}-${expMonth}-01`).slice(3)}</p>
+    </div>
+    <span
+      class:list={[
+        'inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold',
+        blocked ? 'bg-rose-500/15 text-rose-300' : 'bg-emerald-500/15 text-emerald-300',
+      ]}
+      data-testid={`card-status-${card.id}`}
+    >
+      <Icon name={blocked ? 'lock' : 'shield'} class="h-3.5 w-3.5" />
+      {card.status}
+    </span>
+  </div>
+</article>

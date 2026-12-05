@@ -15,20 +15,20 @@ Astro handles everything in the UI: pages, layouts, components, routing, and con
 ---
 // Frontmatter: runs at build time (static output)
 import Layout from '../layouts/Layout.astro';
-import GameCard from '../components/GameCard.astro';
+import AccountCard from '../components/AccountCard.astro';
 import { getDatabase } from '../lib/db';
-import { getAllGames } from '../lib/games';
+import { getAllAccounts } from '../lib/accounts';
 
 interface Props {
   title: string;
 }
 
 const { title } = Astro.props;
-const games = await getAllGames(getDatabase());
+const accounts = await getAllAccounts(getDatabase());
 ---
 
 <Layout title={title}>
-  {games.map((game) => <GameCard {game} />)}
+  {accounts.map((account) => <AccountCard {account} />)}
 </Layout>
 ```
 
@@ -66,7 +66,7 @@ const { title } = Astro.props;
 
 - Create pages in `src/pages/`
 - File-based routing: `src/pages/about.astro` → `/about`
-- Dynamic routes: `src/pages/game/[id].astro`
+- Dynamic routes: `src/pages/accounts/[id].astro`
 - Provide a branded `src/pages/404.astro` — with static output, any URL with no generated page is a real 404.
 
 ### Dynamic Routes (static output)
@@ -78,28 +78,28 @@ With `output: 'static'`, every dynamic route must enumerate its pages with `getS
 import type { GetStaticPaths } from 'astro';
 import Layout from '../../layouts/Layout.astro';
 import { getDatabase } from '../../lib/db';
-import { getAllGameIds, getGameById } from '../../lib/games';
+import { getAllAccountIds, getAccountById } from '../../lib/accounts';
 
 export const prerender = true;
 
 export const getStaticPaths = (async () => {
-  const ids = await getAllGameIds(getDatabase());
+  const ids = await getAllAccountIds(getDatabase());
   return ids.map((id) => ({ params: { id: String(id) } }));
 }) satisfies GetStaticPaths;
 
 const { id } = Astro.params;
-const game = await getGameById(getDatabase(), Number(id));
+const account = await getAccountById(getDatabase(), Number(id));
 ---
 
-<Layout title="Game Details - Tailspin Toys">
-  <!-- Game details -->
+<Layout title="Cuenta · BKT Bank">
+  <!-- Account details -->
 </Layout>
 ```
 
 ## Data Access
 
 - Build-time data comes from a local SQLite database via **Drizzle ORM + Node SQLite** (see [`drizzle.instructions.md`](drizzle.instructions.md)).
-- Import `getDatabase()` from `src/lib/db.ts` and the typed helpers from `src/lib/games.ts`.
+- Import `getDatabase()` from `src/lib/db.ts` and the typed helpers from `src/lib/` (e.g. `accounts.ts`).
 - The database must be migrated and seeded before `astro build`; the `prebuild` npm script (`db:setup`) handles this.
 
 ## Client Interactivity (rare)

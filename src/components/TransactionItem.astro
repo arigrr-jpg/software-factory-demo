@@ -1,0 +1,30 @@
+---
+import Amount from './Amount.astro';
+import Icon from './Icon.astro';
+import { categoryStyle } from '../lib/categories';
+import { formatDate } from '../lib/money';
+import type { Transaction } from '../types/bank';
+
+interface Props {
+  transaction: Transaction;
+  currency?: string;
+  /** Optional account label shown next to the date. */
+  accountName?: string;
+}
+
+const { transaction, currency = 'EUR', accountName } = Astro.props;
+const style = categoryStyle(transaction.category?.name);
+---
+
+<li class="flex items-center gap-4 px-1 py-3.5" data-testid={`recent-transaction-${transaction.id}`}>
+  <span class:list={['flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', style.chip]}>
+    <Icon name={style.icon} />
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="truncate text-sm font-medium text-white">{transaction.description}</p>
+    <p class="truncate text-xs text-slate-400">
+      {transaction.category?.name ?? 'Sin categoría'} · {formatDate(transaction.bookingDate)}{accountName ? ` · ${accountName}` : ''}
+    </p>
+  </div>
+  <Amount cents={transaction.amountCents} currency={currency} signed class="text-sm" />
+</li>
