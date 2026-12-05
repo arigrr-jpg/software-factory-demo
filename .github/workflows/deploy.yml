@@ -1,0 +1,95 @@
+name: Deploy to Vercel
+
+# Deploys BKT Bank to Vercel production after a merge to main.
+#
+# WHAT TRIGGERS IT
+#   - "Run tests" finishing on a push to main. The deploy job only runs when
+#     every test job passed, so a red main never ships.
+#   - A manual run (Actions → Deploy to Vercel → Run workflow), e.g. to
+#     redeploy after changing WORKSHOP_CODE in Vercel. This skips the gate.
+#
+# SETUP (Settings → Secrets and variables → Actions)
+#   - VERCEL_TOKEN:      a Vercel access token
+#   - VERCEL_ORG_ID:     from .vercel/project.json after `vercel link`
+#   - VERCEL_PROJECT_ID: from .vercel/project.json after `vercel link`
+#   The app's runtime variables (PUBLIC_WORKSHOP_FEEDBACK, FEEDBACK_*,
+#   WORKSHOP_CODE) live in the Vercel project; `vercel pull` fetches them.
+#   vercel.json turns off Vercel's own Git deploys so each merge deploys once.
+
+on:
+  workflow_run:
+    workflows: ["Run tests"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Never cancel a deploy halfway; queue the next one behind it instead.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+  NPM_CONFIG_REGISTRY: "https://registry.npmjs.org/"
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  # Pinned so a CLI release can't change the deploy unannounced.
+  VERCEL_CLI: vercel@68.6.0
+
+jobs:
+  deploy:
+    # Gate: manual runs, or a successful "Run tests" run triggered by a push
+    # (not a pull request) to main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    # Records the deploy and its URL under the repo's Environments.
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+
+    steps:
+      # Check out the exact commit the tests ran on, not whatever main is now.
+      - name: Checkout tested commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+          cache-dependency-path: "./package-lock.json"
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      # Fetch the Vercel project settings and production environment variables.
+      - name: Pull Vercel project settings
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=production --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      # Build locally (prebuild runs db:setup) into .vercel/output.
+      - name: Build for Vercel
+        run: npx --yes "$VERCEL_CLI" build --prod --token="$VERCEL_TOKEN"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+
+      # Upload the prebuilt output and promote it to production.
+      - name: Deploy to production
+        id: deploy
+        run: |
+          url="$(npx --yes "$VERCEL_CLI" deploy --prebuilt --prod --token="$VERCEL_TOKEN")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed to $url" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}

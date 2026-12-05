@@ -33,3 +33,7 @@ pnpm-debug.log*
 # editors
 .idea/
 *.swp
+
+# Vercel CLI project link and build output
+.vercel/
+.env*
