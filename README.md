@@ -78,6 +78,9 @@ Para desplegarlo en Vercel:
    - `FEEDBACK_REPO`: `owner/repo` donde se crean los issues.
    - `WORKSHOP_CODE`: el código que das en la sala. Cámbialo al acabar y vuelve a desplegar para cerrar el formulario.
 3. Comprueba que la etiqueta `agent:explore` existe en el repo.
+4. Activa el despliegue automático: ejecuta `npx vercel link` en local y, en **Settings → Secrets and variables → Actions**, crea `VERCEL_TOKEN` (un token de Vercel) y `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID` (los valores de `.vercel/project.json`).
+
+Desde entonces, `deploy.yml` despliega a producción cada merge a `main` cuando *Run tests* pasa entero. `vercel.json` apaga los despliegues Git propios de Vercel para que cada merge despliegue una sola vez. Para volver a desplegar sin merge (por ejemplo, tras cambiar `WORKSHOP_CODE`), lanza *Deploy to Vercel* a mano desde Actions.
 
 La función solo acepta peticiones de la propia web, comprueba el código en tiempo constante, bloquea los códigos durante 10 minutos tras 30 fallos, admite una propuesta cada 30 s y cinco por hora por nombre, y como mucho 60 por hora en total. Los límites son por instancia de la función, no globales.
 

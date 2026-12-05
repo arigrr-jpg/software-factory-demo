@@ -72,6 +72,7 @@ BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled w
 - `.agents/skills/` (linked from `.claude/skills`): skills those agents use.
 - `CODING_STANDARDS.md` and `GLOSSARY.md` are the entry points the factory's agents read. `GLOSSARY.md` holds the **app's** domain vocabulary (accounts, transactions, cards).
 - `src/lib/feedback*.ts`, `src/lib/workshop-feedback.ts`, `api/feedback.ts` and `src/components/FeedbackButton.astro`: the "Proponer cambio" menu item (rendered by `AppNav`) that files `agent:explore` issues. In `astro dev` it runs `gh` as you; in a build with `PUBLIC_WORKSHOP_FEEDBACK=true` it posts a name and the workshop code to the Vercel Function, which files the issue with a server-side token. The README lists the Vercel environment variables.
+- `.github/workflows/deploy.yml`: deploys to Vercel production after `Run tests` passes on a push to `main` (or on a manual run). `vercel.json` turns off Vercel's own Git deploys. Needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` repo secrets.
 
 ## Workshop glossary
 
