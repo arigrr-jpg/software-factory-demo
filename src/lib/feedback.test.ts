@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fileFeedbackIssue, githubRepoFromRemote, parseFeedback, type RunCommand } from './feedback';
+import { MAX_DESCRIPTION, fileFeedbackIssue, githubRepoFromRemote, parseFeedback, type RunCommand } from './feedback';
 
 function fakeRun(remote: string): { run: RunCommand; calls: [string, string[]][] } {
     const calls: [string, string[]][] = [];
@@ -44,6 +44,11 @@ describe('parseFeedback', () => {
 
     it('rejects an overlong title', () => {
         expect(typeof parseFeedback({ title: 'x'.repeat(201), description: 'y' })).toBe('string');
+    });
+
+    it('fits a whole spec but rejects an overlong description', () => {
+        expect(typeof parseFeedback({ title: 't', description: 'y'.repeat(MAX_DESCRIPTION) })).toBe('object');
+        expect(typeof parseFeedback({ title: 't', description: 'y'.repeat(MAX_DESCRIPTION + 1) })).toBe('string');
     });
 });
 

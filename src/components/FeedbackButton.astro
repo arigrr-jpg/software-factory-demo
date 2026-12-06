@@ -12,6 +12,7 @@
  *   GitHub account.
  */
 import Icon from './Icon.astro';
+import { MAX_DESCRIPTION } from '../lib/feedback';
 
 interface Props {
     mode: 'dev' | 'workshop';
@@ -22,6 +23,26 @@ const workshop = mode === 'workshop';
 const endpoint = workshop ? '/api/feedback' : '/__feedback';
 
 const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory la explora'];
+
+/** One-click examples that prefill the form so participants can try the factory fast. */
+const examples = [
+    {
+        kind: 'feature',
+        icon: 'sparkles',
+        label: 'Rellenar con una feature de ejemplo',
+        title: 'Exportar los movimientos de una cuenta a CSV',
+        description:
+            'Hoy solo puedo ver los movimientos en pantalla. Me gustaría un botón «Descargar CSV» en el detalle de la cuenta que exporte fecha, concepto, categoría e importe, para llevarlos a mi hoja de cálculo de gastos.',
+    },
+    {
+        kind: 'bug',
+        icon: 'bug',
+        label: 'Rellenar con un bug de ejemplo',
+        title: 'Los importes negativos se ven sin el signo menos',
+        description:
+            'En la lista de movimientos de una cuenta, algunos cargos aparecen sin el signo «−» y parecen ingresos. Pasos: abrir una cuenta y revisar los movimientos de la última semana. Esperado: todo cargo se muestra con «−» y en el color de gasto.',
+    },
+] as const;
 const field =
     'w-full rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white transition hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25';
 ---
@@ -86,7 +107,14 @@ const field =
             ))}
         </ol>
 
-        <div data-feedback-compose class="grid gap-6 px-6 pb-6 md:grid-cols-[1fr_16rem]">
+        <div data-feedback-compose data-testid="feedback-dropzone" class="group/drop relative grid gap-6 px-6 pb-6 md:grid-cols-[1fr_16rem]">
+            <div
+                aria-hidden="true"
+                class="pointer-events-none absolute inset-x-4 inset-y-0 z-10 hidden flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-orange-500 bg-ink-950/90 text-orange-400 group-data-[dragging=true]/drop:flex"
+            >
+                <Icon name="upload" class="h-8 w-8 animate-bounce" />
+                <p class="text-sm font-semibold">Suelta tu spec .md</p>
+            </div>
             <form data-feedback-form class="space-y-4" novalidate>
                 {workshop && (
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -100,6 +128,34 @@ const field =
                         </div>
                     </div>
                 )}
+                <div class="flex flex-wrap items-center gap-2" data-testid="feedback-examples">
+                    <span class="text-xs text-slate-400">¿Sin ideas? Prueba un ejemplo:</span>
+                    {examples.map((example) => (
+                        <button
+                            type="button"
+                            data-feedback-example
+                            data-title={example.title}
+                            data-description={example.description}
+                            data-testid={`feedback-example-${example.kind}`}
+                            aria-label={example.label}
+                            title={example.label}
+                            class="group/example flex h-9 w-9 items-center justify-center rounded-full border border-white/20 text-slate-300 transition hover:-translate-y-0.5 hover:border-orange-500 hover:text-orange-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/50"
+                        >
+                            <Icon name={example.icon} class="h-4 w-4 transition group-hover/example:animate-wiggle" />
+                        </button>
+                    ))}
+                    <div class="ml-auto flex items-center gap-2">
+                        <span class="text-xs text-slate-400">¿Ya tienes una spec? Arrástrala o</span>
+                        <label
+                            data-testid="feedback-markdown"
+                            class="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-orange-500 hover:text-orange-400 focus-within:ring-2 focus-within:ring-orange-500/50"
+                        >
+                            <Icon name="upload" class="h-4 w-4" />
+                            Cargar .md
+                            <input type="file" accept=".md,.markdown,text/markdown" data-feedback-file data-testid="feedback-file" class="sr-only" />
+                        </label>
+                    </div>
+                </div>
                 <div class="space-y-1.5">
                     <div class="flex items-baseline justify-between">
                         <label for="feedback-title" class="block text-sm font-medium">Título</label>
@@ -110,14 +166,14 @@ const field =
                 <div class="space-y-1.5">
                     <div class="flex items-baseline justify-between">
                         <label for="feedback-description" class="block text-sm font-medium">¿Qué cambiarías?</label>
-                        <span data-feedback-count="description" class="text-xs tabular-nums text-slate-400">0/5000</span>
+                        <span data-feedback-count="description" class="text-xs tabular-nums text-slate-400">0/{MAX_DESCRIPTION}</span>
                     </div>
                     <textarea
                         id="feedback-description"
                         name="description"
                         required
                         rows="5"
-                        maxlength="5000"
+                        maxlength={MAX_DESCRIPTION}
                         placeholder="Qué pasa hoy, qué te gustaría y por qué."
                         data-testid="feedback-description"
                         class={`max-h-[40vh] ${field}`}
@@ -174,6 +230,8 @@ const field =
 </li>
 
 <script>
+    import { isMarkdownFile, proposalFromMarkdown } from '../lib/feedback-markdown';
+
     interface FeedbackResponse {
         issueUrl?: string;
         issueNumber?: number;
@@ -297,6 +355,64 @@ const field =
             input('title')?.focus();
         });
         form.addEventListener('input', renderPreview);
+        root.querySelectorAll<HTMLButtonElement>('[data-feedback-example]').forEach((button) =>
+            button.addEventListener('click', () => {
+                const title = input('title');
+                const description = input('description');
+                if (title) title.value = button.dataset.title ?? '';
+                if (description) description.value = button.dataset.description ?? '';
+                errorEl.classList.add('hidden');
+                renderPreview();
+                play(preview, 'animate-pop');
+                description?.focus();
+            }),
+        );
+
+        /** Fills title and description from a dropped or picked markdown file (e.g. a to-spec spec.md). */
+        const loadMarkdown = async (file: File | undefined): Promise<void> => {
+            if (!file) return;
+            if (!isMarkdownFile(file.name, file.type)) {
+                showError('Solo se pueden cargar ficheros .md.');
+                return;
+            }
+            const { title, description } = proposalFromMarkdown(await file.text());
+            const titleField = input('title');
+            const descriptionField = input('description');
+            if (titleField && title) titleField.value = title.slice(0, titleField.maxLength);
+            if (descriptionField) descriptionField.value = description;
+            errorEl.classList.add('hidden');
+            renderPreview();
+            play(preview, 'animate-pop');
+            if (descriptionField && description.length > descriptionField.maxLength) {
+                showError(`La spec tiene ${description.length} caracteres y el máximo es ${descriptionField.maxLength}. Recórtala antes de enviarla.`);
+                descriptionField.focus();
+                return;
+            }
+            (titleField && !titleField.value ? titleField : descriptionField)?.focus();
+        };
+
+        const fileInput = root.querySelector<HTMLInputElement>('[data-feedback-file]');
+        fileInput?.addEventListener('change', async () => {
+            await loadMarkdown(fileInput.files?.[0]);
+            fileInput.value = '';
+        });
+
+        const hasFiles = (event: DragEvent): boolean => Boolean(event.dataTransfer?.types.includes('Files'));
+        compose.addEventListener('dragover', (event) => {
+            if (!hasFiles(event)) return;
+            event.preventDefault();
+            if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+            compose.dataset.dragging = 'true';
+        });
+        compose.addEventListener('dragleave', (event) => {
+            if (!compose.contains(event.relatedTarget as Node | null)) delete compose.dataset.dragging;
+        });
+        compose.addEventListener('drop', (event) => {
+            if (!hasFiles(event)) return;
+            event.preventDefault();
+            delete compose.dataset.dragging;
+            void loadMarkdown(event.dataTransfer?.files[0]);
+        });
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();

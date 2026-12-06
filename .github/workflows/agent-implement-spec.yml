@@ -44,22 +44,18 @@ name: Agent — Implement A Spec
 #   The workflow has no memory between runs; the queue on GitHub is the state.
 #   That is the trick — the issues are the program counter.
 #
-# WHAT IT IS POINTED AT: ADMIN PLATFORM ANALYTICS
+# WHAT IT IS POINTED AT: A BKT BANK FEATURE
 #
-#   The spec this was built for is the admin platform analytics rollup: revenue
-#   and enrolment reporting for the whole platform, over a date range, over the
-#   `purchases`, `refunds`, `courses` and `enrollments` tables that are already
-#   there. Per-course revenue net of refunds, per-instructor rollups, and a
-#   month-by-month trend, read by an admin and nobody else.
+#   Any spec issue about BKT Bank, the fictional online bank at the root of
+#   this repository: a feature over the `accounts`, `categories`,
+#   `transactions` and `cards` tables in db/schema.ts. The issue body is the
+#   spec, read as-is by the decompose agent, so write it as one: the goal, the
+#   decisions already taken (and the alternatives turned down), a "Done when"
+#   a reviewer can check, and the GLOSSARY.md words for every idea it names.
 #
-#   ⚠ `purchases.created_at` and `courses.instructor_id` have NO INDEX, and
-#   this workflow is not allowed to add one. Every date-ranged report the queue
-#   builds is therefore a full scan, and it gets slower with every seeded row.
-#   That is not an oversight and it is not yours to tidy up: the slow-query
-#   detector later in this section is supposed to find it, file its own ticket
-#   about it, and hand that ticket back to this same queue. Fix it now and you
-#   have nothing for the detector to find. The prompt below says so to the
-#   agent, in as many words.
+#   The usual way in is a planning session first: align on the plan with
+#   `lplan`, turn its decisions into the spec issue, and label it
+#   `agent:implement-spec`. From the label on, nobody has to touch it.
 #
 # WHAT IT NEEDS
 #

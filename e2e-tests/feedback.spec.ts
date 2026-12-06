@@ -33,6 +33,56 @@ test.describe('Workshop feedback', () => {
         expect(sent).toMatchObject({ author: 'Lucía Pérez', code: 'naranja-42', title: 'Exportar movimientos', page: '/cards' });
     });
 
+    test('prefills an example feature and an example bug', async ({ page }) => {
+        await openDialog(page);
+        const preview = page.getByRole('complementary', { name: 'Vista previa del issue' });
+
+        await page.getByRole('button', { name: 'Rellenar con una feature de ejemplo' }).click();
+        await expect(page.getByTestId('feedback-title')).toHaveValue('Exportar los movimientos de una cuenta a CSV');
+        await expect(page.getByTestId('feedback-description')).toBeFocused();
+        await expect(preview).toContainText('Exportar los movimientos de una cuenta a CSV');
+
+        await page.getByRole('button', { name: 'Rellenar con un bug de ejemplo' }).click();
+        await expect(page.getByTestId('feedback-title')).toHaveValue('Los importes negativos se ven sin el signo menos');
+        await expect(page.getByTestId('feedback-description')).not.toHaveValue('');
+    });
+
+    test('loads a spec from a markdown file', async ({ page }) => {
+        await openDialog(page);
+        await page.getByTestId('feedback-file').setInputFiles({
+            name: 'spec.md',
+            mimeType: 'text/markdown',
+            buffer: Buffer.from('# Transferencias entre cuentas\n\n## Problem Statement\n\nHoy no puedo mover dinero.\n'),
+        });
+        await expect(page.getByTestId('feedback-title')).toHaveValue('Transferencias entre cuentas');
+        await expect(page.getByTestId('feedback-description')).toHaveValue('## Problem Statement\n\nHoy no puedo mover dinero.');
+        await expect(page.getByRole('complementary', { name: 'Vista previa del issue' })).toContainText('Transferencias entre cuentas');
+    });
+
+    test('loads a spec dropped on the form and refuses other files', async ({ page }) => {
+        await openDialog(page);
+        const drop = async (name: string, type: string, text: string): Promise<void> => {
+            const transfer = await page.evaluateHandle(
+                ([n, t, body]) => {
+                    const data = new DataTransfer();
+                    data.items.add(new File([body], n, { type: t }));
+                    return data;
+                },
+                [name, type, text] as const,
+            );
+            await page.getByTestId('feedback-dropzone').dispatchEvent('dragover', { dataTransfer: transfer });
+            await page.getByTestId('feedback-dropzone').dispatchEvent('drop', { dataTransfer: transfer });
+        };
+
+        await drop('foto.png', 'image/png', 'x');
+        await expect(page.getByTestId('feedback-error')).toHaveText('Solo se pueden cargar ficheros .md.');
+
+        await drop('spec.md', 'text/markdown', '# Alerta de gasto\n\nAvisar de un cargo raro.');
+        await expect(page.getByTestId('feedback-title')).toHaveValue('Alerta de gasto');
+        await expect(page.getByTestId('feedback-description')).toHaveValue('Avisar de un cargo raro.');
+        await expect(page.getByTestId('feedback-error')).toBeHidden();
+    });
+
     test('shows the error and clears a wrong code', async ({ page }) => {
         await page.route('**/api/feedback', (route) =>
             route.fulfill({ status: 401, json: { error: 'El código del workshop no es correcto.' } }),
