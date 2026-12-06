@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 import { fileFeedbackIssue, type RunCommand } from './feedback';
 
 export const FEEDBACK_PATH = '/__feedback';
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 64 * 1024;
 const COOLDOWN_MS = 10_000;
 
 const execFileAsync = promisify(execFile);

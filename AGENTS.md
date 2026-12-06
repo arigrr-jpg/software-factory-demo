@@ -74,6 +74,20 @@ BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled w
 - `src/lib/feedback*.ts`, `src/lib/workshop-feedback.ts`, `api/feedback.ts` and `src/components/FeedbackButton.astro`: the "Proponer cambio" menu item (rendered by `AppNav`) that files `agent:explore` issues. In `astro dev` it runs `gh` as you; in a build with `PUBLIC_WORKSHOP_FEEDBACK=true` it posts a name and the workshop code to the Vercel Function, which files the issue with a server-side token. The README lists the Vercel environment variables.
 - `.github/workflows/deploy.yml`: deploys to Vercel production after `Run tests` passes on a push to `main` (or on a manual run). `vercel.json` turns off Vercel's own Git deploys. Needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` repo secrets.
 
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/` (gitignored): `to-spec` writes `.scratch/<feature>/spec.md`, and a person drops it into the "Proponer cambio" form to file it. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
+
+### Planning
+
+`lplan` (`.agents/skills/lplan`) aligns on a plan as numbered proposals before any code; `/mattpocock-skills:to-spec` then turns its decisions into the spec.
+
 ## Workshop glossary
 
 `GLOSARIO.md` is the canonical vocabulary of the workshop (in Spanish). Read it before writing theory, slides, exercises, prompts or skills, and maintain it in the same change:

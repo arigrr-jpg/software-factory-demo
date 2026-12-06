@@ -41,7 +41,7 @@ export interface WorkshopFeedbackDeps {
 
 const MAX_AUTHOR = 60;
 const MAX_PAGE = 200;
-const MAX_BODY_BYTES = 16 * 1024;
+const MAX_BODY_BYTES = 64 * 1024;
 const AUTHOR_PATTERN = /^[\p{L}\p{M}\p{N} .'-]+$/u;
 const PAGE_PATTERN = /^\/[\w\-./?=&%]*$/;
 const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;

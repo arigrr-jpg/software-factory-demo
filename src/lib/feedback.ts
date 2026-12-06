@@ -21,7 +21,7 @@ export type FeedbackResult =
 
 export const FEEDBACK_LABEL = 'agent:explore';
 const MAX_TITLE = 200;
-const MAX_DESCRIPTION = 5000;
+export const MAX_DESCRIPTION = 20000;
 
 /** Validates an untrusted request body. Returns the input or an error message. */
 export function parseFeedback(body: unknown): FeedbackInput | string {

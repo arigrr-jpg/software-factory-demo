@@ -37,3 +37,6 @@ pnpm-debug.log*
 # Vercel CLI project link and build output
 .vercel/
 .env*
+
+# Local specs written by the to-spec skill (docs/agents/issue-tracker.md)
+.scratch/

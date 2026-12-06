@@ -35,6 +35,17 @@ Un paso de la software factory con una sola responsabilidad; en la práctica se 
 _Provisional_
 _Evitar_: rol, etapa
 
+## Planificación
+
+**Plan**:
+El acuerdo entre la persona y el agente sobre qué construir y cómo, antes de escribir código; en la práctica sale de la skill `lplan` como propuestas numeradas que la persona acepta.
+_Provisional_
+_Evitar_: diseño, propuesta
+
+**Spec**:
+El documento que recoge las decisiones de un plan (problema, solución, historias de usuario y qué queda fuera) y que la phase Decompose corta en tickets.
+_Evitar_: especificación, PRD, requisitos
+
 ## Phases
 
 **Explore**:
