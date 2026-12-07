@@ -65,7 +65,7 @@ Cuatro workflows de GitHub Actions ejecutan GitHub Copilot CLI sobre issues y pu
 
 Los agentes hacen commit a través de un hook de husky que ejecuta `npm run check`.
 
-**Botón *Proponer cambio*.** Convierte lo que escribe alguien en un issue con la etiqueta `agent:explore`, que arranca la phase Explore. Funciona de dos formas:
+**Botón *Proponer cambio*.** Convierte lo que escribe alguien en un issue con la etiqueta `agent:explore`, que arranca la phase Explore. Está apagado salvo con `PUBLIC_WORKSHOP_FEEDBACK=true` (en local, ponlo en `.env.local`). Funciona de dos formas:
 
 - **En desarrollo** (`npm run dev`): crea el issue en el repo de `origin` con tu login de `gh` (necesita `gh auth login`). Es un middleware del servidor de Vite (`src/lib/feedback-dev-server.ts`): no forma parte de `npm run build`, solo acepta peticiones desde localhost y permite un issue cada 10 segundos.
 - **En el workshop, desplegado en Vercel**: los participantes no necesitan cuenta de GitHub. Escriben su nombre y el código del workshop, y la Vercel Function `api/feedback.ts` crea el issue con un token que solo vive en el servidor (lógica y límites en `src/lib/workshop-feedback.ts`).
@@ -92,6 +92,16 @@ Los jobs conceden al `GITHUB_TOKEN` el permiso `copilot-requests: write` para la
 Configuración, en **Settings → Secrets and variables → Actions**:
 
 - `FACTORY_PAT`: un token de acceso personal *fine-grained* para este repositorio con Issues, Pull requests, Contents, Workflows y Actions en lectura/escritura.
+
+## Exportar al repo del workshop
+
+Este repo es la fuente de verdad del repo del workshop (`bkt-workshop-agentic`, el que reciben los participantes). Los cambios van siempre de aquí allí:
+
+```bash
+scripts/export-workshop.sh ../bkt-workshop-agentic   # deja el resultado en stage, sin commit
+```
+
+El script exporta el `HEAD` de este repo: la app va a `app/`; `contenido/`, `docs/presentation/`, `exercises/` y `GLOSARIO.md` mantienen su ruta. Después copia encima `workshop-overlay/`, con los ficheros que en el workshop son distintos (`AGENTS.md`, README, `.github/instructions/`, skills, devcontainer). Lo de la factory (`.sandcastle/`, `api/`, workflows, Vercel) no se exporta, y el botón *Proponer cambio* queda apagado porque el workshop no define `PUBLIC_WORKSHOP_FEEDBACK`.
 
 ## Licencia
 
