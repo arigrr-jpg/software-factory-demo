@@ -20,8 +20,8 @@ target=$(git -C "$1" rev-parse --show-toplevel)
 
 # App files: repo root here, app/ in the workshop.
 app_paths=(
-  astro.config.mjs db e2e-tests eslint.config.js package.json package-lock.json
-  playwright.config.ts public src tsconfig.json tsconfig.tsgo.json vitest.config.ts
+  astro.config.mjs db drizzle.config.ts e2e-tests eslint.config.js package.json package-lock.json
+  GLOSSARY.md playwright.config.ts public src tsconfig.json tsconfig.tsgo.json vitest.config.ts
 )
 # Workshop content: same path in both repos.
 root_paths=(contenido docs/presentation exercises GLOSARIO.md)
