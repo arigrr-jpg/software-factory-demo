@@ -3,14 +3,17 @@ export function formatMoney(cents: number, currency: string = 'EUR'): string {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency }).format(cents / 100);
 }
 
-/** Group an IBAN in blocks of four characters: "ES0001..." -> "ES00 0182 ...". */
+/**
+ * Keep the country code and check digits together, then group the rest in blocks of three:
+ * "ES0001820000000000000001" -> "ES00 018 200 000 000 000 000 01".
+ */
 export function formatIban(iban: string): string {
-    return iban.replace(/(.{4})/g, '$1 ').trim();
+    return [iban.slice(0, 4), ...(iban.slice(4).match(/.{1,3}/g) ?? [])].join(' ');
 }
 
-/** Mask all but the last four characters of an IBAN. */
+/** Mask all but the last three characters of an IBAN. */
 export function maskIban(iban: string): string {
-    return `•••• ${iban.slice(-4)}`;
+    return `•••• ${iban.slice(-3)}`;
 }
 
 /** Format an ISO date (YYYY-MM-DD) as dd/mm/yyyy without timezone surprises. */
