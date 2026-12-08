@@ -9,6 +9,10 @@ describe('formatIban', () => {
     ])('keeps the prefix of %s together, then groups in blocks of three', (iban, expected) => {
         expect(formatIban(iban)).toBe(expected);
     });
+
+    it('returns an empty IBAN unchanged', () => {
+        expect(formatIban('')).toBe('');
+    });
 });
 
 describe('maskIban', () => {
