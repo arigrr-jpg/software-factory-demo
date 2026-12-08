@@ -2,16 +2,12 @@ import { describe, it, expect } from 'vitest';
 import { formatDate, formatDayMonth, formatIban, formatMoneyRounded, maskIban } from './money';
 
 describe('formatIban', () => {
-    it('keeps the country code and check digits together, then groups in blocks of three', () => {
-        expect(formatIban('ES0001820000000000000001')).toBe('ES00 018 200 000 000 000 000 01');
-    });
-
-    it('leaves no trailing space when the rest splits evenly in threes', () => {
-        expect(formatIban('DE00123456789')).toBe('DE00 123 456 789');
-    });
-
-    it('returns a bare prefix unchanged', () => {
-        expect(formatIban('ES00')).toBe('ES00');
+    it.each([
+        ['ES0001820000000000000001', 'ES00 018 200 000 000 000 000 01'],
+        ['DE00123456789', 'DE00 123 456 789'],
+        ['ES00', 'ES00'],
+    ])('keeps the prefix of %s together, then groups in blocks of three', (iban, expected) => {
+        expect(formatIban(iban)).toBe(expected);
     });
 });
 
