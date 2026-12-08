@@ -87,7 +87,7 @@ Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
 
 ### Planning
 
-`lplan` (`.agents/skills/lplan`) aligns on a plan as numbered proposals before any code; `/mattpocock-skills:to-spec` then turns its decisions into the spec.
+`lplan` (`.agents/skills/lplan`) aligns on a plan as numbered proposals before any code. Its `spec` and `implement` replies close the plan by invoking `to-spec` (`.agents/skills/to-spec`, adapted from mattpocock-skills), which writes the spec in Spanish to `.scratch/<feature>/spec.md`; `implement` then builds from it. Both skills are mirrored in `workshop-overlay/.github/skills/`: change them in both places.
 
 ## Workshop glossary
 

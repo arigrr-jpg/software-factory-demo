@@ -34,6 +34,8 @@ Get ahead of any challenges you might run into while achieving the requested tas
 
 - Aim for 4–10 proposals per round. Leave later-stage choices for later rounds.
 
+- Before the plan closes, one proposal settles the test seams: where the tests will exercise the feature. The spec needs them, and `to-spec` won't stop to ask.
+
 - The first time you present a set of proposals to the user, end it with this Markdown table explaining how they can choose to respond. Render it as a table, not a code block. Omit it all other times.
 
   | Reply | Meaning |
@@ -41,7 +43,15 @@ Get ahead of any challenges you might run into while achieving the requested tas
   | `accept` | Accepts all proposals. |
   | `accept, but I don't know about 4..` | Accepts only proposals 1, 2, and 3. Assumes you have not read 5, 6, or 7. |
   | `3b` | Accepts 1 and 2, rejects 3, and chooses alternative 3b instead. Assumes you have not read 4, 5, or 6. |
-  | `implement` | Accepts all proposals, leaves lplan mode, and starts implementing the agreed direction. |
+  | `spec` | Accepts all proposals, writes the spec with `to-spec` and stops. |
+  | `implement` | Accepts all proposals, writes the spec with `to-spec`, then implements from it. |
+
+### When the plan closes
+
+`spec` and `implement` close the plan. Both first invoke the `to-spec` skill, which turns the decisions into `.scratch/<feature>/spec.md`: every accepted proposal, with its chosen alternative, becomes an implementation or testing decision, and rejected alternatives go under out of scope. Never write the spec by hand.
+
+- After `spec`, give the user the spec's path and stop.
+- After `implement`, re-read the spec and implement from it, following `AGENTS.md`. If writing the spec surfaced a choice the plan never settled, ask before you implement.
 
 ### Where fold-outs go
 

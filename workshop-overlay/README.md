@@ -51,6 +51,10 @@ npm run dev        # http://localhost:4321 (migra y puebla la BD antes)
 
 Si `test:e2e` falla con "exited early", ejecuta `npx astro preview stop`.
 
+## Del plan a la spec
+
+Planifica con `/lplan`: el agente propone decisiones numeradas y tú las aceptas o eliges alternativas. Cuando el plan esté cerrado, responde `spec` para escribir la spec en `.scratch/<feature>/spec.md`, o `implement` para escribirla e implementarla a continuación. La spec la escribe la skill `to-spec`, en español.
+
 ## Páginas
 
 - `/` Posición global (cuentas y saldo total)

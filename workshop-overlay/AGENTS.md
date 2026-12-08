@@ -19,3 +19,8 @@ El vocabulario de dominio de la app (cuentas, movimientos, tarjetas) va en el gl
 ## Contenido
 
 `contenido/fuentes/<slug>.md` guarda un resumen por fuente (artículo, vídeo o transcripción): enlace, autor, fecha, resumen en nuestras palabras y los términos del glosario que introduce. Cita como mucho frases cortas; el texto íntegro de la fuente se queda fuera del repo.
+
+## Plan y spec
+
+- `lplan` (`.github/skills/lplan`) acuerda el plan con propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan.
+- Ambas respuestas invocan `to-spec` (`.github/skills/to-spec`), que escribe la spec en español en `.scratch/<feature>/spec.md` (ignorado por git). Con `implement`, el agente implementa después a partir de la spec.

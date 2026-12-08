@@ -70,7 +70,7 @@ Los agentes hacen commit a través de un hook de husky que ejecuta `npm run chec
 - **En desarrollo** (`npm run dev`): crea el issue en el repo de `origin` con tu login de `gh` (necesita `gh auth login`). Es un middleware del servidor de Vite (`src/lib/feedback-dev-server.ts`): no forma parte de `npm run build`, solo acepta peticiones desde localhost y permite un issue cada 10 segundos.
 - **En el workshop, desplegado en Vercel**: los participantes no necesitan cuenta de GitHub. Escriben su nombre y el código del workshop, y la Vercel Function `api/feedback.ts` crea el issue con un token que solo vive en el servidor (lógica y límites en `src/lib/workshop-feedback.ts`).
 
-**De un plan a una spec.** Planifica con `/lplan` y, cuando el plan esté cerrado, ejecuta `/mattpocock-skills:to-spec`: escribe la spec en `.scratch/<feature>/spec.md`. Arrastra ese fichero al formulario de *Proponer cambio* (o usa *Cargar .md*): el primer `# título` rellena el título y el resto, la descripción. Para que la cola de `agent:implement-spec` la trabaje, añade esa etiqueta al issue a mano.
+**De un plan a una spec.** Planifica con `/lplan` y, cuando el plan esté cerrado, responde `spec` (o `implement` para implementarla después): la skill `to-spec` escribe la spec en español en `.scratch/<feature>/spec.md`. Arrastra ese fichero al formulario de *Proponer cambio* (o usa *Cargar .md*): el primer `# título` rellena el título y el resto, la descripción. Para que la cola de `agent:implement-spec` la trabaje, añade esa etiqueta al issue a mano.
 
 Para desplegarlo en Vercel:
 
