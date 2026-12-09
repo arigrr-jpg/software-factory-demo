@@ -150,15 +150,11 @@ describe('getSavingsGoalsByAccount', () => {
         ]);
     });
 
-    it('ignores other goals, untagged transactions, tagged debits and other accounts', async () => {
+    it('ignores credits tagged with another goal of the account', async () => {
         const japanId = await insertGoal(savingsId, 'Viaje a Japón', 60000);
         const bikeId = await insertGoal(savingsId, 'Bicicleta nueva', 50000);
-        const otherAccountGoalId = await insertGoal(checkingId, 'Viaje a Japón', 0);
         await db.insert(transactions).values([
             { accountId: savingsId, categoryId, bookingDate: '2026-10-26', description: 'Japón', amountCents: 30000, savingsGoalId: japanId },
-            { accountId: savingsId, categoryId, bookingDate: '2026-10-31', description: 'Intereses', amountCents: 1250 },
-            { accountId: savingsId, categoryId, bookingDate: '2026-11-01', description: 'Cargo', amountCents: -5000, savingsGoalId: japanId },
-            { accountId: checkingId, categoryId, bookingDate: '2026-10-26', description: 'Otra cuenta', amountCents: 99900, savingsGoalId: otherAccountGoalId },
         ]);
 
         const result = await getSavingsGoalsByAccount(db, savingsId);
@@ -167,6 +163,39 @@ describe('getSavingsGoalsByAccount', () => {
             [bikeId, 50000],
             [japanId, 90000],
         ]);
+    });
+
+    it('ignores untagged credits', async () => {
+        await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        await db.insert(transactions).values([
+            { accountId: savingsId, categoryId, bookingDate: '2026-10-31', description: 'Intereses', amountCents: 1250 },
+        ]);
+
+        const [japan] = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(japan.savedCents).toBe(60000);
+    });
+
+    it('ignores debits tagged with the goal', async () => {
+        const japanId = await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        await db.insert(transactions).values([
+            { accountId: savingsId, categoryId, bookingDate: '2026-11-01', description: 'Cargo', amountCents: -5000, savingsGoalId: japanId },
+        ]);
+
+        const [japan] = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(japan.savedCents).toBe(60000);
+    });
+
+    it('ignores credits in another account, even when tagged with the goal', async () => {
+        const japanId = await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        await db.insert(transactions).values([
+            { accountId: checkingId, categoryId, bookingDate: '2026-10-26', description: 'Otra cuenta', amountCents: 99900, savingsGoalId: japanId },
+        ]);
+
+        const [japan] = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(japan.savedCents).toBe(60000);
     });
 
     it('orders goals by name, then by id', async () => {
