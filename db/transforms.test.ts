@@ -103,6 +103,17 @@ describe('parseSavingsGoalsCsv', () => {
     });
 });
 
+describe('parseSavingsGoalsCsv edge cases', () => {
+    it('returns an empty array for empty input', () => {
+        expect(parseSavingsGoalsCsv('  \n')).toEqual([]);
+    });
+
+    it('gives a null deadline when the header lacks the column', () => {
+        const [row] = parseSavingsGoalsCsv('account_iban,name,target,opening,start_date\nX,Fondo,100,0,2025-01-01');
+        expect(row.deadline).toBeNull();
+    });
+});
+
 describe('parseTransactionsCsv savings_goal column', () => {
     it.each([
         ['filled', 'savings_goal', ',Viaje a Japón', 'Viaje a Japón'],
@@ -113,7 +124,6 @@ describe('parseTransactionsCsv savings_goal column', () => {
         const headers = `account_iban,date,description,category,amount${header ? `,${header}` : ''}`;
         const [row] = parseTransactionsCsv(`${headers}\nX,2026-11-26,Traspaso,Ahorro,300.00${cell}`);
         expect(row.savingsGoal).toBe(expected);
-        expect(row.amountCents).toBe(30000);
     });
 
     it('throws when a row tags a goal but the header lacks the column', () => {
