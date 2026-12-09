@@ -12,6 +12,10 @@ import {
 } from './transforms';
 
 describe('parseCsv', () => {
+    it('throws when a row has more cells than the header', () => {
+        expect(() => parseCsv('a,b\n1,2,3')).toThrow('CSV row "1,2,3" has 3 cells but the header has 2.');
+    });
+
     it('returns an empty array for empty input', () => {
         expect(parseCsv('  \n')).toEqual([]);
     });
@@ -110,6 +114,14 @@ describe('parseTransactionsCsv savings_goal column', () => {
         const [row] = parseTransactionsCsv(`${headers}\nX,2026-11-26,Traspaso,Ahorro,300.00${cell}`);
         expect(row.savingsGoal).toBe(expected);
         expect(row.amountCents).toBe(30000);
+    });
+
+    it('throws when a row tags a goal but the header lacks the column', () => {
+        expect(() =>
+            parseTransactionsCsv(
+                'account_iban,date,description,category,amount\nX,2026-11-26,Traspaso,Ahorro,300.00,Viaje a Japón',
+            ),
+        ).toThrow(/has 6 cells but the header has 5/);
     });
 });
 

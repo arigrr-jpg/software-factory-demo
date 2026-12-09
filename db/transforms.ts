@@ -35,7 +35,10 @@ export interface CardCsvRow {
     status: string;
 }
 
-/** Parse a simple comma-separated text (no quoted commas) into records keyed by header. */
+/**
+ * Parse a simple comma-separated text (no quoted commas) into records keyed by header.
+ * Throws when a row has more cells than the header, so no value is dropped silently.
+ */
 export function parseCsv(text: string): Record<string, string>[] {
     const lines = text
         .split(/\r?\n/)
@@ -47,6 +50,11 @@ export function parseCsv(text: string): Record<string, string>[] {
     const headers = lines[0].split(',').map((h) => h.trim());
     return lines.slice(1).map((line) => {
         const cells = line.split(',').map((c) => c.trim());
+        if (cells.length > headers.length) {
+            throw new Error(
+                `CSV row "${line}" has ${cells.length} cells but the header has ${headers.length}.`,
+            );
+        }
         return Object.fromEntries(headers.map((header, i) => [header, cells[i] ?? '']));
     });
 }
