@@ -33,3 +33,17 @@ export interface BankCard {
     expiry: string;
     status: string;
 }
+
+export interface SavingsGoal {
+    id: number;
+    accountId: number;
+    name: string;
+    /** Target amount in cents, always > 0. */
+    targetCents: number;
+    /** Amount saved so far in cents. */
+    savedCents: number;
+    /** ISO date (YYYY-MM-DD) the goal started. */
+    startDate: string;
+    /** ISO date (YYYY-MM-DD) to reach the target by, or null for no deadline. */
+    deadline: string | null;
+}
