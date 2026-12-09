@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, formatDayMonth, formatIban, formatMoneyRounded, maskIban } from './money';
+import { formatDate, formatDayMonth, formatIban, formatMoneyCompact, formatMoneyRounded, formatShortDate, maskIban } from './money';
 
 describe('formatIban', () => {
     it.each([
@@ -40,5 +40,27 @@ describe('formatMoneyRounded', () => {
     it('drops the cents for axis labels', () => {
         expect(formatMoneyRounded(1_050_000)).toBe('10.500\u00a0€');
         expect(formatMoneyRounded(99)).toBe('1\u00a0€');
+    });
+});
+
+describe('formatMoneyCompact', () => {
+    it.each([
+        [120000, '1.200 €'],
+        [18579, '185,79 €'],
+        [141250, '1.412,50 €'],
+        [50000, '500 €'],
+        [0, '0 €'],
+    ])('formats %i cents as %s', (cents, expected) => {
+        expect(formatMoneyCompact(cents).replace(/\u00a0/g, ' ')).toBe(expected);
+    });
+});
+
+describe('formatShortDate', () => {
+    it('formats an ISO date as day, short month and year', () => {
+        expect(formatShortDate('2027-06-30')).toBe('30 jun 2027');
+    });
+
+    it('drops the abbreviation dot from long month names', () => {
+        expect(formatShortDate('2026-09-01')).toBe('1 sept 2026');
     });
 });

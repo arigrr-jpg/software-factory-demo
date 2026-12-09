@@ -34,6 +34,31 @@ test.describe('Home page', () => {
     });
 });
 
+test.describe('Savings goals', () => {
+    test('Cuenta Ahorro shows its savings goals with progress and pace', async ({ page }) => {
+        await page.goto('/accounts/2');
+        const section = page.getByTestId('savings-goals');
+        await expect(section.getByRole('heading', { level: 2, name: 'Mis huchas' })).toBeVisible();
+        await expect(section.getByRole('article')).toHaveCount(3);
+        await expect(section.getByRole('progressbar', { name: 'Progreso de Viaje a Japón' })).toHaveAttribute(
+            'aria-valuetext',
+            /^1\.200\s€ de 3\.000\s€$/,
+        );
+        await expect(section).toContainText('1.200 € de 3.000 €');
+        await expect(section.getByTestId('savings-goal-pace')).toHaveText([
+            'Vas por delante · 52,49 €',
+            'Vas por detrás · 185,79 €',
+        ]);
+        await expect(section).toContainText('¡Conseguida!');
+    });
+
+    test('Cuenta Nómina has no savings goals section', async ({ page }) => {
+        await page.goto('/accounts/1');
+        await expect(page.getByTestId('account-details')).toBeVisible();
+        await expect(page.getByTestId('savings-goals')).toHaveCount(0);
+    });
+});
+
 test.describe('Theme toggle', () => {
     test('switches between dark and light and persists the choice', async ({ page }) => {
         await page.addInitScript(() => {

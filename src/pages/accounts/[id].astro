@@ -5,11 +5,19 @@ import Amount from '../../components/Amount.astro';
 import BalanceChart from '../../components/BalanceChart.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Icon from '../../components/Icon.astro';
+import SavingsGoalCard from '../../components/SavingsGoalCard.astro';
 import { getDatabase } from '../../lib/db';
-import { getAccountById, getAllAccountIds, getTransactionsByAccount } from '../../lib/accounts';
+import {
+  getAccountById,
+  getAllAccountIds,
+  getReferenceDate,
+  getSavingsGoalsByAccount,
+  getTransactionsByAccount,
+} from '../../lib/accounts';
 import { categoryStyle } from '../../lib/categories';
 import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
 import { formatDate, formatIban } from '../../lib/money';
+import { goalProgress, sortSavingsGoals } from '../../lib/savings-goals';
 
 export const prerender = true;
 
@@ -29,6 +37,13 @@ const flow = summarizeCashFlow(movements);
 const movementsCents = movements.reduce((sum, movement) => sum + movement.amountCents, 0);
 const daily = dailyBalances(account.balanceCents - movementsCents, movements);
 const savings = account.type === 'Ahorro';
+const referenceDate = savings ? await getReferenceDate(db) : null;
+const goals = savings && referenceDate !== null
+  ? sortSavingsGoals(await getSavingsGoalsByAccount(db, account.id), referenceDate).map((goal) => ({
+      goal,
+      progress: goalProgress(goal, referenceDate),
+    }))
+  : [];
 ---
 
 <Layout title={`BKT Bank - ${account.name}`}>
@@ -85,6 +100,21 @@ const savings = account.type === 'Ahorro';
         <dd class="mt-2 text-2xl font-semibold tabular-nums text-white">{movements.length}</dd>
       </div>
     </dl>
+
+    {savings && (
+      <section class="mt-12" data-testid="savings-goals" aria-labelledby="savings-goals-heading">
+        <h2 id="savings-goals-heading" class="mb-5 text-xl font-semibold text-white">Mis huchas</h2>
+        {goals.length === 0 ? (
+          <EmptyState text="Aún no tienes huchas" />
+        ) : (
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {goals.map(({ goal, progress }) => (
+              <SavingsGoalCard goal={goal} progress={progress} currency={account.currency} />
+            ))}
+          </div>
+        )}
+      </section>
+    )}
 
     <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Movimientos</h2>
     {movements.length === 0 ? (

@@ -33,3 +33,25 @@ export function formatDayMonth(isoDate: string): string {
 export function formatMoneyRounded(cents: number, currency: string = 'EUR'): string {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
 }
+
+/**
+ * Format cents with thousands grouping, dropping the decimals on whole amounts:
+ * 120000 -> "1.200 €", 18579 -> "185,79 €".
+ */
+export function formatMoneyCompact(cents: number, currency: string = 'EUR'): string {
+    const whole = cents % 100 === 0;
+    return new Intl.NumberFormat('es-ES', {
+        style: 'currency',
+        currency,
+        useGrouping: 'always',
+        minimumFractionDigits: whole ? 0 : 2,
+        maximumFractionDigits: whole ? 0 : 2,
+    }).format(cents / 100);
+}
+
+const SHORT_DATE = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Format an ISO date (YYYY-MM-DD) as "30 jun 2027". */
+export function formatShortDate(isoDate: string): string {
+    return SHORT_DATE.format(new Date(`${isoDate}T00:00:00Z`)).replace('.', '');
+}

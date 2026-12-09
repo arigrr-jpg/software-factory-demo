@@ -1,0 +1,81 @@
+---
+import Icon from './Icon.astro';
+import { formatMoneyCompact, formatShortDate } from '../lib/money';
+import type { SavingsGoalProgress } from '../lib/savings-goals';
+import type { SavingsGoal } from '../types/bank';
+
+interface Props {
+  goal: SavingsGoal;
+  progress: SavingsGoalProgress;
+  currency: string;
+}
+
+const { goal, progress, currency } = Astro.props;
+const savedOfTarget = `${formatMoneyCompact(progress.savedCents, currency)} de ${formatMoneyCompact(goal.targetCents, currency)}`;
+
+const PACE_LABELS = { ahead: 'Vas por delante', 'on-track': 'Vas al día', behind: 'Vas por detrás' } as const;
+const pace = progress.pace;
+const paceText =
+  pace === null
+    ? null
+    : pace === 'overdue'
+      ? 'Fuera de plazo'
+      : pace.status === 'on-track'
+        ? PACE_LABELS[pace.status]
+        : `${PACE_LABELS[pace.status]} · ${formatMoneyCompact(pace.diffCents, currency)}`;
+const paceWarning = pace === 'overdue' || (pace !== null && pace.status === 'behind');
+---
+
+<article class="surface flex flex-col rounded-3xl p-5" data-testid={`savings-goal-${goal.id}`}>
+  <div class="flex items-center gap-3">
+    <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-teal-500/10 text-teal-300">
+      <Icon name="piggy" class="h-5 w-5" />
+    </span>
+    <h3 class="text-base font-semibold text-white">{goal.name}</h3>
+  </div>
+
+  <p class="mt-4 flex items-baseline justify-between gap-2">
+    <span class="font-semibold tabular-nums text-white">{savedOfTarget}</span>
+    <span class="text-sm tabular-nums text-slate-300">{progress.percent} %</span>
+  </p>
+  <div
+    class="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-500/20"
+    role="progressbar"
+    aria-label={`Progreso de ${goal.name}`}
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow={progress.percent}
+    aria-valuetext={savedOfTarget}
+  >
+    <div
+      class:list={['h-full rounded-full', progress.achieved ? 'bg-emerald-300' : 'bg-teal-300']}
+      style={`width: ${progress.percent}%`}
+    >
+    </div>
+  </div>
+
+  {progress.achieved ? (
+    <p class="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300">
+      <Icon name="check" class="h-4 w-4" /> ¡Conseguida!
+    </p>
+  ) : (
+    <p class="mt-4 text-sm text-slate-300">Faltan <span class="font-semibold tabular-nums text-white">{formatMoneyCompact(progress.remainingCents, currency)}</span></p>
+  )}
+
+  <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+    <p class="text-xs text-slate-400">
+      {goal.deadline === null ? 'Sin fecha límite' : `Hasta el ${formatShortDate(goal.deadline)}`}
+    </p>
+    {!progress.achieved && paceText !== null && (
+      <span
+        class:list={[
+          'rounded-full px-2.5 py-1 text-xs font-semibold',
+          paceWarning ? 'bg-orange-500/10 text-orange-400' : 'bg-teal-500/10 text-teal-300',
+        ]}
+        data-testid="savings-goal-pace"
+      >
+        {paceText}
+      </span>
+    )}
+  </div>
+</article>
