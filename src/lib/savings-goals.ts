@@ -67,10 +67,13 @@ function sortGroup(goal: SavingsGoal, asOf: string): number {
 /** Orders goals by urgency: in-progress by deadline, then without deadline, then achieved. Does not mutate `goals`. */
 export function sortSavingsGoals(goals: SavingsGoal[], asOf: string): SavingsGoal[] {
     return [...goals].sort((a: SavingsGoal, b: SavingsGoal): number => {
-        const group = sortGroup(a, asOf) - sortGroup(b, asOf);
+        const groupA = sortGroup(a, asOf);
+        const group = groupA - sortGroup(b, asOf);
         if (group !== 0) return group;
-        if (a.deadline !== null && b.deadline !== null && a.deadline !== b.deadline) {
-            return compareText(a.deadline, b.deadline);
+        // Only dated in-progress goals order by deadline; every other tie goes straight to name, then id.
+        if (groupA === 0 && a.deadline !== null && b.deadline !== null) {
+            const byDeadline = compareText(a.deadline, b.deadline);
+            if (byDeadline !== 0) return byDeadline;
         }
         return compareText(a.name, b.name) || a.id - b.id;
     });

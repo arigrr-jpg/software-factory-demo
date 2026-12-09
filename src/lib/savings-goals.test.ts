@@ -144,6 +144,17 @@ describe('sortSavingsGoals', () => {
         expect(ids(sortSavingsGoals(goals, asOf))).toEqual([2, 3, 4, 7, 8, 5, 6]);
     });
 
+    it('orders achieved goals by name alone, whatever their deadline or input order', () => {
+        const goals = [
+            goal({ id: 1, name: 'A', savedCents: 100000, deadline: '2027-01-01' }),
+            goal({ id: 2, name: 'B', savedCents: 100000, deadline: null }),
+            goal({ id: 3, name: 'C', savedCents: 100000, deadline: '2026-06-01' }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([1, 2, 3]);
+        expect(ids(sortSavingsGoals([...goals].reverse(), asOf))).toEqual([1, 2, 3]);
+        expect(ids(sortSavingsGoals([goals[1], goals[2], goals[0]], asOf))).toEqual([1, 2, 3]);
+    });
+
     it('leaves the input array unmutated', () => {
         const goals = [
             goal({ id: 1, name: 'A', savedCents: 100000 }),
