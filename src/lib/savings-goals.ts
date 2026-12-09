@@ -54,3 +54,24 @@ export function goalProgress(goal: SavingsGoal, asOf: string): SavingsGoalProgre
         pace: goalPace(goal, asOf, achieved),
     };
 }
+
+function compareText(a: string, b: string): number {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function sortGroup(goal: SavingsGoal, asOf: string): number {
+    if (goalProgress(goal, asOf).achieved) return 2;
+    return goal.deadline === null ? 1 : 0;
+}
+
+/** Orders goals by urgency: in-progress by deadline, then without deadline, then achieved. Does not mutate `goals`. */
+export function sortSavingsGoals(goals: SavingsGoal[], asOf: string): SavingsGoal[] {
+    return [...goals].sort((a: SavingsGoal, b: SavingsGoal): number => {
+        const group = sortGroup(a, asOf) - sortGroup(b, asOf);
+        if (group !== 0) return group;
+        if (a.deadline !== null && b.deadline !== null && a.deadline !== b.deadline) {
+            return compareText(a.deadline, b.deadline);
+        }
+        return compareText(a.name, b.name) || a.id - b.id;
+    });
+}

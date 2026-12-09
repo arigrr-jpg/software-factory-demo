@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { goalProgress } from './savings-goals';
+import { goalProgress, sortSavingsGoals } from './savings-goals';
 import type { SavingsGoal } from '../types/bank';
 
 function goal(overrides: Partial<SavingsGoal> = {}): SavingsGoal {
@@ -98,5 +98,60 @@ describe('goalProgress', () => {
             deadline: '2027-03-01',
         });
         expect(goalProgress(bike, '2026-11-30').pace).toEqual({ status: 'ahead', diffCents: 5249 });
+    });
+});
+
+describe('sortSavingsGoals', () => {
+    const asOf = '2026-11-30';
+    const ids = (goals: SavingsGoal[]): number[] => goals.map((g: SavingsGoal) => g.id);
+
+    it('orders in-progress goals by deadline, earliest first', () => {
+        const goals = [
+            goal({ id: 1, name: 'A', deadline: '2027-06-30' }),
+            goal({ id: 2, name: 'B', deadline: '2027-03-01' }),
+            goal({ id: 3, name: 'C', deadline: '2026-12-31' }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([3, 2, 1]);
+    });
+
+    it('places in-progress goals without a deadline after dated ones', () => {
+        const goals = [
+            goal({ id: 1, name: 'A', deadline: null }),
+            goal({ id: 2, name: 'B', deadline: '2030-01-01' }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([2, 1]);
+    });
+
+    it('places achieved goals last, whatever their deadline', () => {
+        const goals = [
+            goal({ id: 1, name: 'A', savedCents: 100000, deadline: '2026-01-11' }),
+            goal({ id: 2, name: 'B', deadline: null }),
+            goal({ id: 3, name: 'C', deadline: '2027-01-01' }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([3, 2, 1]);
+    });
+
+    it('breaks ties by name, then id', () => {
+        const goals = [
+            goal({ id: 4, name: 'Beta', deadline: '2027-01-01' }),
+            goal({ id: 3, name: 'Alfa', deadline: '2027-01-01' }),
+            goal({ id: 2, name: 'Alfa', deadline: '2027-01-01' }),
+            goal({ id: 6, name: 'Zeta', savedCents: 100000 }),
+            goal({ id: 5, name: 'Omega', savedCents: 100000 }),
+            goal({ id: 8, name: 'Nube', deadline: null }),
+            goal({ id: 7, name: 'Nube', deadline: null }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([2, 3, 4, 7, 8, 5, 6]);
+    });
+
+    it('leaves the input array unmutated', () => {
+        const goals = [
+            goal({ id: 1, name: 'A', savedCents: 100000 }),
+            goal({ id: 2, name: 'B', deadline: '2027-01-01' }),
+        ];
+        const snapshot = structuredClone(goals);
+        const sorted = sortSavingsGoals(goals, asOf);
+        expect(goals).toEqual(snapshot);
+        expect(sorted).not.toBe(goals);
     });
 });
