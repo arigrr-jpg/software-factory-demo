@@ -75,6 +75,6 @@ export function sortSavingsGoals(goals: SavingsGoal[], asOf: string): SavingsGoa
             const byDeadline = compareText(a.deadline, b.deadline);
             if (byDeadline !== 0) return byDeadline;
         }
-        return compareText(a.name, b.name) || a.id - b.id;
+        return a.name.localeCompare(b.name, 'es') || a.id - b.id;
     });
 }

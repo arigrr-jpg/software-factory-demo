@@ -155,6 +155,15 @@ describe('sortSavingsGoals', () => {
         expect(ids(sortSavingsGoals([goals[1], goals[2], goals[0]], asOf))).toEqual([1, 2, 3]);
     });
 
+    it('breaks name ties in Spanish alphabetical order', () => {
+        const goals = [
+            goal({ id: 1, name: 'Zapatos', deadline: null }),
+            goal({ id: 2, name: 'Árbol', deadline: null }),
+            goal({ id: 3, name: 'bici', deadline: null }),
+        ];
+        expect(ids(sortSavingsGoals(goals, asOf))).toEqual([2, 3, 1]);
+    });
+
     it('leaves the input array unmutated', () => {
         const goals = [
             goal({ id: 1, name: 'A', savedCents: 100000 }),
