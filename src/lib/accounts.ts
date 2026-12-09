@@ -18,9 +18,49 @@ async function getTransactionTotals(db: Database): Promise<Map<number, number>> 
     return new Map(rows.map((row) => [row.accountId, Number(row.total)]));
 }
 
-/** The savings goal a joined transaction row points at, or null when untagged. */
-function toSavingsGoal(id: number | null, name: string | null): Transaction['savingsGoal'] {
-    return id !== null && name !== null ? { id, name } : null;
+/** Columns every transaction query selects, joined with its category and savings goal. */
+const transactionColumns = {
+    id: transactions.id,
+    accountId: transactions.accountId,
+    bookingDate: transactions.bookingDate,
+    description: transactions.description,
+    amountCents: transactions.amountCents,
+    categoryId: categories.id,
+    categoryName: categories.name,
+    savingsGoalId: savingsGoals.id,
+    savingsGoalName: savingsGoals.name,
+};
+
+/** A row selected with `transactionColumns`. */
+interface TransactionJoinRow {
+    id: number;
+    accountId: number;
+    bookingDate: string;
+    description: string;
+    amountCents: number;
+    categoryId: number | null;
+    categoryName: string | null;
+    savingsGoalId: number | null;
+    savingsGoalName: string | null;
+}
+
+/** Maps a joined transaction row to the app-facing `Transaction`. */
+function toTransaction(row: TransactionJoinRow): Transaction {
+    return {
+        id: row.id,
+        accountId: row.accountId,
+        bookingDate: row.bookingDate,
+        description: row.description,
+        amountCents: row.amountCents,
+        category:
+            row.categoryId !== null && row.categoryName !== null
+                ? { id: row.categoryId, name: row.categoryName }
+                : null,
+        savingsGoal:
+            row.savingsGoalId !== null && row.savingsGoalName !== null
+                ? { id: row.savingsGoalId, name: row.savingsGoalName }
+                : null,
+    };
 }
 
 /** All accounts with their current balance, ordered by name. */
@@ -54,34 +94,13 @@ export async function getAccountById(db: Database, id: number): Promise<Account 
 /** Transactions of an account, newest first. */
 export async function getTransactionsByAccount(db: Database, accountId: number): Promise<Transaction[]> {
     const rows = await db
-        .select({
-            id: transactions.id,
-            accountId: transactions.accountId,
-            bookingDate: transactions.bookingDate,
-            description: transactions.description,
-            amountCents: transactions.amountCents,
-            categoryId: categories.id,
-            categoryName: categories.name,
-            savingsGoalId: savingsGoals.id,
-            savingsGoalName: savingsGoals.name,
-        })
+        .select(transactionColumns)
         .from(transactions)
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .leftJoin(savingsGoals, eq(transactions.savingsGoalId, savingsGoals.id))
         .where(eq(transactions.accountId, accountId))
         .orderBy(desc(transactions.bookingDate), desc(transactions.id));
-    return rows.map((row) => ({
-        id: row.id,
-        accountId: row.accountId,
-        bookingDate: row.bookingDate,
-        description: row.description,
-        amountCents: row.amountCents,
-        category:
-            row.categoryId !== null && row.categoryName !== null
-                ? { id: row.categoryId, name: row.categoryName }
-                : null,
-        savingsGoal: toSavingsGoal(row.savingsGoalId, row.savingsGoalName),
-    }));
+    return rows.map(toTransaction);
 }
 
 /** All cards with the name of their linked account, ordered by label. */
@@ -106,34 +125,11 @@ export async function getAllCards(db: Database): Promise<BankCard[]> {
 /** Transactions of every account, newest first, each with its account name. */
 export async function getAllTransactions(db: Database): Promise<TransactionWithAccount[]> {
     const rows = await db
-        .select({
-            id: transactions.id,
-            accountId: transactions.accountId,
-            accountName: accounts.name,
-            bookingDate: transactions.bookingDate,
-            description: transactions.description,
-            amountCents: transactions.amountCents,
-            categoryId: categories.id,
-            categoryName: categories.name,
-            savingsGoalId: savingsGoals.id,
-            savingsGoalName: savingsGoals.name,
-        })
+        .select({ ...transactionColumns, accountName: accounts.name })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
         .leftJoin(savingsGoals, eq(transactions.savingsGoalId, savingsGoals.id))
         .orderBy(desc(transactions.bookingDate), desc(transactions.id));
-    return rows.map((row) => ({
-        id: row.id,
-        accountId: row.accountId,
-        accountName: row.accountName,
-        bookingDate: row.bookingDate,
-        description: row.description,
-        amountCents: row.amountCents,
-        category:
-            row.categoryId !== null && row.categoryName !== null
-                ? { id: row.categoryId, name: row.categoryName }
-                : null,
-        savingsGoal: toSavingsGoal(row.savingsGoalId, row.savingsGoalName),
-    }));
+    return rows.map((row) => ({ ...toTransaction(row), accountName: row.accountName }));
 }
