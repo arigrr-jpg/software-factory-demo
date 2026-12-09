@@ -46,6 +46,10 @@ _Evitar_: diseño, propuesta
 El documento que recoge las decisiones de un plan (problema, solución, historias de usuario y qué queda fuera) y que la phase Decompose corta en tickets.
 _Evitar_: especificación, PRD, requisitos
 
+**ADR**:
+Un documento corto que registra una decisión de arquitectura, el contexto y las alternativas descartadas; vive en `docs/adr/` y no se reescribe, se sustituye por otro.
+_Evitar_: decisión de diseño, acta
+
 ## Phases
 
 **Explore**:
