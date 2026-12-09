@@ -70,7 +70,7 @@ BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled w
 
 - `.sandcastle/agent-workflows/`: scripts and prompts for the label-driven agent workflows (`.github/workflows/agent-*.yml`).
 - `.agents/skills/` (linked from `.claude/skills`): skills those agents use.
-- `CODING_STANDARDS.md` and `GLOSSARY.md` are the entry points the factory's agents read. `GLOSSARY.md` holds the **app's** domain vocabulary (accounts, transactions, cards).
+- `CODING_STANDARDS.md` and `GLOSSARY.md` are the entry points the factory's agents read. `GLOSSARY.md` holds the **app's** domain vocabulary (accounts, transactions, cards, savings goals).
 - `src/lib/feedback*.ts`, `src/lib/workshop-feedback.ts`, `api/feedback.ts` and `src/components/FeedbackButton.astro`: the "Proponer cambio" menu item (rendered by `AppNav`) that files `agent:explore` issues. It is off unless `PUBLIC_WORKSHOP_FEEDBACK=true`, so the exported workshop repo never shows it. In `astro dev` it runs `gh` as you; in a build with `PUBLIC_WORKSHOP_FEEDBACK=true` it posts a name and the workshop code to the Vercel Function, which files the issue with a server-side token. The README lists the Vercel environment variables.
 - `scripts/export-workshop.sh` and `workshop-overlay/`: this repo is the source of truth for the workshop repo (`bkt-workshop-agentic`, app under `app/`). The script copies the app, `contenido/`, `docs/presentation/`, `exercises/` and `GLOSARIO.md` there, then `workshop-overlay/` on top. Files that must differ in the workshop (its `AGENTS.md`, README, `.github/instructions/`, skills) live only in `workshop-overlay/`; edit them there, never in the workshop repo.
 - `.github/workflows/deploy.yml`: deploys to Vercel production after `Run tests` passes on a push to `main` (or on a manual run). `vercel.json` turns off Vercel's own Git deploys. Needs the `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` repo secrets.
@@ -98,7 +98,7 @@ Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
 - Terms that come from English sources or tools stay in English; the exceptions are in the glossary itself (e.g. **Agente**).
 - A `_Provisional_` term may change. When renaming it, change every occurrence in the repo in the same change and move the old name to `_Evitar_`.
 
-App vocabulary (accounts, transactions, cards) goes in `GLOSSARY.md`, never in `GLOSARIO.md`.
+App vocabulary (accounts, transactions, cards, savings goals) goes in `GLOSSARY.md`, never in `GLOSARIO.md`.
 
 ## Workshop content
 

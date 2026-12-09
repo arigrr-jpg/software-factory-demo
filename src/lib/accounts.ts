@@ -1,7 +1,7 @@
-import { asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, sql } from 'drizzle-orm';
 import type { Database } from './db';
-import { accounts, cards, categories, transactions } from '../../db/schema';
-import type { Account, BankCard, Transaction } from '../types/bank';
+import { accounts, cards, categories, savingsGoals, transactions } from '../../db/schema';
+import type { Account, BankCard, SavingsGoal, Transaction } from '../types/bank';
 
 /** A transaction together with the name of the account it belongs to. */
 export type TransactionWithAccount = Transaction & { accountName: string };
@@ -134,5 +134,36 @@ export async function getAllTransactions(db: Database): Promise<TransactionWithA
             row.categoryId !== null && row.categoryName !== null
                 ? { id: row.categoryId, name: row.categoryName }
                 : null,
+    }));
+}
+
+/** Savings goals of an account, ordered by name then id, with saved = opening + tagged credits. */
+export async function getSavingsGoalsByAccount(db: Database, accountId: number): Promise<SavingsGoal[]> {
+    const rows = await db
+        .select({
+            id: savingsGoals.id,
+            accountId: savingsGoals.accountId,
+            name: savingsGoals.name,
+            targetCents: savingsGoals.targetCents,
+            openingCents: savingsGoals.openingCents,
+            startDate: savingsGoals.startDate,
+            deadline: savingsGoals.deadline,
+            taggedCents: sql<number>`coalesce(sum(${transactions.amountCents}), 0)`,
+        })
+        .from(savingsGoals)
+        .leftJoin(
+            transactions,
+            and(
+                eq(transactions.savingsGoalId, savingsGoals.id),
+                eq(transactions.accountId, savingsGoals.accountId),
+                gt(transactions.amountCents, 0),
+            ),
+        )
+        .where(eq(savingsGoals.accountId, accountId))
+        .groupBy(savingsGoals.id)
+        .orderBy(asc(savingsGoals.name), asc(savingsGoals.id));
+    return rows.map(({ openingCents, taggedCents, ...goal }) => ({
+        ...goal,
+        savedCents: openingCents + Number(taggedCents),
     }));
 }
