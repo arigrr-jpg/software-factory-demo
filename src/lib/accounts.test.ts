@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
-import { accounts, cards, categories, transactions } from '../../db/schema';
+import { accounts, cards, categories, savingsGoals, transactions } from '../../db/schema';
 import type { Database } from './db';
 import {
     getAccountById,
@@ -8,6 +8,7 @@ import {
     getAllAccounts,
     getAllCards,
     getAllTransactions,
+    getSavingsGoalsByAccount,
     getTransactionsByAccount,
 } from './accounts';
 
@@ -92,5 +93,96 @@ describe('accounts data layer', () => {
         expect(await getAllAccounts(empty)).toEqual([]);
         expect(await getAllCards(empty)).toEqual([]);
         expect(await getAllTransactions(empty)).toEqual([]);
+    });
+});
+
+describe('getSavingsGoalsByAccount', () => {
+    let db: Database;
+    let savingsId: number;
+    let checkingId: number;
+    let categoryId: number;
+
+    beforeEach(async () => {
+        db = await createTestDatabase();
+        const [category] = await db
+            .insert(categories)
+            .values({ name: 'Ahorro' })
+            .returning({ id: categories.id });
+        categoryId = category.id;
+        const [savings, checking] = await db
+            .insert(accounts)
+            .values([
+                { name: 'Cuenta Ahorro', iban: 'ES10', type: 'Ahorro', currency: 'EUR', openingBalanceCents: 850000 },
+                { name: 'Cuenta Nómina', iban: 'ES20', type: 'Corriente', currency: 'EUR', openingBalanceCents: 100000 },
+            ])
+            .returning({ id: accounts.id });
+        savingsId = savings.id;
+        checkingId = checking.id;
+    });
+
+    async function insertGoal(accountId: number, name: string, openingCents: number): Promise<number> {
+        const [goal] = await db
+            .insert(savingsGoals)
+            .values({ accountId, name, targetCents: 300000, openingCents, startDate: '2026-06-01', deadline: null })
+            .returning({ id: savingsGoals.id });
+        return goal.id;
+    }
+
+    it('sums the opening amount and the credits tagged with the goal', async () => {
+        const japanId = await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        await db.insert(transactions).values([
+            { accountId: savingsId, categoryId, bookingDate: '2026-10-26', description: 'T', amountCents: 30000, savingsGoalId: japanId },
+            { accountId: savingsId, categoryId, bookingDate: '2026-11-26', description: 'T', amountCents: 30000, savingsGoalId: japanId },
+        ]);
+
+        const result = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(result).toEqual([
+            {
+                id: japanId,
+                accountId: savingsId,
+                name: 'Viaje a Japón',
+                targetCents: 300000,
+                savedCents: 120000,
+                startDate: '2026-06-01',
+                deadline: null,
+            },
+        ]);
+    });
+
+    it('ignores other goals, untagged transactions, tagged debits and other accounts', async () => {
+        const japanId = await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        const bikeId = await insertGoal(savingsId, 'Bicicleta nueva', 50000);
+        const otherAccountGoalId = await insertGoal(checkingId, 'Viaje a Japón', 0);
+        await db.insert(transactions).values([
+            { accountId: savingsId, categoryId, bookingDate: '2026-10-26', description: 'Japón', amountCents: 30000, savingsGoalId: japanId },
+            { accountId: savingsId, categoryId, bookingDate: '2026-10-31', description: 'Intereses', amountCents: 1250 },
+            { accountId: savingsId, categoryId, bookingDate: '2026-11-01', description: 'Cargo', amountCents: -5000, savingsGoalId: japanId },
+            { accountId: checkingId, categoryId, bookingDate: '2026-10-26', description: 'Otra cuenta', amountCents: 99900, savingsGoalId: otherAccountGoalId },
+        ]);
+
+        const result = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(result.map((goal) => [goal.id, goal.savedCents])).toEqual([
+            [bikeId, 50000],
+            [japanId, 90000],
+        ]);
+    });
+
+    it('orders goals by name, then by id', async () => {
+        const zetaId = await insertGoal(savingsId, 'Zeta', 0);
+        const alphaId = await insertGoal(savingsId, 'Alfa', 0);
+        const midId = await insertGoal(savingsId, 'Media', 0);
+
+        const first = await getSavingsGoalsByAccount(db, savingsId);
+        const second = await getSavingsGoalsByAccount(db, savingsId);
+
+        expect(first.map((goal) => goal.id)).toEqual([alphaId, midId, zetaId]);
+        expect(second).toEqual(first);
+    });
+
+    it('returns an empty list for an account with no goals', async () => {
+        await insertGoal(savingsId, 'Viaje a Japón', 60000);
+        expect(await getSavingsGoalsByAccount(db, checkingId)).toEqual([]);
     });
 });
