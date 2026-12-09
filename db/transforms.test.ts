@@ -5,8 +5,10 @@ import {
     parseTransactionsCsv,
     toCents,
     uniqueCategories,
+    validateSavingsGoalAccounts,
     validateSavingsGoals,
     validateTransactionSavingsGoals,
+    type AccountCsvRow,
     type SavingsGoalCsvRow,
     type TransactionCsvRow,
 } from './transforms';
@@ -174,6 +176,26 @@ describe('validateSavingsGoals', () => {
     it('throws when a name repeats within one account', () => {
         expect(() => validateSavingsGoals([goal(), goal({ targetCents: 100 })])).toThrow(
             /"Viaje a Japón".*name is repeated within the account/,
+        );
+    });
+});
+
+describe('validateSavingsGoalAccounts', () => {
+    const account: AccountCsvRow = {
+        iban: SAVINGS_IBAN,
+        name: 'Cuenta Ahorro',
+        type: 'Ahorro',
+        currency: 'EUR',
+        openingBalanceCents: 0,
+    };
+
+    it('accepts savings goals on known accounts', () => {
+        expect(() => validateSavingsGoalAccounts([goal()], [account])).not.toThrow();
+    });
+
+    it('throws when a savings goal belongs to an unknown account', () => {
+        expect(() => validateSavingsGoalAccounts([goal({ accountIban: OTHER_IBAN })], [account])).toThrow(
+            `Savings goal "Viaje a Japón" (${OTHER_IBAN}): account ${OTHER_IBAN} does not exist.`,
         );
     });
 });

@@ -12,6 +12,7 @@ import {
     parseTransactionsCsv,
     savingsGoalKey,
     uniqueCategories,
+    validateSavingsGoalAccounts,
     validateSavingsGoals,
     validateTransactionSavingsGoals,
 } from './transforms';
@@ -31,6 +32,7 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
 
     // Validate everything before the first insert so a bad row never leaves a half-seeded database.
     validateSavingsGoals(savingsGoalRows);
+    validateSavingsGoalAccounts(savingsGoalRows, accountRows);
     validateTransactionSavingsGoals(transactionRows, savingsGoalRows);
 
     const accountIds = new Map<string, number>();

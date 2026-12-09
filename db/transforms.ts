@@ -149,6 +149,16 @@ export function validateSavingsGoals(rows: SavingsGoalCsvRow[]): void {
     }
 }
 
+/** Throw when a savings goal belongs to an account that is not in the accounts CSV. */
+export function validateSavingsGoalAccounts(savingsGoals: SavingsGoalCsvRow[], accounts: AccountCsvRow[]): void {
+    const ibans = new Set(accounts.map((account) => account.iban));
+    for (const savingsGoal of savingsGoals) {
+        if (!ibans.has(savingsGoal.accountIban)) {
+            throw new Error(`${goalLabel(savingsGoal)}: account ${savingsGoal.accountIban} does not exist.`);
+        }
+    }
+}
+
 /** Throw when a transaction names a missing goal or is not a credit on the goal's account. */
 export function validateTransactionSavingsGoals(
     transactions: TransactionCsvRow[],
