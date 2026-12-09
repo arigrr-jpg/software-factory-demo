@@ -52,6 +52,19 @@ test.describe('Savings goals', () => {
         await expect(section).toContainText('¡Conseguida!');
     });
 
+    test('Cuenta Ahorro shows its unassigned balance and how savings are split', async ({ page }) => {
+        await page.goto('/accounts/2');
+        const section = page.getByTestId('savings-goals');
+        await expect(section.getByTestId('savings-goals-unassigned')).toHaveText(/^Sin asignar\s*1\.412,50\s€$/);
+        await expect(section.getByTestId('savings-goals-split').getByRole('listitem')).toHaveText([
+            /^Bicicleta nueva\s*500\s€$/,
+            /^Viaje a Japón\s*1\.200\s€$/,
+            /^Fondo de emergencia\s*6\.000\s€$/,
+            /^Sin asignar\s*1\.412,50\s€$/,
+        ]);
+        await expect(section.getByTestId('savings-goals-over-allocated')).toHaveCount(0);
+    });
+
     test('Cuenta Nómina has no savings goals section', async ({ page }) => {
         await page.goto('/accounts/1');
         await expect(page.getByTestId('account-details')).toBeVisible();

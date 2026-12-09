@@ -6,6 +6,7 @@ import BalanceChart from '../../components/BalanceChart.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Icon from '../../components/Icon.astro';
 import SavingsGoalCard from '../../components/SavingsGoalCard.astro';
+import SavingsSplit from '../../components/SavingsSplit.astro';
 import { getDatabase } from '../../lib/db';
 import {
   getAccountById,
@@ -17,7 +18,7 @@ import {
 import { categoryStyle } from '../../lib/categories';
 import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
 import { formatDate, formatIban } from '../../lib/money';
-import { goalProgress, sortSavingsGoals } from '../../lib/savings-goals';
+import { goalProgress, sortSavingsGoals, unassignedCents } from '../../lib/savings-goals';
 
 export const prerender = true;
 
@@ -44,6 +45,7 @@ const goals = savings && referenceDate !== null
       progress: goalProgress(goal, referenceDate),
     }))
   : [];
+const unassigned = unassignedCents(account.balanceCents, goals.map(({ goal }) => goal));
 ---
 
 <Layout title={`BKT Bank - ${account.name}`}>
@@ -112,6 +114,9 @@ const goals = savings && referenceDate !== null
               <SavingsGoalCard goal={goal} progress={progress} currency={account.currency} />
             ))}
           </div>
+        )}
+        {goals.length > 0 && (
+          <SavingsSplit goals={goals.map(({ goal }) => goal)} unassigned={unassigned} currency={account.currency} />
         )}
       </section>
     )}
