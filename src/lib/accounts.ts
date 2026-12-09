@@ -150,13 +150,8 @@ export async function getSavingsGoalsByAccount(db: Database, accountId: number):
         .where(eq(savingsGoals.accountId, accountId))
         .groupBy(savingsGoals.id)
         .orderBy(asc(savingsGoals.name), asc(savingsGoals.id));
-    return rows.map((row) => ({
-        id: row.id,
-        accountId: row.accountId,
-        name: row.name,
-        targetCents: row.targetCents,
-        savedCents: row.openingCents + Number(row.taggedCents),
-        startDate: row.startDate,
-        deadline: row.deadline,
+    return rows.map(({ openingCents, taggedCents, ...goal }) => ({
+        ...goal,
+        savedCents: openingCents + Number(taggedCents),
     }));
 }

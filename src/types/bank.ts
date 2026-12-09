@@ -1,3 +1,5 @@
+import type { SavingsGoalRow } from '../../db/schema';
+
 export interface Account {
     id: number;
     name: string;
@@ -34,16 +36,8 @@ export interface BankCard {
     status: string;
 }
 
-export interface SavingsGoal {
-    id: number;
-    accountId: number;
-    name: string;
-    /** Target amount in cents, always > 0. */
-    targetCents: number;
-    /** Amount saved so far in cents. */
+/** A savings goal row with its opening amount replaced by the computed saved amount, in cents. */
+export type SavingsGoal = Omit<SavingsGoalRow, 'openingCents'> & {
+    /** Opening amount plus the credits tagged with the goal, in cents. */
     savedCents: number;
-    /** ISO date (YYYY-MM-DD) the goal started. */
-    startDate: string;
-    /** ISO date (YYYY-MM-DD) to reach the target by, or null for no deadline. */
-    deadline: string | null;
-}
+};
