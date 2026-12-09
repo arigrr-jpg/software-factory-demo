@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { goalProgress, sortSavingsGoals } from './savings-goals';
+import { goalProgress, paceBadge, sortSavingsGoals } from './savings-goals';
 import type { SavingsGoal } from '../types/bank';
 
 function goal(overrides: Partial<SavingsGoal> = {}): SavingsGoal {
@@ -173,5 +173,21 @@ describe('sortSavingsGoals', () => {
         const sorted = sortSavingsGoals(goals, asOf);
         expect(goals).toEqual(snapshot);
         expect(sorted).not.toBe(goals);
+    });
+});
+
+describe('paceBadge', () => {
+    it.each([
+        ['ahead', { status: 'ahead', diffCents: 5249 }, { text: 'Vas por delante · 52,49 €', warning: false }],
+        ['on track', { status: 'on-track', diffCents: 0 }, { text: 'Vas al día', warning: false }],
+        ['behind', { status: 'behind', diffCents: 18579 }, { text: 'Vas por detrás · 185,79 €', warning: true }],
+        ['overdue', 'overdue', { text: 'Fuera de plazo', warning: true }],
+    ] as const)('labels a goal %s', (_case, pace, expected) => {
+        const badge = paceBadge(pace);
+        expect({ ...badge, text: badge?.text.replace(/\u00a0/g, ' ') }).toEqual(expected);
+    });
+
+    it('shows no badge when there is no pace', () => {
+        expect(paceBadge(null)).toBeNull();
     });
 });

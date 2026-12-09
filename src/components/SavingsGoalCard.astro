@@ -1,7 +1,7 @@
 ---
 import Icon from './Icon.astro';
 import { formatMoneyCompact, formatShortDate } from '../lib/money';
-import type { SavingsGoalProgress } from '../lib/savings-goals';
+import { paceBadge, type SavingsGoalProgress } from '../lib/savings-goals';
 import type { SavingsGoal } from '../types/bank';
 
 interface Props {
@@ -13,17 +13,7 @@ interface Props {
 const { goal, progress, currency } = Astro.props;
 const savedOfTarget = `${formatMoneyCompact(progress.savedCents, currency)} de ${formatMoneyCompact(goal.targetCents, currency)}`;
 
-const PACE_LABELS = { ahead: 'Vas por delante', 'on-track': 'Vas al día', behind: 'Vas por detrás' } as const;
-const pace = progress.pace;
-const paceText =
-  pace === null
-    ? null
-    : pace === 'overdue'
-      ? 'Fuera de plazo'
-      : pace.status === 'on-track'
-        ? PACE_LABELS[pace.status]
-        : `${PACE_LABELS[pace.status]} · ${formatMoneyCompact(pace.diffCents, currency)}`;
-const paceWarning = pace === 'overdue' || (pace !== null && pace.status === 'behind');
+const badge = paceBadge(progress.pace, currency);
 ---
 
 <article class="surface flex flex-col rounded-3xl p-5" data-testid={`savings-goal-${goal.id}`}>
@@ -66,15 +56,15 @@ const paceWarning = pace === 'overdue' || (pace !== null && pace.status === 'beh
     <p class="text-xs text-slate-400">
       {goal.deadline === null ? 'Sin fecha límite' : `Hasta el ${formatShortDate(goal.deadline)}`}
     </p>
-    {!progress.achieved && paceText !== null && (
+    {badge !== null && (
       <span
         class:list={[
           'rounded-full px-2.5 py-1 text-xs font-semibold',
-          paceWarning ? 'bg-orange-500/10 text-orange-400' : 'bg-teal-500/10 text-teal-300',
+          badge.warning ? 'bg-orange-500/10 text-orange-400' : 'bg-teal-500/10 text-teal-300',
         ]}
         data-testid="savings-goal-pace"
       >
-        {paceText}
+        {badge.text}
       </span>
     )}
   </div>

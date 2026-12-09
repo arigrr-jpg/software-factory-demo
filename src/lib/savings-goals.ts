@@ -1,3 +1,4 @@
+import { formatMoneyCompact } from './money';
 import type { SavingsGoal } from '../types/bank';
 
 export type SavingsGoalPaceStatus = 'ahead' | 'on-track' | 'behind';
@@ -17,6 +18,29 @@ export interface SavingsGoalProgress {
     remainingCents: number;
     achieved: boolean;
     pace: SavingsGoalPace;
+}
+
+export interface SavingsGoalPaceBadge {
+    text: string;
+    /** Behind or overdue: shown in the orange warning token instead of teal. */
+    warning: boolean;
+}
+
+const PACE_LABELS: Record<SavingsGoalPaceStatus, string> = {
+    ahead: 'Vas por delante',
+    'on-track': 'Vas al día',
+    behind: 'Vas por detrás',
+};
+
+/** Spanish badge for a goal's pace, or null when the goal has no pace to show. */
+export function paceBadge(pace: SavingsGoalPace, currency: string = 'EUR'): SavingsGoalPaceBadge | null {
+    if (pace === null) return null;
+    if (pace === 'overdue') return { text: 'Fuera de plazo', warning: true };
+    const label = PACE_LABELS[pace.status];
+    return {
+        text: pace.status === 'on-track' ? label : `${label} · ${formatMoneyCompact(pace.diffCents, currency)}`,
+        warning: pace.status === 'behind',
+    };
 }
 
 const MS_PER_DAY = 86_400_000;
