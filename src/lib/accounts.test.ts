@@ -198,7 +198,7 @@ describe('getSavingsGoalsByAccount', () => {
         expect(japan.savedCents).toBe(60000);
     });
 
-    it('orders goals by name, then by id', async () => {
+    it('orders goals by name, the same on every call', async () => {
         const zetaId = await insertGoal(savingsId, 'Zeta', 0);
         const alphaId = await insertGoal(savingsId, 'Alfa', 0);
         const midId = await insertGoal(savingsId, 'Media', 0);
