@@ -1,6 +1,6 @@
-import { createRateLimiter, handleWorkshopFeedback, readWorkshopConfig } from '../src/lib/workshop-feedback.js';
+import { createPerNameRateLimiter, handleWorkshopFeedback, readWorkshopConfig } from '../src/lib/workshop-feedback.js';
 
-const perInstanceLimiter = createRateLimiter();
+const perInstanceLimiter = createPerNameRateLimiter();
 
 export async function POST(request: Request): Promise<Response> {
     return handleWorkshopFeedback(request, {

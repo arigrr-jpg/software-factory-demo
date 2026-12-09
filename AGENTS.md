@@ -83,7 +83,7 @@ Local markdown under `.scratch/` (gitignored): `to-spec` writes `.scratch/<featu
 
 ### Domain docs
 
-Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
+Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`. Architecture decisions and their rejected alternatives live as ADRs in `docs/adr/`.
 
 ### Planning
 

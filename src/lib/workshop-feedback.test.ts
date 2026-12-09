@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
     codesMatch,
-    createRateLimiter,
+    createPerNameRateLimiter,
     handleWorkshopFeedback,
     neutralizeMentions,
     parseWorkshopFeedback,
@@ -30,7 +30,7 @@ function fakeGitHub(status = 201): { fetch: typeof fetch; calls: { url: string; 
 }
 
 function deps(overrides: Partial<Parameters<typeof handleWorkshopFeedback>[1]> = {}): Parameters<typeof handleWorkshopFeedback>[1] {
-    return { config, fetch: fakeGitHub().fetch, now: () => 1_000_000, limiter: createRateLimiter(), ...overrides };
+    return { config, fetch: fakeGitHub().fetch, now: () => 1_000_000, limiter: createPerNameRateLimiter(), ...overrides };
 }
 
 describe('readWorkshopConfig', () => {
@@ -43,7 +43,7 @@ describe('readWorkshopConfig', () => {
         [{ FEEDBACK_REPO: 'acme/toys', WORKSHOP_CODE: 'c' }],
         [{ FEEDBACK_GITHUB_TOKEN: 't', FEEDBACK_REPO: 'acme', WORKSHOP_CODE: 'c' }],
         [{ FEEDBACK_GITHUB_TOKEN: 't', FEEDBACK_REPO: 'acme/toys' }],
-    ])('is null when something is missing or malformed', (env) => {
+    ])('is null when something is missing or malformed, so the endpoint refuses instead of half-working', (env) => {
         expect(readWorkshopConfig(env)).toBeNull();
     });
 });
@@ -76,30 +76,30 @@ describe('codesMatch', () => {
 });
 
 describe('neutralizeMentions', () => {
-    it('breaks mentions but leaves emails readable', () => {
+    it('breaks mentions so a proposal never pings anyone from the token account, but leaves emails readable', () => {
         expect(neutralizeMentions('ping @octocat')).toBe('ping @​octocat');
         expect(neutralizeMentions('a @ b')).toBe('a @ b');
     });
 });
 
-describe('createRateLimiter', () => {
+describe('createPerNameRateLimiter', () => {
     it('spaces issues per name, case-insensitively', () => {
-        const limiter = createRateLimiter();
-        expect(limiter.allowIssue('Ana', 0)).toBe(true);
-        expect(limiter.allowIssue('ana', 10_000)).toBe(false);
-        expect(limiter.allowIssue('Luis', 10_000)).toBe(true);
-        expect(limiter.allowIssue('Ana', 31_000)).toBe(true);
+        const limiter = createPerNameRateLimiter();
+        expect(limiter.allowAndRecordIssue('Ana', 0)).toBe(true);
+        expect(limiter.allowAndRecordIssue('ana', 10_000)).toBe(false);
+        expect(limiter.allowAndRecordIssue('Luis', 10_000)).toBe(true);
+        expect(limiter.allowAndRecordIssue('Ana', 31_000)).toBe(true);
     });
 
     it('caps a name at five an hour', () => {
-        const limiter = createRateLimiter();
-        for (let i = 0; i < 5; i++) expect(limiter.allowIssue('Ana', i * 60_000)).toBe(true);
-        expect(limiter.allowIssue('Ana', 6 * 60_000)).toBe(false);
-        expect(limiter.allowIssue('Ana', 61 * 60_000)).toBe(true);
+        const limiter = createPerNameRateLimiter();
+        for (let i = 0; i < 5; i++) expect(limiter.allowAndRecordIssue('Ana', i * 60_000)).toBe(true);
+        expect(limiter.allowAndRecordIssue('Ana', 6 * 60_000)).toBe(false);
+        expect(limiter.allowAndRecordIssue('Ana', 61 * 60_000)).toBe(true);
     });
 
     it('locks codes after thirty wrong ones in ten minutes', () => {
-        const limiter = createRateLimiter();
+        const limiter = createPerNameRateLimiter();
         for (let i = 0; i < 30; i++) limiter.recordWrongCode(i);
         expect(limiter.codesLocked(100)).toBe(true);
         expect(limiter.codesLocked(10 * 60 * 1000 + 100)).toBe(false);

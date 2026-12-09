@@ -1,21 +1,9 @@
-/**
- * Workshop feedback: the deployed site's "Proponer cambio" dialog posts here
- * (through the Vercel function in `api/feedback.ts`), and the issue is filed
- * on GitHub with a server-side token. Participants have no GitHub account:
- * a shared workshop code stands in for a login.
- *
- * Everything is injectable (config, fetch, clock, limiter), so tests never
- * call GitHub.
- */
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { FEEDBACK_LABEL, parseFeedback, type FeedbackInput } from './feedback.js';
 
 export interface WorkshopConfig {
-    /** Fine-grained token with Issues: write on `repo` only. */
     token: string;
-    /** `owner/repo` the issues go to. */
     repo: string;
-    /** The code you give out in the room. */
     code: string;
 }
 
@@ -25,10 +13,8 @@ export interface WorkshopFeedbackInput extends FeedbackInput {
 }
 
 export interface RateLimiter {
-    /** Whether `author` may file now. Records the attempt when allowed. */
-    allowIssue(author: string, now: number): boolean;
+    allowAndRecordIssue(author: string, now: number): boolean;
     recordWrongCode(now: number): void;
-    /** Whether too many wrong codes came in lately to accept any more. */
     codesLocked(now: number): boolean;
 }
 
@@ -46,7 +32,13 @@ const AUTHOR_PATTERN = /^[\p{L}\p{M}\p{N} .'-]+$/u;
 const PAGE_PATTERN = /^\/[\w\-./?=&%]*$/;
 const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
-/** Reads the function's environment. Null when anything is missing, so the endpoint refuses instead of half-working. */
+const HOUR_MS = 60 * 60 * 1000;
+const MIN_MS_BETWEEN_ISSUES_PER_NAME = 30_000;
+const MAX_ISSUES_PER_NAME_PER_HOUR = 5;
+const MAX_ISSUES_PER_HOUR = 60;
+const WRONG_CODE_WINDOW_MS = 10 * 60 * 1000;
+const WRONG_CODES_BEFORE_LOCK = 30;
+
 export function readWorkshopConfig(env: Record<string, string | undefined>): WorkshopConfig | null {
     const token = env.FEEDBACK_GITHUB_TOKEN?.trim();
     const repo = env.FEEDBACK_REPO?.trim();
@@ -55,7 +47,6 @@ export function readWorkshopConfig(env: Record<string, string | undefined>): Wor
     return { token, repo, code };
 }
 
-/** Validates an untrusted body: the dev fields plus the participant's name and the workshop code. */
 export function parseWorkshopFeedback(body: unknown): WorkshopFeedbackInput | string {
     const base = parseFeedback(body);
     if (typeof base === 'string') return base;
@@ -70,13 +61,11 @@ export function parseWorkshopFeedback(body: unknown): WorkshopFeedbackInput | st
     return { ...base, page, author: a, code: c };
 }
 
-/** Compares in constant time, whatever the lengths. */
 export function codesMatch(given: string, expected: string): boolean {
     const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
     return timingSafeEqual(digest(given), digest(expected));
 }
 
-/** Breaks `@user` mentions so a proposal never pings anyone from the token's account. */
 export function neutralizeMentions(text: string): string {
     return text.replace(/@(?=[A-Za-z0-9-])/g, '@​');
 }
@@ -85,34 +74,29 @@ export function workshopIssueBody({ author, page, description }: WorkshopFeedbac
     return `_Propuesta de **${author}** desde \`${page}\`, enviada con el formulario del workshop._\n\n${neutralizeMentions(description)}\n`;
 }
 
-/**
- * Best-effort limits, per function instance: one issue every 30 s and five an
- * hour per name, sixty an hour in total, and codes locked for ten minutes
- * after thirty wrong ones. Not per IP: the whole room shares one.
- */
-export function createRateLimiter(): RateLimiter {
+export function createPerNameRateLimiter(): RateLimiter {
     const byAuthor = new Map<string, number[]>();
     let all: number[] = [];
     let wrongCodes: number[] = [];
-    const HOUR = 60 * 60 * 1000;
     const recent = (times: number[], now: number, window: number): number[] => times.filter((t) => now - t < window);
 
     return {
-        allowIssue(author, now) {
+        allowAndRecordIssue(author, now) {
             const key = author.toLowerCase();
-            const mine = recent(byAuthor.get(key) ?? [], now, HOUR);
-            all = recent(all, now, HOUR);
+            const mine = recent(byAuthor.get(key) ?? [], now, HOUR_MS);
+            all = recent(all, now, HOUR_MS);
             const last = mine.at(-1);
-            if ((last !== undefined && now - last < 30_000) || mine.length >= 5 || all.length >= 60) return false;
+            const tooSoon = last !== undefined && now - last < MIN_MS_BETWEEN_ISSUES_PER_NAME;
+            if (tooSoon || mine.length >= MAX_ISSUES_PER_NAME_PER_HOUR || all.length >= MAX_ISSUES_PER_HOUR) return false;
             byAuthor.set(key, [...mine, now]);
             all.push(now);
             return true;
         },
         recordWrongCode(now) {
-            wrongCodes = [...recent(wrongCodes, now, 10 * 60 * 1000), now];
+            wrongCodes = [...recent(wrongCodes, now, WRONG_CODE_WINDOW_MS), now];
         },
         codesLocked(now) {
-            return recent(wrongCodes, now, 10 * 60 * 1000).length >= 30;
+            return recent(wrongCodes, now, WRONG_CODE_WINDOW_MS).length >= WRONG_CODES_BEFORE_LOCK;
         },
     };
 }
@@ -124,7 +108,6 @@ function json(status: number, body: object): Response {
     });
 }
 
-/** Only the site's own pages may post: the Origin must match the host the request came to. */
 function isSameOrigin(request: Request): boolean {
     const origin = request.headers.get('origin');
     if (!origin) return false;
@@ -160,7 +143,7 @@ export async function handleWorkshopFeedback(request: Request, deps: WorkshopFee
         deps.limiter.recordWrongCode(now);
         return json(401, { error: 'El código del workshop no es correcto.' });
     }
-    if (!deps.limiter.allowIssue(input.author, now)) {
+    if (!deps.limiter.allowAndRecordIssue(input.author, now)) {
         return json(429, { error: 'Has enviado varias propuestas seguidas. Espera un poco antes de la siguiente.' });
     }
 

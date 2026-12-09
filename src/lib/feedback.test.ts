@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_DESCRIPTION, fileFeedbackIssue, githubRepoFromRemote, parseFeedback, type RunCommand } from './feedback';
+import { MAX_DESCRIPTION, fileFeedbackIssue, githubRepoFromRemote, parseFeedback, type RunWithoutShell } from './feedback';
 
-function fakeRun(remote: string): { run: RunCommand; calls: [string, string[]][] } {
+function fakeRun(remote: string): { run: RunWithoutShell; calls: [string, string[]][] } {
     const calls: [string, string[]][] = [];
-    const run: RunCommand = async (command, args) => {
+    const run: RunWithoutShell = async (command, args) => {
         calls.push([command, args]);
         if (command === 'git') return `${remote}\n`;
         return 'https://github.com/acme/toys/issues/7\n';
@@ -53,7 +53,7 @@ describe('parseFeedback', () => {
 });
 
 describe('fileFeedbackIssue', () => {
-    it("files a labelled issue on origin's repo", async () => {
+    it("files a labelled issue on origin's repo, passing --repo so gh never picks an upstream remote", async () => {
         const { run, calls } = fakeRun('git@github.com:acme/toys.git');
         const result = await fileFeedbackIssue(run, { title: 'Bug', description: 'Broke', page: '/accounts/1' });
 

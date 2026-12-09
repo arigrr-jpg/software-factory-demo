@@ -2,23 +2,18 @@ import { execFile } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
 import { loadEnv, type Plugin } from 'vite';
-import { fileFeedbackIssue, type RunCommand } from './feedback';
+import { fileFeedbackIssue, type RunWithoutShell } from './feedback';
 
 export const FEEDBACK_PATH = '/__feedback';
 const MAX_BODY_BYTES = 64 * 1024;
 const COOLDOWN_MS = 10_000;
 
 const execFileAsync = promisify(execFile);
-const runCommand: RunCommand = async (command, args) => (await execFileAsync(command, args)).stdout;
+const runWithoutShell: RunWithoutShell = async (command, args) => (await execFileAsync(command, args)).stdout;
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-/**
- * Only the browser on this machine, on this dev server's own page, may file
- * an issue. The dev server listens on 0.0.0.0, and the issue is filed with
- * your own gh login, so a LAN visitor or another site must be refused.
- */
-function isLocalSameOrigin(req: IncomingMessage): boolean {
+export function isLocalSameOrigin(req: IncomingMessage): boolean {
     if (!LOOPBACK.has(req.socket.remoteAddress ?? '')) return false;
     const origin = req.headers.origin;
     const host = req.headers.host;
@@ -61,11 +56,6 @@ function send(res: ServerResponse, status: number, body: object): void {
     res.end(JSON.stringify(body));
 }
 
-/**
- * Vite plugin for `astro dev` only (`apply: 'serve'`): never part of
- * `astro build`, so the static site has no feedback endpoint. It mounts
- * nothing unless PUBLIC_WORKSHOP_FEEDBACK=true.
- */
 export function feedbackDevServer(): Plugin {
     let lastFiledAt = 0;
     return {
@@ -81,7 +71,7 @@ export function feedbackDevServer(): Plugin {
                     return send(res, 429, { error: 'Wait a few seconds before filing another issue.' });
                 }
                 try {
-                    const result = await fileFeedbackIssue(runCommand, await readJson(req));
+                    const result = await fileFeedbackIssue(runWithoutShell, await readJson(req));
                     if (result.status === 201) lastFiledAt = Date.now();
                     send(res, result.status, result);
                 } catch (error) {

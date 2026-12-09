@@ -1,17 +1,8 @@
-/**
- * Turns a dropped markdown file (usually a `spec.md` written by the `to-spec`
- * skill) into the feedback form's title and description. Pure, so the
- * browser script and the unit tests share it.
- */
-
 export interface MarkdownProposal {
-    /** The first `# ` heading, or null when the file has none (the form keeps what was typed). */
     title: string | null;
-    /** Everything else, trimmed. */
     description: string;
 }
 
-/** Whether a file looks like markdown, by extension or MIME type. */
 export function isMarkdownFile(name: string, type: string): boolean {
     return /\.(md|markdown)$/i.test(name) || type === 'text/markdown';
 }

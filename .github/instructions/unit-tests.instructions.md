@@ -12,6 +12,7 @@ Unit tests run with **Vitest** (`npm run test:unit`). They cover the two highest
 
 > [!IMPORTANT]
 > Keep tests independent of the Astro runtime. Helpers accept an **injectable `db`** argument; tests pass an in-memory database, pages pass the real client. Never start an Astro server to unit test data logic.
+> Code that reaches an external service (the GitHub API, `git`, `gh`, the clock) takes it as an injected dependency (`fetch`, `run`, `now`, a limiter), so tests never call the network or a real CLI.
 
 ## File Structure
 

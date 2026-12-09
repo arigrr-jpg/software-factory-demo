@@ -12,6 +12,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 ├── .sandcastle/         # Scripts y prompts de la software factory
 ├── .agents/skills/      # Skills que usan los agentes de la factory (y lplan, para planificar)
 ├── docs/agents/         # Configuración de las skills de mattpocock (to-spec escribe en .scratch/)
+├── docs/adr/            # Decisiones de arquitectura (ADR) con las alternativas descartadas
 ├── GLOSARIO.md          # Vocabulario canónico del workshop
 ├── GLOSSARY.md          # Vocabulario de dominio de la app (lo leen los agentes)
 ├── CODING_STANDARDS.md  # Punto de entrada de estándares para los agentes
