@@ -11,7 +11,7 @@ interface Props {
 
 const { segments, overAllocated, currency } = Astro.props;
 
-const GOAL_SHADES = ['bg-teal-800', 'bg-teal-500', 'bg-teal-200'];
+const GOAL_SHADES = ['bg-teal-900 dark:bg-teal-200', 'bg-teal-700 dark:bg-teal-400', 'bg-teal-600 dark:bg-teal-600'];
 const UNASSIGNED_SHADE = 'bg-slate-400';
 
 const shadeOf = (segment: SavingsSplitSegment, index: number): string =>
