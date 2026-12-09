@@ -10,16 +10,14 @@ import {
     parseCardsCsv,
     parseSavingsGoalsCsv,
     parseTransactionsCsv,
+    savingsGoalKey,
     uniqueCategories,
+    validateSavingsGoalAccounts,
     validateSavingsGoals,
     validateTransactionSavingsGoals,
 } from './transforms';
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-function savingsGoalKey(accountIban: string, name: string): string {
-    return `${accountIban}\u0000${name}`;
-}
 
 function readCsv(dir: string, file: string): string {
     return readFileSync(join(dir, file), 'utf-8');
@@ -34,6 +32,7 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
 
     // Validate everything before the first insert so a bad row never leaves a half-seeded database.
     validateSavingsGoals(savingsGoalRows);
+    validateSavingsGoalAccounts(savingsGoalRows, accountRows);
     validateTransactionSavingsGoals(transactionRows, savingsGoalRows);
 
     const accountIds = new Map<string, number>();
@@ -115,6 +114,10 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
             )
             .limit(1);
         if (existing.length > 0) {
+            // Databases seeded before savings goals get the column untagged; backfill the CSV's tag.
+            if (savingsGoalId !== null && existing[0].savingsGoalId === null) {
+                await db.update(transactions).set({ savingsGoalId }).where(eq(transactions.id, existing[0].id));
+            }
             continue;
         }
         await db.insert(transactions).values({

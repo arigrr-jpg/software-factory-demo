@@ -5,8 +5,10 @@ import {
     parseTransactionsCsv,
     toCents,
     uniqueCategories,
+    validateSavingsGoalAccounts,
     validateSavingsGoals,
     validateTransactionSavingsGoals,
+    type AccountCsvRow,
     type SavingsGoalCsvRow,
     type TransactionCsvRow,
 } from './transforms';
@@ -51,7 +53,7 @@ describe('uniqueCategories', () => {
 const SAVINGS_IBAN = 'ES00 0000 0000 0000 0000 0001';
 const OTHER_IBAN = 'ES00 0000 0000 0000 0000 0002';
 
-function goal(overrides: Partial<SavingsGoalCsvRow> = {}): SavingsGoalCsvRow {
+function savingsGoal(overrides: Partial<SavingsGoalCsvRow> = {}): SavingsGoalCsvRow {
     return {
         accountIban: SAVINGS_IBAN,
         name: 'Viaje a Japón',
@@ -120,13 +122,13 @@ describe('parseTransactionsCsv savings_goal column', () => {
         ['empty', 'savings_goal', ',', null],
         ['missing in the row', 'savings_goal', '', null],
         ['missing in the header', '', '', null],
-    ])('reads the goal when the column is %s', (_case, header, cell, expected) => {
+    ])('reads the savings goal when the column is %s', (_case, header, cell, expected) => {
         const headers = `account_iban,date,description,category,amount${header ? `,${header}` : ''}`;
         const [row] = parseTransactionsCsv(`${headers}\nX,2026-11-26,Traspaso,Ahorro,300.00${cell}`);
         expect(row.savingsGoal).toBe(expected);
     });
 
-    it('throws when a row tags a goal but the header lacks the column', () => {
+    it('throws when a row tags a savings goal but the header lacks the column', () => {
         expect(() =>
             parseTransactionsCsv(
                 'account_iban,date,description,category,amount\nX,2026-11-26,Traspaso,Ahorro,300.00,Viaje a Japón',
@@ -136,35 +138,35 @@ describe('parseTransactionsCsv savings_goal column', () => {
 });
 
 describe('validateSavingsGoals', () => {
-    it('accepts valid goals, with and without a deadline', () => {
+    it('accepts valid savings goals, with and without a deadline', () => {
         expect(() =>
-            validateSavingsGoals([goal(), goal({ name: 'Fondo', deadline: null, openingCents: 0 })]),
+            validateSavingsGoals([savingsGoal(), savingsGoal({ name: 'Fondo', deadline: null, openingCents: 0 })]),
         ).not.toThrow();
     });
 
     it('accepts the same name on different accounts', () => {
-        expect(() => validateSavingsGoals([goal(), goal({ accountIban: OTHER_IBAN })])).not.toThrow();
+        expect(() => validateSavingsGoals([savingsGoal(), savingsGoal({ accountIban: OTHER_IBAN })])).not.toThrow();
     });
 
     it.each([
-        ['the target is 0', goal({ targetCents: 0 }), /"Viaje a Japón".*target must be greater than 0/],
-        ['the target is negative', goal({ targetCents: -100 }), /"Viaje a Japón".*target must be greater than 0/],
-        ['the name is empty', goal({ name: '' }), /Savings goal "".*name and account are required/],
-        ['the account is empty', goal({ accountIban: '' }), /"Viaje a Japón".*name and account are required/],
-        ['the target is not a number', goal({ targetCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
-        ['the opening is not a number', goal({ openingCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
-        ['the start date is empty', goal({ startDate: '' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
-        ['the deadline is not zero-padded', goal({ deadline: '2027-6-30' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
-        ['the deadline is not a date', goal({ deadline: 'soon' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
-        ['the opening is negative', goal({ openingCents: -1 }), /"Viaje a Japón".*opening amount must not be negative/],
+        ['the target is 0', savingsGoal({ targetCents: 0 }), /"Viaje a Japón".*target must be greater than 0/],
+        ['the target is negative', savingsGoal({ targetCents: -100 }), /"Viaje a Japón".*target must be greater than 0/],
+        ['the name is empty', savingsGoal({ name: '' }), /Savings goal "".*name and account are required/],
+        ['the account is empty', savingsGoal({ accountIban: '' }), /"Viaje a Japón".*name and account are required/],
+        ['the target is not a number', savingsGoal({ targetCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
+        ['the opening is not a number', savingsGoal({ openingCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
+        ['the start date is empty', savingsGoal({ startDate: '' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
+        ['the deadline is not zero-padded', savingsGoal({ deadline: '2027-6-30' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
+        ['the deadline is not a date', savingsGoal({ deadline: 'soon' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
+        ['the opening is negative', savingsGoal({ openingCents: -1 }), /"Viaje a Japón".*opening amount must not be negative/],
         [
             'the deadline equals the start date',
-            goal({ deadline: '2026-06-01' }),
+            savingsGoal({ deadline: '2026-06-01' }),
             /"Viaje a Japón".*deadline 2026-06-01 must be after start date 2026-06-01/,
         ],
         [
             'the deadline is before the start date',
-            goal({ deadline: '2026-05-31' }),
+            savingsGoal({ deadline: '2026-05-31' }),
             /"Viaje a Japón".*deadline 2026-05-31 must be after start date 2026-06-01/,
         ],
     ])('throws when %s', (_case, row, message) => {
@@ -172,31 +174,51 @@ describe('validateSavingsGoals', () => {
     });
 
     it('throws when a name repeats within one account', () => {
-        expect(() => validateSavingsGoals([goal(), goal({ targetCents: 100 })])).toThrow(
+        expect(() => validateSavingsGoals([savingsGoal(), savingsGoal({ targetCents: 100 })])).toThrow(
             /"Viaje a Japón".*name is repeated within the account/,
         );
     });
 });
 
+describe('validateSavingsGoalAccounts', () => {
+    const account: AccountCsvRow = {
+        iban: SAVINGS_IBAN,
+        name: 'Cuenta Ahorro',
+        type: 'Ahorro',
+        currency: 'EUR',
+        openingBalanceCents: 0,
+    };
+
+    it('accepts savings goals on known accounts', () => {
+        expect(() => validateSavingsGoalAccounts([savingsGoal()], [account])).not.toThrow();
+    });
+
+    it('throws when a savings goal belongs to an unknown account', () => {
+        expect(() => validateSavingsGoalAccounts([savingsGoal({ accountIban: OTHER_IBAN })], [account])).toThrow(
+            `Savings goal "Viaje a Japón" (${OTHER_IBAN}): account ${OTHER_IBAN} does not exist.`,
+        );
+    });
+});
+
 describe('validateTransactionSavingsGoals', () => {
-    it('accepts untagged transactions and tagged credits on the goal account', () => {
+    it('accepts untagged transactions and tagged credits on the savings goal account', () => {
         expect(() =>
             validateTransactionSavingsGoals(
                 [transaction(), transaction({ savingsGoal: null, amountCents: -500, accountIban: OTHER_IBAN })],
-                [goal()],
+                [savingsGoal()],
             ),
         ).not.toThrow();
     });
 
-    it('throws when the named goal does not exist', () => {
+    it('throws when the named savings goal does not exist', () => {
         expect(() =>
-            validateTransactionSavingsGoals([transaction({ savingsGoal: 'Coche' })], [goal()]),
+            validateTransactionSavingsGoals([transaction({ savingsGoal: 'Coche' })], [savingsGoal()]),
         ).toThrow('Transaction "Traspaso desde nómina" on 2026-11-26 (ES00 0000 0000 0000 0000 0001): savings goal "Coche" does not exist.');
     });
 
     it('throws when the transaction is on another account', () => {
         expect(() =>
-            validateTransactionSavingsGoals([transaction({ accountIban: OTHER_IBAN })], [goal()]),
+            validateTransactionSavingsGoals([transaction({ accountIban: OTHER_IBAN })], [savingsGoal()]),
         ).toThrow(/savings goal "Viaje a Japón" belongs to another account/);
     });
 
@@ -205,7 +227,7 @@ describe('validateTransactionSavingsGoals', () => {
         ['zero', 0],
     ])('throws when the tagged transaction is %s', (_case, amountCents) => {
         expect(() =>
-            validateTransactionSavingsGoals([transaction({ amountCents })], [goal()]),
+            validateTransactionSavingsGoals([transaction({ amountCents })], [savingsGoal()]),
         ).toThrow(/tagged with savings goal "Viaje a Japón" but is not a credit/);
     });
 });

@@ -28,9 +28,9 @@ describe('seedDatabase', () => {
         await seedDatabase(db);
         const accountId = await savingsAccountId(db);
 
-        const goals = await db.select().from(savingsGoals).orderBy(asc(savingsGoals.id));
-        expect(goals).toHaveLength(3);
-        expect(goals.map(({ id: _id, ...goal }) => goal)).toEqual([
+        const seeded = await db.select().from(savingsGoals).orderBy(asc(savingsGoals.id));
+        expect(seeded).toHaveLength(3);
+        expect(seeded.map(({ id: _id, ...savingsGoal }) => savingsGoal)).toEqual([
             {
                 accountId,
                 name: 'Viaje a Japón',
@@ -95,6 +95,16 @@ describe('seedDatabase', () => {
         expect(tagged).toHaveLength(2);
     });
 
+    it('tags the savings credits of a database seeded before savings goals', async () => {
+        await seedDatabase(db);
+        await db.update(transactions).set({ savingsGoalId: null });
+
+        await seedDatabase(db);
+
+        const tagged = (await db.select().from(transactions)).filter((tx) => tx.savingsGoalId !== null);
+        expect(tagged.map((tx) => tx.bookingDate).sort()).toEqual(['2026-10-26', '2026-11-26']);
+    });
+
     describe('with an invalid savings goal CSV', () => {
         let dir: string;
 
@@ -109,14 +119,13 @@ describe('seedDatabase', () => {
             rmSync(dir, { recursive: true, force: true });
         });
 
-        it('fails before inserting anything', async () => {
-            writeFileSync(
-                join(dir, 'savings_goals.csv'),
-                'account_iban,name,target,opening,start_date,deadline\n' +
-                    `${SAVINGS_IBAN},Viaje a Japón,0.00,0.00,2026-06-01,2027-06-30\n`,
-            );
+        it.each([
+            ['a target of 0', `${SAVINGS_IBAN},Viaje a Japón,0.00,0.00,2026-06-01,2027-06-30`, 'target must be greater than 0'],
+            ['an unknown account', 'ES9999999999999999999999,Viaje a Japón,3000.00,600.00,2026-06-01,2027-06-30', 'does not exist'],
+        ])('fails before inserting anything on %s', async (_case, row, message) => {
+            writeFileSync(join(dir, 'savings_goals.csv'), `account_iban,name,target,opening,start_date,deadline\n${row}\n`);
 
-            await expect(seedDatabase(db, dir)).rejects.toThrow('target must be greater than 0');
+            await expect(seedDatabase(db, dir)).rejects.toThrow(message);
             expect(await db.select().from(accounts)).toHaveLength(0);
             expect(await db.select().from(transactions)).toHaveLength(0);
         });

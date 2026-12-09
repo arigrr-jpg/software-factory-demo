@@ -29,9 +29,9 @@ describe('savings_goals schema', () => {
 
     it('stores a savings goal without a deadline', async () => {
         await db.insert(savingsGoals).values(savingsGoal(accountId, { name: 'Fondo de emergencia', targetCents: 600000 }));
-        const [goal] = await db.select().from(savingsGoals);
-        expect(goal.deadline).toBeNull();
-        expect(goal.targetCents).toBe(600000);
+        const [stored] = await db.select().from(savingsGoals);
+        expect(stored.deadline).toBeNull();
+        expect(stored.targetCents).toBe(600000);
     });
 
     it('rejects a duplicate savings goal name within the same account', async () => {
@@ -60,10 +60,10 @@ describe('savings_goals schema', () => {
         }
 
         it('links a transaction to a savings goal', async () => {
-            const [goal] = await db.insert(savingsGoals).values(savingsGoal(accountId)).returning({ id: savingsGoals.id });
-            await db.insert(transactions).values(credit('Con hucha', goal.id));
+            const [japan] = await db.insert(savingsGoals).values(savingsGoal(accountId)).returning({ id: savingsGoals.id });
+            await db.insert(transactions).values(credit('Con hucha', japan.id));
             const [tagged] = await db.select().from(transactions).where(eq(transactions.description, 'Con hucha'));
-            expect(tagged.savingsGoalId).toBe(goal.id);
+            expect(tagged.savingsGoalId).toBe(japan.id);
         });
 
         it('leaves a transaction without a savings goal by default', async () => {
