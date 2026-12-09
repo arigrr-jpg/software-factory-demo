@@ -1,0 +1,18 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { IconName } from '../types/icons';
+import Icon from './Icon.astro';
+
+interface Props extends HTMLAttributes<'span'> {
+  icon: IconName;
+  /** Colour classes (background + text), e.g. the category chip or the savings teal. */
+  tone: string;
+}
+
+const { icon, tone, class: className, ...attrs } = Astro.props;
+---
+
+<span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', tone, className]} {...attrs}>
+  <Icon name={icon} class="h-3.5 w-3.5" />
+  <slot />
+</span>
