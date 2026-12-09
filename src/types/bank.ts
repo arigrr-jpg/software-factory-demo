@@ -1,3 +1,5 @@
+export type Cents = number;
+
 export interface Account {
     id: number;
     name: string;

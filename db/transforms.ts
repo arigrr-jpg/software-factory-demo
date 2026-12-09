@@ -1,11 +1,11 @@
-// Pure functions used by the seed script. No database access here.
+import type { Cents } from '../src/types/bank';
 
 export interface AccountCsvRow {
     iban: string;
     name: string;
     type: string;
     currency: string;
-    openingBalanceCents: number;
+    openingBalanceCents: Cents;
 }
 
 export interface TransactionCsvRow {
@@ -13,7 +13,7 @@ export interface TransactionCsvRow {
     date: string;
     description: string;
     category: string;
-    amountCents: number;
+    amountCents: Cents;
 }
 
 export interface CardCsvRow {
@@ -25,7 +25,6 @@ export interface CardCsvRow {
     status: string;
 }
 
-/** Parse a simple comma-separated text (no quoted commas) into records keyed by header. */
 export function parseCsv(text: string): Record<string, string>[] {
     const lines = text
         .split(/\r?\n/)
@@ -41,8 +40,7 @@ export function parseCsv(text: string): Record<string, string>[] {
     });
 }
 
-/** Convert a decimal amount string ("-54.30") into integer cents (-5430). */
-export function toCents(amount: string): number {
+export function toCents(amount: string): Cents {
     return Math.round(Number.parseFloat(amount) * 100);
 }
 
@@ -77,12 +75,10 @@ export function parseCardsCsv(text: string): CardCsvRow[] {
     }));
 }
 
-/** Unique category names, sorted for deterministic seeding. */
 export function uniqueCategories(rows: TransactionCsvRow[]): string[] {
     return [...new Set(rows.map((r) => r.category))].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
-/** Short description for a category, derived from its name. */
 export function categoryDescription(name: string): string {
     return `Movimientos de la categoría ${name}.`;
 }

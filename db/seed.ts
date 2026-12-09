@@ -18,7 +18,6 @@ function readCsv(dir: string, file: string): string {
     return readFileSync(join(dir, file), 'utf-8');
 }
 
-/** Seed the database from the CSV files in `dir`. Idempotent: skips rows that already exist. */
 export async function seedDatabase(db: Database, dir: string = here): Promise<void> {
     const accountRows = parseAccountsCsv(readCsv(dir, 'accounts.csv'));
     const transactionRows = parseTransactionsCsv(readCsv(dir, 'transactions.csv'));
@@ -105,8 +104,8 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
     }
 }
 
-// Allow running directly: `tsx db/seed.ts`
-if (import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+const runAsScript = import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+if (runAsScript) {
     const db = createDatabase();
     seedDatabase(db)
         .then(() => {

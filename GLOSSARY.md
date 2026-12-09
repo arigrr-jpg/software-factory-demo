@@ -31,5 +31,5 @@ A debit or credit card linked to an account, shown by its network, last four dig
 _Avoid_: payment method
 
 **Amount in cents**:
-Every money value in the app: a signed integer number of euro cents. It becomes euros only when formatted for display.
+Every money value in the app: a signed integer number of euro cents (the `Cents` type in `src/types/bank.ts`). It becomes euros only when formatted for display.
 _Avoid_: price, float amount

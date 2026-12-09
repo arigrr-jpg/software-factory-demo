@@ -1,4 +1,5 @@
 import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
+import type { Cents } from '../src/types/bank';
 
 export const accounts = sqliteTable('accounts', {
     id: integer('id').primaryKey({ autoIncrement: true }),
@@ -6,7 +7,7 @@ export const accounts = sqliteTable('accounts', {
     iban: text('iban').notNull().unique(),
     type: text('type').notNull(),
     currency: text('currency').notNull(),
-    openingBalanceCents: integer('opening_balance_cents').notNull(),
+    openingBalanceCents: integer('opening_balance_cents').$type<Cents>().notNull(),
 });
 
 export const categories = sqliteTable('categories', {
@@ -25,8 +26,7 @@ export const transactions = sqliteTable('transactions', {
         .references(() => categories.id),
     bookingDate: text('booking_date').notNull(),
     description: text('description').notNull(),
-    // Signed amount in cents: negative = debit, positive = credit.
-    amountCents: integer('amount_cents').notNull(),
+    amountCents: integer('amount_cents').$type<Cents>().notNull(),
 });
 
 export const cards = sqliteTable('cards', {

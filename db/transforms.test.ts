@@ -12,6 +12,10 @@ describe('parseCsv', () => {
             { a: '3', b: '4' },
         ]);
     });
+
+    it('splits on every comma because quoted fields are not supported', () => {
+        expect(parseCsv('a,b\n"x,y",z')).toEqual([{ a: '"x', b: 'y"' }]);
+    });
 });
 
 describe('toCents', () => {
