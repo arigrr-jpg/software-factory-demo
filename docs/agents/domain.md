@@ -4,7 +4,7 @@ How the engineering skills should consume this repo's domain documentation when 
 
 ## Before exploring, read these
 
-- **`GLOSSARY.md`** at the repo root: the app's vocabulary (accounts, transactions, cards).
+- **`GLOSSARY.md`** at the repo root: the app's vocabulary (accounts, transactions, cards, savings goals).
 - **`CODING_STANDARDS.md`** at the repo root.
 - **`docs/adr/`**, if it exists: ADRs that touch the area you're about to work in.
 
