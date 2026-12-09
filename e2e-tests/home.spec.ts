@@ -27,6 +27,18 @@ test.describe('Home page', () => {
         await expect(tooltip).toContainText('1 oct');
     });
 
+    test('shows the savings goal of a tagged savings transfer', async ({ page }) => {
+        await page.goto('/');
+        await page.getByTestId('accounts-grid').getByRole('link', { name: /Cuenta Ahorro/ }).click();
+        const transfer = page
+            .getByTestId('transactions-table')
+            .getByRole('row')
+            .filter({ hasText: 'Traspaso desde nómina' })
+            .first();
+        await expect(transfer.getByTestId('transaction-savings-goal')).toHaveText(/Viaje a Japón/);
+        await expect(transfer).toContainText('Ahorro');
+    });
+
     test('navigates to the cards page', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('nav-cards').click();

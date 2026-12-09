@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 const pages = [
     { name: 'home', path: '/', ready: 'accounts-grid' },
     { name: 'account details', path: '/accounts/1', ready: 'account-details' },
+    { name: 'savings account details', path: '/accounts/2', ready: 'account-details' },
     { name: 'cards', path: '/cards', ready: 'cards-grid' },
     { name: 'about', path: '/about', ready: 'about-section' },
 ];

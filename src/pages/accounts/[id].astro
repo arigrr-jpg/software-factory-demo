@@ -107,7 +107,19 @@ const savings = account.type === 'Ahorro';
               return (
                 <tr class="transition hover:bg-white/[0.04]" data-testid={`transaction-${movement.id}`}>
                   <td class="whitespace-nowrap px-5 py-3.5 text-slate-300">{formatDate(movement.bookingDate)}</td>
-                  <td class="px-5 py-3.5 font-medium text-white">{movement.description}</td>
+                  <td class="px-5 py-3.5 font-medium text-white">
+                    {movement.description}
+                    {movement.savingsGoal && (
+                      <span
+                        class="mt-1.5 flex w-fit items-center gap-1.5 rounded-full bg-teal-500/10 px-2.5 py-1 text-xs font-medium text-teal-300"
+                        data-testid="transaction-savings-goal"
+                      >
+                        <Icon name="piggy" class="h-3.5 w-3.5" />
+                        <span class="sr-only">Hucha:</span>
+                        {movement.savingsGoal.name}
+                      </span>
+                    )}
+                  </td>
                   <td class="px-5 py-3.5">
                     <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium', style.chip]}>
                       <Icon name={style.icon} class="h-3.5 w-3.5" />
