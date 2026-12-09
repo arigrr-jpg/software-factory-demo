@@ -104,6 +104,10 @@ function goalLabel(goal: SavingsGoalCsvRow): string {
     return `Savings goal "${goal.name}" (${goal.accountIban})`;
 }
 
+function transactionLabel(tx: TransactionCsvRow): string {
+    return `Transaction "${tx.description}" on ${tx.date} (${tx.accountIban})`;
+}
+
 function isIsoDate(value: string): boolean {
     return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
 }
@@ -149,7 +153,7 @@ export function validateTransactionSavingsGoals(
         if (tx.savingsGoal === null) {
             continue;
         }
-        const label = `Transaction "${tx.description}" on ${tx.date} (${tx.accountIban})`;
+        const label = transactionLabel(tx);
         const namedGoals = goals.filter((g) => g.name === tx.savingsGoal);
         if (namedGoals.length === 0) {
             throw new Error(`${label}: savings goal "${tx.savingsGoal}" does not exist.`);
