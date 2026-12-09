@@ -115,6 +115,10 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
             )
             .limit(1);
         if (existing.length > 0) {
+            // Databases seeded before savings goals get the column untagged; backfill the CSV's tag.
+            if (savingsGoalId !== null && existing[0].savingsGoalId === null) {
+                await db.update(transactions).set({ savingsGoalId }).where(eq(transactions.id, existing[0].id));
+            }
             continue;
         }
         await db.insert(transactions).values({

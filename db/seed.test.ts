@@ -95,6 +95,16 @@ describe('seedDatabase', () => {
         expect(tagged).toHaveLength(2);
     });
 
+    it('tags the savings credits of a database seeded before savings goals', async () => {
+        await seedDatabase(db);
+        await db.update(transactions).set({ savingsGoalId: null });
+
+        await seedDatabase(db);
+
+        const tagged = (await db.select().from(transactions)).filter((tx) => tx.savingsGoalId !== null);
+        expect(tagged.map((tx) => tx.bookingDate).sort()).toEqual(['2026-10-26', '2026-11-26']);
+    });
+
     describe('with an invalid savings goal CSV', () => {
         let dir: string;
 
