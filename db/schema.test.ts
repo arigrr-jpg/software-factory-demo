@@ -4,12 +4,18 @@ import { createTestDatabase } from './test-helpers';
 import { accounts, categories, savingsGoals, transactions } from './schema';
 import type { Database } from '../src/lib/db';
 
+type SavingsGoalInsert = typeof savingsGoals.$inferInsert;
+
 async function insertAccount(db: Database, iban: string): Promise<number> {
     const [row] = await db
         .insert(accounts)
         .values({ name: `Ahorro ${iban}`, iban, type: 'Ahorro', currency: 'EUR', openingBalanceCents: 0 })
         .returning({ id: accounts.id });
     return row.id;
+}
+
+function savingsGoal(accountId: number, overrides: Partial<SavingsGoalInsert> = {}): SavingsGoalInsert {
+    return { accountId, name: 'Viaje', targetCents: 1000, openingCents: 0, startDate: '2026-01-01', ...overrides };
 }
 
 describe('savings_goals schema', () => {
@@ -21,50 +27,49 @@ describe('savings_goals schema', () => {
         accountId = await insertAccount(db, 'ES01');
     });
 
-    it('stores a goal with an optional deadline', async () => {
-        await db.insert(savingsGoals).values({
-            accountId,
-            name: 'Fondo de emergencia',
-            targetCents: 600000,
-            openingCents: 600000,
-            startDate: '2025-01-01',
-        });
+    it('stores a savings goal without a deadline', async () => {
+        await db.insert(savingsGoals).values(savingsGoal(accountId, { name: 'Fondo de emergencia', targetCents: 600000 }));
         const [goal] = await db.select().from(savingsGoals);
         expect(goal.deadline).toBeNull();
         expect(goal.targetCents).toBe(600000);
     });
 
-    it('rejects a duplicate goal name within the same account', async () => {
-        const goal = { accountId, name: 'Viaje', targetCents: 1000, openingCents: 0, startDate: '2026-01-01' };
-        await db.insert(savingsGoals).values(goal);
-        await expect(db.insert(savingsGoals).values(goal)).rejects.toThrow();
+    it('rejects a duplicate savings goal name within the same account', async () => {
+        await db.insert(savingsGoals).values(savingsGoal(accountId));
+        await expect(db.insert(savingsGoals).values(savingsGoal(accountId))).rejects.toMatchObject({
+            cause: { message: expect.stringMatching(/UNIQUE constraint failed/) },
+        });
     });
 
-    it('allows the same goal name in another account', async () => {
+    it('allows the same savings goal name in another account', async () => {
         const otherAccountId = await insertAccount(db, 'ES02');
-        const goal = { name: 'Viaje', targetCents: 1000, openingCents: 0, startDate: '2026-01-01' };
-        await db.insert(savingsGoals).values({ ...goal, accountId });
-        await db.insert(savingsGoals).values({ ...goal, accountId: otherAccountId });
+        await db.insert(savingsGoals).values([savingsGoal(accountId), savingsGoal(otherAccountId)]);
         expect(await db.select().from(savingsGoals)).toHaveLength(2);
     });
 
-    it('links a transaction to a goal, or to none', async () => {
-        const [category] = await db
-            .insert(categories)
-            .values({ name: 'Ahorro' })
-            .returning({ id: categories.id });
-        const [goal] = await db
-            .insert(savingsGoals)
-            .values({ accountId, name: 'Viaje', targetCents: 1000, openingCents: 0, startDate: '2026-01-01' })
-            .returning({ id: savingsGoals.id });
-        const base = { accountId, categoryId: category.id, bookingDate: '2026-11-26', amountCents: 30000 };
-        await db.insert(transactions).values([
-            { ...base, description: 'Con hucha', savingsGoalId: goal.id },
-            { ...base, description: 'Sin hucha' },
-        ]);
-        const [tagged] = await db.select().from(transactions).where(eq(transactions.description, 'Con hucha'));
-        const [untagged] = await db.select().from(transactions).where(eq(transactions.description, 'Sin hucha'));
-        expect(tagged.savingsGoalId).toBe(goal.id);
-        expect(untagged.savingsGoalId).toBeNull();
+    describe('transactions.savings_goal_id', () => {
+        let categoryId: number;
+
+        beforeEach(async () => {
+            const [category] = await db.insert(categories).values({ name: 'Ahorro' }).returning({ id: categories.id });
+            categoryId = category.id;
+        });
+
+        function credit(description: string, savingsGoalId?: number): typeof transactions.$inferInsert {
+            return { accountId, categoryId, bookingDate: '2026-11-26', amountCents: 30000, description, savingsGoalId };
+        }
+
+        it('links a transaction to a savings goal', async () => {
+            const [goal] = await db.insert(savingsGoals).values(savingsGoal(accountId)).returning({ id: savingsGoals.id });
+            await db.insert(transactions).values(credit('Con hucha', goal.id));
+            const [tagged] = await db.select().from(transactions).where(eq(transactions.description, 'Con hucha'));
+            expect(tagged.savingsGoalId).toBe(goal.id);
+        });
+
+        it('leaves a transaction without a savings goal by default', async () => {
+            await db.insert(transactions).values(credit('Sin hucha'));
+            const [untagged] = await db.select().from(transactions).where(eq(transactions.description, 'Sin hucha'));
+            expect(untagged.savingsGoalId).toBeNull();
+        });
     });
 });
