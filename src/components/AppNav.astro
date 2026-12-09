@@ -17,8 +17,6 @@ const links: NavLink[] = [
   { href: '/about', label: 'Acerca de', testId: 'nav-about', icon: 'info' },
 ];
 
-// Off unless PUBLIC_WORKSHOP_FEEDBACK=true (the workshop repo never sets it).
-// Dev: files issues with your gh login. Build: posts to the /api/feedback function.
 const feedbackMode = import.meta.env.PUBLIC_WORKSHOP_FEEDBACK !== 'true'
   ? null
   : import.meta.env.DEV
@@ -103,13 +101,18 @@ const isActive = (href: string): boolean =>
     button?.setAttribute('aria-label', dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
   }
 
+  function saveTheme(theme: 'dark' | 'light'): boolean {
+    try {
+      localStorage.setItem('theme', theme);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   button?.addEventListener('click', () => {
     const dark = root.classList.toggle('dark');
-    try {
-      localStorage.setItem('theme', dark ? 'dark' : 'light');
-    } catch {
-      /* almacenamiento no disponible: el tema solo dura la sesión */
-    }
+    saveTheme(dark ? 'dark' : 'light');
     sync();
   });
   sync();

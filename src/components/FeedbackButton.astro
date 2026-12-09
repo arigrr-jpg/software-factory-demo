@@ -1,16 +1,4 @@
 ---
-/**
- * "Proponer cambio": AppNav renders it as the last menu item. What the person
- * types becomes a GitHub issue labelled `agent:explore`, which starts the
- * Explore phase.
- *
- * - `dev` (`astro dev`): posts to the dev server's /__feedback, which runs
- *   `gh issue create` as you, on origin's repo.
- * - `workshop` (built with PUBLIC_WORKSHOP_FEEDBACK=true, deployed on Vercel):
- *   posts to the /api/feedback function with a name and the workshop code;
- *   the function files the issue with its own token. Participants need no
- *   GitHub account.
- */
 import Icon from './Icon.astro';
 import { MAX_DESCRIPTION } from '../lib/feedback';
 
@@ -24,8 +12,7 @@ const endpoint = workshop ? '/api/feedback' : '/__feedback';
 
 const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory la explora'];
 
-/** One-click examples that prefill the form so participants can try the factory fast. */
-const examples = [
+const prefillExamples = [
     {
         kind: 'feature',
         icon: 'sparkles',
@@ -130,7 +117,7 @@ const field =
                 )}
                 <div class="flex flex-wrap items-center gap-2" data-testid="feedback-examples">
                     <span class="text-xs text-slate-400">¿Sin ideas? Prueba un ejemplo:</span>
-                    {examples.map((example) => (
+                    {prefillExamples.map((example) => (
                         <button
                             type="button"
                             data-feedback-example
@@ -273,8 +260,7 @@ const field =
             });
         };
 
-        /** Restarts a CSS animation on an element. */
-        const play = (element: HTMLElement | null, className: string): void => {
+        const restartAnimation = (element: HTMLElement | null, className: string): void => {
             if (!element) return;
             element.classList.remove(className);
             void element.offsetWidth;
@@ -308,11 +294,12 @@ const field =
             }
         };
 
-        const remember = (author: string, code: string): void => {
+        const remember = (author: string, code: string): boolean => {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify({ author, code }));
+                return true;
             } catch {
-                /* almacenamiento no disponible: se volverá a pedir */
+                return false;
             }
         };
 
@@ -344,7 +331,7 @@ const field =
             if (code && !code.value && saved.code) code.value = saved.code;
             showCompose();
             dialog.showModal();
-            play(badge, 'animate-wiggle');
+            restartAnimation(badge, 'animate-wiggle');
             (author && !author.value ? author : input('title'))?.focus();
         });
         root.querySelectorAll('[data-feedback-cancel], [data-feedback-close]').forEach((button) =>
@@ -363,13 +350,12 @@ const field =
                 if (description) description.value = button.dataset.description ?? '';
                 errorEl.classList.add('hidden');
                 renderPreview();
-                play(preview, 'animate-pop');
+                restartAnimation(preview, 'animate-pop');
                 description?.focus();
             }),
         );
 
-        /** Fills title and description from a dropped or picked markdown file (e.g. a to-spec spec.md). */
-        const loadMarkdown = async (file: File | undefined): Promise<void> => {
+        const fillFromMarkdownFile = async (file: File | undefined): Promise<void> => {
             if (!file) return;
             if (!isMarkdownFile(file.name, file.type)) {
                 showError('Solo se pueden cargar ficheros .md.');
@@ -382,7 +368,7 @@ const field =
             if (descriptionField) descriptionField.value = description;
             errorEl.classList.add('hidden');
             renderPreview();
-            play(preview, 'animate-pop');
+            restartAnimation(preview, 'animate-pop');
             if (descriptionField && description.length > descriptionField.maxLength) {
                 showError(`La spec tiene ${description.length} caracteres y el máximo es ${descriptionField.maxLength}. Recórtala antes de enviarla.`);
                 descriptionField.focus();
@@ -393,7 +379,7 @@ const field =
 
         const fileInput = root.querySelector<HTMLInputElement>('[data-feedback-file]');
         fileInput?.addEventListener('change', async () => {
-            await loadMarkdown(fileInput.files?.[0]);
+            await fillFromMarkdownFile(fileInput.files?.[0]);
             fileInput.value = '';
         });
 
@@ -411,7 +397,7 @@ const field =
             if (!hasFiles(event)) return;
             event.preventDefault();
             delete compose.dataset.dragging;
-            void loadMarkdown(event.dataTransfer?.files[0]);
+            void fillFromMarkdownFile(event.dataTransfer?.files[0]);
         });
 
         form.addEventListener('submit', async (event) => {
@@ -461,8 +447,8 @@ const field =
                 compose.classList.add('hidden');
                 done.classList.remove('hidden');
                 setStep(2);
-                play(check, 'animate-pop');
-                play(ripple, 'animate-ripple');
+                restartAnimation(check, 'animate-pop');
+                restartAnimation(ripple, 'animate-ripple');
                 link.focus();
             } catch (error) {
                 setStep(0);

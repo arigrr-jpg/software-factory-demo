@@ -50,4 +50,20 @@ test.describe('Theme toggle', () => {
         await page.reload();
         await expect(html).not.toHaveClass(/dark/);
     });
+
+    test('without storage, starts light and the toggle still works for the session', async ({ page }) => {
+        await page.addInitScript(() => {
+            const blocked = (): never => {
+                throw new DOMException('Storage disabled', 'SecurityError');
+            };
+            Storage.prototype.getItem = blocked;
+            Storage.prototype.setItem = blocked;
+        });
+        await page.goto('/');
+        const html = page.locator('html');
+        await expect(html).not.toHaveClass(/dark/);
+
+        await page.getByTestId('theme-toggle').click();
+        await expect(html).toHaveClass(/dark/);
+    });
 });

@@ -19,12 +19,14 @@ const { title = "BKT Bank" } = Astro.props;
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
         <meta name="generator" content={Astro.generator} />
         <script is:inline>
-            try {
-                const stored = localStorage.getItem('theme');
-                document.documentElement.classList.toggle('dark', stored === 'dark');
-            } catch {
-                /* sin almacenamiento: se mantiene el tema claro por defecto */
-            }
+            const storedTheme = (() => {
+                try {
+                    return localStorage.getItem('theme');
+                } catch {
+                    return null;
+                }
+            })();
+            document.documentElement.classList.toggle('dark', storedTheme === 'dark');
         </script>
         <title>{title}</title>
     </head>

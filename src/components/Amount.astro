@@ -1,10 +1,10 @@
 ---
 import { formatMoney } from '../lib/money';
+import type { Cents } from '../types/bank';
 
 interface Props {
-  cents: number;
+  cents: Cents;
   currency?: string;
-  /** Color the amount green (credit) or red (debit). */
   signed?: boolean;
   class?: string;
 }

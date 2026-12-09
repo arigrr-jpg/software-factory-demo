@@ -11,8 +11,10 @@ const { card } = Astro.props;
 const blocked = card.status !== 'Activa';
 const credit = card.network === 'Mastercard';
 const [expYear, expMonth] = card.expiry.split('-');
-// Flat card faces in the BKT palette: orange debit, dark credit, grey when blocked.
-const face = blocked ? 'on-dark bg-[#5f6a83] text-white' : credit ? 'on-dark bg-ink-900 text-white' : 'bg-orange-500 text-ink-950';
+const BLOCKED_FACE = 'on-dark bg-[#5f6a83] text-white';
+const CREDIT_FACE = 'on-dark bg-ink-900 text-white';
+const DEBIT_FACE = 'bg-orange-500 text-ink-950';
+const face = blocked ? BLOCKED_FACE : credit ? CREDIT_FACE : DEBIT_FACE;
 ---
 
 <article class="group" data-testid={`payment-card-${card.id}`}>

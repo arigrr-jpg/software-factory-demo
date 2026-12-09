@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { balanceChart, dailyBalances, spendingByCategory, summarizeCashFlow } from './insights';
+import { balanceChart, dailyBalances, dateLabelIndexes, spendingByCategory, summarizeCashFlow } from './insights';
 import type { Transaction } from '../types/bank';
 
 function tx(id: number, bookingDate: string, amountCents: number, category: string | null): Transaction {
@@ -109,5 +109,19 @@ describe('balanceChart', () => {
     it('handles a flat series and an empty one', () => {
         expect(balanceChart([500, 500]).line).not.toContain('NaN');
         expect(balanceChart([])).toEqual({ points: [], line: '', area: '', ticks: [] });
+    });
+});
+
+describe('dateLabelIndexes', () => {
+    it('labels one day per week and always the last day', () => {
+        expect(dateLabelIndexes(15)).toEqual([0, 7, 14]);
+    });
+
+    it('drops a weekly label that falls too close to the last day', () => {
+        expect(dateLabelIndexes(10)).toEqual([0, 9]);
+    });
+
+    it('returns no labels without days', () => {
+        expect(dateLabelIndexes(0)).toEqual([]);
     });
 });

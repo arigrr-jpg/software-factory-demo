@@ -114,3 +114,14 @@ export function balanceChart(values: Cents[], targetIntervals: number = 4): Bala
     for (let value = low; value <= high; value += step) ticks.push({ valueCents: value, y: yOf(value) });
     return { points, line, area, ticks };
 }
+
+const DAYS_PER_WEEK = 7;
+
+export function dateLabelIndexes(dayCount: number): number[] {
+    if (dayCount === 0) return [];
+    const lastIndex = dayCount - 1;
+    const weeklyStarts = Array.from({ length: dayCount }, (_, index) => index).filter(
+        (index) => index % DAYS_PER_WEEK === 0 && lastIndex - index >= DAYS_PER_WEEK - 1,
+    );
+    return [...weeklyStarts, lastIndex];
+}

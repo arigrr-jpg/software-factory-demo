@@ -1,9 +1,5 @@
 ---
-/**
- * Daily balance chart: one point per calendar day, round gridlines with amounts, date labels,
- * and a tooltip that follows the pointer or the arrow keys (the chart is focusable).
- */
-import { balanceChart, type DailyBalance } from '../lib/insights';
+import { balanceChart, dateLabelIndexes, type DailyBalance } from '../lib/insights';
 import { formatDayMonth, formatMoney, formatMoneyRounded } from '../lib/money';
 
 interface Props {
@@ -15,10 +11,9 @@ const { days, currency = 'EUR' } = Astro.props;
 const chart = balanceChart(days.map((day) => day.balanceCents));
 const step = days.length > 1 ? 100 / (days.length - 1) : 100;
 
-// One date label per week and always the last day; a weekly label too close to it gives way.
 const lastIndex = days.length - 1;
-const labelIndexes = days.map((_, index) => index).filter((index) => index % 7 === 0 && lastIndex - index >= 6);
-labelIndexes.push(lastIndex);
+const labelIndexes = dateLabelIndexes(days.length);
+const isOddWeekLabel = (index: number): boolean => index !== lastIndex && (index / 7) % 2 === 1;
 
 const lowest = days.reduce((a, b) => (b.balanceCents < a.balanceCents ? b : a), days[0]);
 const highest = days.reduce((a, b) => (b.balanceCents > a.balanceCents ? b : a), days[0]);
@@ -73,8 +68,7 @@ const changeLabel = (day: DailyBalance): string =>
             class:list={[
               'pointer-events-none absolute top-full mt-2 whitespace-nowrap text-xs text-slate-400',
               index === 0 ? '' : index === lastIndex ? '-translate-x-full' : '-translate-x-1/2',
-              // Narrow screens keep one label every two weeks.
-              index !== lastIndex && (index / 7) % 2 === 1 && 'hidden sm:block',
+              isOddWeekLabel(index) && 'hidden sm:block',
             ]}
             style={`left:${chart.points[index].x}%`}
             aria-hidden="true"
@@ -146,9 +140,9 @@ const changeLabel = (day: DailyBalance): string =>
       crosshair.style.left = `${x}%`;
       dot.style.left = `${x}%`;
       dot.style.top = `${y}%`;
-      // Keep the tooltip inside the plot: right of the point on the left half, left of it otherwise.
-      tooltip.style.left = x < 55 ? `calc(${x}% + 12px)` : '';
-      tooltip.style.right = x < 55 ? '' : `calc(${100 - x}% + 12px)`;
+      const tooltipFitsOnTheRight = x < 55;
+      tooltip.style.left = tooltipFitsOnTheRight ? `calc(${x}% + 12px)` : '';
+      tooltip.style.right = tooltipFitsOnTheRight ? '' : `calc(${100 - x}% + 12px)`;
       for (const el of [crosshair, dot, tooltip]) el.classList.remove('hidden');
     };
     const hide = (): void => {
