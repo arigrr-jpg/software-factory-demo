@@ -1,0 +1,56 @@
+import type { SavingsGoal } from '../types/bank';
+
+export type SavingsGoalPaceStatus = 'ahead' | 'on-track' | 'behind';
+
+export interface SavingsGoalPaceDiff {
+    status: SavingsGoalPaceStatus;
+    /** Absolute difference between saved and expected amounts, in cents. */
+    diffCents: number;
+}
+
+export type SavingsGoalPace = SavingsGoalPaceDiff | 'overdue' | null;
+
+export interface SavingsGoalProgress {
+    savedCents: number;
+    /** Whole percent saved of the target, floored and capped at 100 for the progress bar. */
+    percent: number;
+    remainingCents: number;
+    achieved: boolean;
+    pace: SavingsGoalPace;
+}
+
+const MS_PER_DAY = 86_400_000;
+
+function dayNumber(isoDate: string): number {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    return Date.UTC(year, month - 1, day) / MS_PER_DAY;
+}
+
+function goalPace(goal: SavingsGoal, asOf: string, achieved: boolean): SavingsGoalPace {
+    if (goal.deadline === null || achieved) return null;
+    if (asOf > goal.deadline) return 'overdue';
+
+    const start = dayNumber(goal.startDate);
+    const totalDays = dayNumber(goal.deadline) - start;
+    const elapsedDays = Math.min(Math.max(dayNumber(asOf) - start, 0), totalDays);
+    const expectedCents = totalDays > 0 ? Math.round((goal.targetCents * elapsedDays) / totalDays) : goal.targetCents;
+    const diff = goal.savedCents - expectedCents;
+
+    const status: SavingsGoalPaceStatus = diff > 0 ? 'ahead' : diff < 0 ? 'behind' : 'on-track';
+    return { status, diffCents: Math.abs(diff) };
+}
+
+/** Progress and linear pace of a savings goal as of an ISO date. Pure and deterministic. */
+export function goalProgress(goal: SavingsGoal, asOf: string): SavingsGoalProgress {
+    const { savedCents, targetCents } = goal;
+    const achieved = savedCents >= targetCents;
+    const percent = Math.min(100, Math.floor((Math.max(savedCents, 0) * 100) / targetCents));
+
+    return {
+        savedCents,
+        percent,
+        remainingCents: Math.max(targetCents - savedCents, 0),
+        achieved,
+        pace: goalPace(goal, asOf, achieved),
+    };
+}
