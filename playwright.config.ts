@@ -54,7 +54,7 @@ export default defineConfig({
 
   /* Build the static site and serve it before starting the tests */
   webServer: {
-    command: 'npm run build && npm run preview -- --port 4321 --host',
+    command: 'npm run build && npm run preview -- --port 4321 --host --ignore-lock',
     // Builds the workshop "Proponer cambio" button; the tests mock its /api/feedback function.
     env: { PUBLIC_WORKSHOP_FEEDBACK: 'true' },
     url: 'http://localhost:4321',

@@ -17,12 +17,13 @@ const links: NavLink[] = [
   { href: '/about', label: 'Acerca de', testId: 'nav-about', icon: 'info' },
 ];
 
-// Dev: files issues with your gh login. Deployed with PUBLIC_WORKSHOP_FEEDBACK=true: through the /api/feedback function.
-const feedbackMode = import.meta.env.DEV
-  ? 'dev'
-  : import.meta.env.PUBLIC_WORKSHOP_FEEDBACK === 'true'
-    ? 'workshop'
-    : null;
+// Off unless PUBLIC_WORKSHOP_FEEDBACK=true (the workshop repo never sets it).
+// Dev: files issues with your gh login. Build: posts to the /api/feedback function.
+const feedbackMode = import.meta.env.PUBLIC_WORKSHOP_FEEDBACK !== 'true'
+  ? null
+  : import.meta.env.DEV
+    ? 'dev'
+    : 'workshop';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const isActive = (href: string): boolean =>

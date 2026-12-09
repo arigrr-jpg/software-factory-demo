@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { promisify } from 'node:util';
-import type { Plugin } from 'vite';
+import { loadEnv, type Plugin } from 'vite';
 import { fileFeedbackIssue, type RunCommand } from './feedback';
 
 export const FEEDBACK_PATH = '/__feedback';
@@ -63,7 +63,8 @@ function send(res: ServerResponse, status: number, body: object): void {
 
 /**
  * Vite plugin for `astro dev` only (`apply: 'serve'`): never part of
- * `astro build`, so the static site has no feedback endpoint.
+ * `astro build`, so the static site has no feedback endpoint. It mounts
+ * nothing unless PUBLIC_WORKSHOP_FEEDBACK=true.
  */
 export function feedbackDevServer(): Plugin {
     let lastFiledAt = 0;
@@ -71,6 +72,8 @@ export function feedbackDevServer(): Plugin {
         name: 'bktbank-feedback-dev-server',
         apply: 'serve',
         configureServer(server) {
+            const env = loadEnv(server.config.mode, server.config.envDir || server.config.root, 'PUBLIC_');
+            if (env.PUBLIC_WORKSHOP_FEEDBACK !== 'true') return;
             server.middlewares.use(FEEDBACK_PATH, async (req, res) => {
                 if (req.method !== 'POST') return send(res, 405, { error: 'Use POST.' });
                 if (!isLocalSameOrigin(req)) return send(res, 403, { error: 'Feedback is only accepted from localhost.' });
