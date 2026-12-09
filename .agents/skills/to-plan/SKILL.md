@@ -1,9 +1,9 @@
 ---
-name: lplan
-description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for an lplan (Lucas plan).
+name: to-plan
+description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for a plan before coding or runs /to-plan.
 ---
 
-# When the users asks for an lplan
+# When the user asks for a plan
 
 - Your goal is to align with the user on a plan on how to achieve the task she is requesting.
 
@@ -67,4 +67,3 @@ Do not repeat the proposals, you only write them once.
 
 ### Fallback Presentation technique
 Write a html file into a temporary location that has pairs of proposal + background-section in foldout. Then also respond with the proposals without background sections inline, and after every proposal emit a link to the html file at the correct anchor, that when clicked, will open the html file at that proposals foldout. background sections always start collapsed. use `./fallback-render.html` as a template.
-

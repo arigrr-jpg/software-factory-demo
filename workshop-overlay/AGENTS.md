@@ -22,5 +22,5 @@ El vocabulario de dominio de la app (cuentas, movimientos, tarjetas) va en el gl
 
 ## Plan y spec
 
-- `lplan` (`.github/skills/lplan`) acuerda el plan con propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan.
+- `to-plan` (`.github/skills/to-plan`) acuerda el plan con propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan.
 - Ambas respuestas invocan `to-spec` (`.github/skills/to-spec`), que escribe la spec en español en `.scratch/<feature>/spec.md` (ignorado por git). Con `implement`, el agente implementa después a partir de la spec.

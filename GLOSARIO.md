@@ -38,7 +38,7 @@ _Evitar_: rol, etapa
 ## Planificación
 
 **Plan**:
-El acuerdo entre la persona y el agente sobre qué construir y cómo, antes de escribir código; en la práctica sale de la skill `lplan` como propuestas numeradas que la persona acepta.
+El acuerdo entre la persona y el agente sobre qué construir y cómo, antes de escribir código; en la práctica sale de la skill `to-plan` como propuestas numeradas que la persona acepta.
 _Provisional_
 _Evitar_: diseño, propuesta
 
