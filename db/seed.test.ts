@@ -28,9 +28,9 @@ describe('seedDatabase', () => {
         await seedDatabase(db);
         const accountId = await savingsAccountId(db);
 
-        const goals = await db.select().from(savingsGoals).orderBy(asc(savingsGoals.id));
-        expect(goals).toHaveLength(3);
-        expect(goals.map(({ id: _id, ...goal }) => goal)).toEqual([
+        const seeded = await db.select().from(savingsGoals).orderBy(asc(savingsGoals.id));
+        expect(seeded).toHaveLength(3);
+        expect(seeded.map(({ id: _id, ...savingsGoal }) => savingsGoal)).toEqual([
             {
                 accountId,
                 name: 'Viaje a Japón',

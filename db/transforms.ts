@@ -105,8 +105,8 @@ function emptyToNull(value: string | undefined): string | null {
     return value === undefined || value === '' ? null : value;
 }
 
-function goalLabel(goal: SavingsGoalCsvRow): string {
-    return `Savings goal "${goal.name}" (${goal.accountIban})`;
+function savingsGoalLabel(savingsGoal: SavingsGoalCsvRow): string {
+    return `Savings goal "${savingsGoal.name}" (${savingsGoal.accountIban})`;
 }
 
 function transactionLabel(tx: TransactionCsvRow): string {
@@ -120,30 +120,30 @@ function isIsoDate(value: string): boolean {
 /** Throw on the first invalid savings goal row so the seed never stores wrong figures. */
 export function validateSavingsGoals(rows: SavingsGoalCsvRow[]): void {
     const seen = new Set<string>();
-    for (const goal of rows) {
-        if (!goal.name || !goal.accountIban) {
-            throw new Error(`${goalLabel(goal)}: name and account are required.`);
+    for (const savingsGoal of rows) {
+        if (!savingsGoal.name || !savingsGoal.accountIban) {
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: name and account are required.`);
         }
-        if (!Number.isFinite(goal.targetCents) || !Number.isFinite(goal.openingCents)) {
-            throw new Error(`${goalLabel(goal)}: target and opening amount must be numbers.`);
+        if (!Number.isFinite(savingsGoal.targetCents) || !Number.isFinite(savingsGoal.openingCents)) {
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: target and opening amount must be numbers.`);
         }
-        if (!isIsoDate(goal.startDate) || (goal.deadline !== null && !isIsoDate(goal.deadline))) {
-            throw new Error(`${goalLabel(goal)}: start date and deadline must be YYYY-MM-DD dates.`);
+        if (!isIsoDate(savingsGoal.startDate) || (savingsGoal.deadline !== null && !isIsoDate(savingsGoal.deadline))) {
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: start date and deadline must be YYYY-MM-DD dates.`);
         }
-        if (!(goal.targetCents > 0)) {
-            throw new Error(`${goalLabel(goal)}: target must be greater than 0.`);
+        if (!(savingsGoal.targetCents > 0)) {
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: target must be greater than 0.`);
         }
-        if (!(goal.openingCents >= 0)) {
-            throw new Error(`${goalLabel(goal)}: opening amount must not be negative.`);
+        if (!(savingsGoal.openingCents >= 0)) {
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: opening amount must not be negative.`);
         }
-        if (goal.deadline !== null && !(goal.deadline > goal.startDate)) {
+        if (savingsGoal.deadline !== null && !(savingsGoal.deadline > savingsGoal.startDate)) {
             throw new Error(
-                `${goalLabel(goal)}: deadline ${goal.deadline} must be after start date ${goal.startDate}.`,
+                `${savingsGoalLabel(savingsGoal)}: deadline ${savingsGoal.deadline} must be after start date ${savingsGoal.startDate}.`,
             );
         }
-        const key = savingsGoalKey(goal.accountIban, goal.name);
+        const key = savingsGoalKey(savingsGoal.accountIban, savingsGoal.name);
         if (seen.has(key)) {
-            throw new Error(`${goalLabel(goal)}: name is repeated within the account.`);
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: name is repeated within the account.`);
         }
         seen.add(key);
     }
@@ -154,26 +154,26 @@ export function validateSavingsGoalAccounts(savingsGoals: SavingsGoalCsvRow[], a
     const ibans = new Set(accounts.map((account) => account.iban));
     for (const savingsGoal of savingsGoals) {
         if (!ibans.has(savingsGoal.accountIban)) {
-            throw new Error(`${goalLabel(savingsGoal)}: account ${savingsGoal.accountIban} does not exist.`);
+            throw new Error(`${savingsGoalLabel(savingsGoal)}: account ${savingsGoal.accountIban} does not exist.`);
         }
     }
 }
 
-/** Throw when a transaction names a missing goal or is not a credit on the goal's account. */
+/** Throw when a transaction names a missing savings goal or is not a credit on the savings goal's account. */
 export function validateTransactionSavingsGoals(
     transactions: TransactionCsvRow[],
-    goals: SavingsGoalCsvRow[],
+    savingsGoals: SavingsGoalCsvRow[],
 ): void {
     for (const tx of transactions) {
         if (tx.savingsGoal === null) {
             continue;
         }
         const label = transactionLabel(tx);
-        const namedGoals = goals.filter((g) => g.name === tx.savingsGoal);
-        if (namedGoals.length === 0) {
+        const namedSavingsGoals = savingsGoals.filter((g) => g.name === tx.savingsGoal);
+        if (namedSavingsGoals.length === 0) {
             throw new Error(`${label}: savings goal "${tx.savingsGoal}" does not exist.`);
         }
-        if (!namedGoals.some((g) => g.accountIban === tx.accountIban)) {
+        if (!namedSavingsGoals.some((g) => g.accountIban === tx.accountIban)) {
             throw new Error(
                 `${label}: savings goal "${tx.savingsGoal}" belongs to another account.`,
             );
