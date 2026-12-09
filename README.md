@@ -26,7 +26,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 - **Vitest** (unit) y **Playwright + axe** (e2e y accesibilidad).
 - **TypeScript 7** (`tsgo`) para type-check, junto al paquete `typescript` clásico en v6 para ESLint y `astro check`.
 
-Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros. La tabla `savings_goals` guarda las huchas de una cuenta de ahorro, y `transactions.savings_goal_id` enlaza opcionalmente un movimiento con su hucha.
+Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas y huchas en `savings_goals.csv`). Importes en céntimos enteros. La tabla `savings_goals` guarda las huchas de una cuenta de ahorro, y `transactions.savings_goal_id` enlaza opcionalmente un movimiento con su hucha. En `savings_goals.csv` cada fila es una hucha (`account_iban,name,target,opening,start_date,deadline`; `deadline` vacío = sin fecha límite). La columna `savings_goal` de `transactions.csv` nombra la hucha de un abono, o queda vacía. El seed valida huchas y etiquetas antes de insertar nada y falla con un mensaje claro si algo no cuadra.
 
 Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`.
 

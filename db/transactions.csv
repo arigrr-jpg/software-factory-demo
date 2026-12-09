@@ -1,4 +1,4 @@
-account_iban,date,description,category,amount
+account_iban,date,description,category,amount,savings_goal
 ES0001820000000000000001,2026-10-01,Alquiler octubre,Vivienda,-850.00
 ES0001820000000000000001,2026-10-03,Supermercado Mercadona,Supermercado,-64.35
 ES0001820000000000000001,2026-10-05,Cena Restaurante La Tasca,Restaurantes,-48.90
@@ -19,9 +19,9 @@ ES0001820000000000000001,2026-11-21,Cena Restaurante La Tasca,Restaurantes,-61.3
 ES0001820000000000000001,2026-11-25,Nómina noviembre,Nómina,2150.00
 ES0001820000000000000001,2026-11-26,Traspaso a ahorro,Ahorro,-300.00
 ES0001820000000000000001,2026-11-30,Compra online Moda,Compras,-89.95
-ES0001820000000000000002,2026-10-26,Traspaso desde nómina,Ahorro,300.00
+ES0001820000000000000002,2026-10-26,Traspaso desde nómina,Ahorro,300.00,Viaje a Japón
 ES0001820000000000000002,2026-10-31,Intereses octubre,Intereses,6.12
-ES0001820000000000000002,2026-11-26,Traspaso desde nómina,Ahorro,300.00
+ES0001820000000000000002,2026-11-26,Traspaso desde nómina,Ahorro,300.00,Viaje a Japón
 ES0001820000000000000002,2026-11-30,Intereses noviembre,Intereses,6.38
 ES0001820000000000000003,2026-10-02,Aportación inquilino,Transferencias,425.00
 ES0001820000000000000003,2026-10-08,Recibo comunidad,Vivienda,-95.00
