@@ -10,16 +10,13 @@ import {
     parseCardsCsv,
     parseSavingsGoalsCsv,
     parseTransactionsCsv,
+    savingsGoalKey,
     uniqueCategories,
     validateSavingsGoals,
     validateTransactionSavingsGoals,
 } from './transforms';
 
 const here = dirname(fileURLToPath(import.meta.url));
-
-function savingsGoalKey(accountIban: string, name: string): string {
-    return `${accountIban}\u0000${name}`;
-}
 
 function readCsv(dir: string, file: string): string {
     return readFileSync(join(dir, file), 'utf-8');

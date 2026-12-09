@@ -96,6 +96,11 @@ export function parseSavingsGoalsCsv(text: string): SavingsGoalCsvRow[] {
     }));
 }
 
+/** Identify a savings goal by its account and name, which are unique together. */
+export function savingsGoalKey(accountIban: string, name: string): string {
+    return `${accountIban}\u0000${name}`;
+}
+
 function emptyToNull(value: string | undefined): string | null {
     return value === undefined || value === '' ? null : value;
 }
@@ -136,7 +141,7 @@ export function validateSavingsGoals(rows: SavingsGoalCsvRow[]): void {
                 `${goalLabel(goal)}: deadline ${goal.deadline} must be after start date ${goal.startDate}.`,
             );
         }
-        const key = `${goal.accountIban}\u0000${goal.name}`;
+        const key = savingsGoalKey(goal.accountIban, goal.name);
         if (seen.has(key)) {
             throw new Error(`${goalLabel(goal)}: name is repeated within the account.`);
         }
