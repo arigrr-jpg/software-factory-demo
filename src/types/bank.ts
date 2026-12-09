@@ -21,6 +21,8 @@ export interface Transaction {
     /** Signed amount in cents: negative = debit, positive = credit. */
     amountCents: number;
     category: Category | null;
+    /** The savings goal this transfer was tagged with, or null when untagged. */
+    savingsGoal: { id: number; name: string } | null;
 }
 
 export interface BankCard {

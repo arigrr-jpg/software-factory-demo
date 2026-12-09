@@ -10,6 +10,7 @@ function tx(id: number, bookingDate: string, amountCents: number, category: stri
         description: `T${id}`,
         amountCents,
         category: category === null ? null : { id, name: category },
+        savingsGoal: null,
     };
 }
 

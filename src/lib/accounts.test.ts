@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { createTestDatabase } from '../../db/test-helpers';
-import { accounts, cards, categories, transactions } from '../../db/schema';
+import { accounts, cards, categories, savingsGoals, transactions } from '../../db/schema';
 import type { Database } from './db';
 import {
     getAccountById,
@@ -79,6 +80,47 @@ describe('accounts data layer', () => {
         expect(result.map((t) => t.description)).toEqual(['B', 'A']);
         expect(result[0].accountName).toBe('Nómina');
         expect(result[0].amountCents).toBe(10000);
+    });
+
+    describe('savings goal on transactions', () => {
+        let savingsAccountId: number;
+        let goalId: number;
+
+        beforeEach(async () => {
+            const [savingsAccount] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.iban, 'ES02'));
+            savingsAccountId = savingsAccount.id;
+            const [category] = await db.select({ id: categories.id }).from(categories);
+            const [goal] = await db
+                .insert(savingsGoals)
+                .values({
+                    accountId: savingsAccountId,
+                    name: 'Viaje a Japón',
+                    targetCents: 300000,
+                    openingCents: 60000,
+                    startDate: '2026-06-01',
+                    deadline: '2027-06-30',
+                })
+                .returning({ id: savingsGoals.id });
+            goalId = goal.id;
+            await db.insert(transactions).values([
+                { accountId: savingsAccountId, categoryId: category.id, bookingDate: '2026-11-26', description: 'Traspaso', amountCents: 30000, savingsGoalId: goalId },
+                { accountId: savingsAccountId, categoryId: category.id, bookingDate: '2026-11-30', description: 'Intereses', amountCents: 625 },
+            ]);
+        });
+
+        it('returns { id, name } for a tagged credit and null for an untagged one by account', async () => {
+            const result = await getTransactionsByAccount(db, savingsAccountId);
+            expect(result.map((t) => [t.description, t.savingsGoal])).toEqual([
+                ['Intereses', null],
+                ['Traspaso', { id: goalId, name: 'Viaje a Japón' }],
+            ]);
+        });
+
+        it('returns { id, name } for a tagged credit and null for untagged ones across accounts', async () => {
+            const result = await getAllTransactions(db);
+            expect(result.find((t) => t.description === 'Traspaso')?.savingsGoal).toEqual({ id: goalId, name: 'Viaje a Japón' });
+            expect(result.filter((t) => t.description !== 'Traspaso').every((t) => t.savingsGoal === null)).toBe(true);
+        });
     });
 
     it('returns cards with their account name', async () => {

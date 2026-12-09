@@ -1,6 +1,6 @@
 import { asc, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from './db';
-import { accounts, cards, categories, transactions } from '../../db/schema';
+import { accounts, cards, categories, savingsGoals, transactions } from '../../db/schema';
 import type { Account, BankCard, Transaction } from '../types/bank';
 
 /** A transaction together with the name of the account it belongs to. */
@@ -16,6 +16,11 @@ async function getTransactionTotals(db: Database): Promise<Map<number, number>> 
         .from(transactions)
         .groupBy(transactions.accountId);
     return new Map(rows.map((row) => [row.accountId, Number(row.total)]));
+}
+
+/** The savings goal a joined transaction row points at, or null when untagged. */
+function toSavingsGoal(id: number | null, name: string | null): Transaction['savingsGoal'] {
+    return id !== null && name !== null ? { id, name } : null;
 }
 
 /** All accounts with their current balance, ordered by name. */
@@ -57,9 +62,12 @@ export async function getTransactionsByAccount(db: Database, accountId: number):
             amountCents: transactions.amountCents,
             categoryId: categories.id,
             categoryName: categories.name,
+            savingsGoalId: savingsGoals.id,
+            savingsGoalName: savingsGoals.name,
         })
         .from(transactions)
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
+        .leftJoin(savingsGoals, eq(transactions.savingsGoalId, savingsGoals.id))
         .where(eq(transactions.accountId, accountId))
         .orderBy(desc(transactions.bookingDate), desc(transactions.id));
     return rows.map((row) => ({
@@ -72,6 +80,7 @@ export async function getTransactionsByAccount(db: Database, accountId: number):
             row.categoryId !== null && row.categoryName !== null
                 ? { id: row.categoryId, name: row.categoryName }
                 : null,
+        savingsGoal: toSavingsGoal(row.savingsGoalId, row.savingsGoalName),
     }));
 }
 
@@ -106,10 +115,13 @@ export async function getAllTransactions(db: Database): Promise<TransactionWithA
             amountCents: transactions.amountCents,
             categoryId: categories.id,
             categoryName: categories.name,
+            savingsGoalId: savingsGoals.id,
+            savingsGoalName: savingsGoals.name,
         })
         .from(transactions)
         .innerJoin(accounts, eq(transactions.accountId, accounts.id))
         .leftJoin(categories, eq(transactions.categoryId, categories.id))
+        .leftJoin(savingsGoals, eq(transactions.savingsGoalId, savingsGoals.id))
         .orderBy(desc(transactions.bookingDate), desc(transactions.id));
     return rows.map((row) => ({
         id: row.id,
@@ -122,5 +134,6 @@ export async function getAllTransactions(db: Database): Promise<TransactionWithA
             row.categoryId !== null && row.categoryName !== null
                 ? { id: row.categoryId, name: row.categoryName }
                 : null,
+        savingsGoal: toSavingsGoal(row.savingsGoalId, row.savingsGoalName),
     }));
 }
