@@ -92,3 +92,22 @@ export function unassignedCents(balanceCents: number, goals: SavingsGoal[]): Una
     const remainder = balanceCents - savedCents;
     return remainder < 0 ? { unassignedCents: 0, overAllocated: true } : { unassignedCents: remainder, overAllocated: false };
 }
+
+export interface SavingsSplitSegment {
+    /** The goal this segment shows, or null for the unassigned balance. */
+    goal: SavingsGoal | null;
+    /** Amount the segment holds, in cents; never negative. */
+    cents: number;
+    /** Share of the bar, 0–100. */
+    percent: number;
+}
+
+/** One segment per goal, in order, then the unassigned balance; percents share out the bar by amount. */
+export function savingsSplit(goals: SavingsGoal[], unassigned: UnassignedBalance): SavingsSplitSegment[] {
+    const amounts: { goal: SavingsGoal | null; cents: number }[] = [
+        ...goals.map((goal: SavingsGoal) => ({ goal, cents: Math.max(goal.savedCents, 0) })),
+        { goal: null, cents: unassigned.unassignedCents },
+    ];
+    const totalCents = amounts.reduce((sum: number, amount: { cents: number }): number => sum + amount.cents, 0);
+    return amounts.map(({ goal, cents }) => ({ goal, cents, percent: totalCents > 0 ? (cents * 100) / totalCents : 0 }));
+}

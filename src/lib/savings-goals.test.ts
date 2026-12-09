@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { goalProgress, sortSavingsGoals, unassignedCents } from './savings-goals';
+import { goalProgress, savingsSplit, sortSavingsGoals, unassignedCents } from './savings-goals';
 import type { SavingsGoal } from '../types/bank';
 
 function goal(overrides: Partial<SavingsGoal> = {}): SavingsGoal {
@@ -197,5 +197,27 @@ describe('unassignedCents', () => {
 
     it('is not over-allocated when the goals match the balance exactly', () => {
         expect(unassignedCents(100000, [goal({ savedCents: 100000 })])).toEqual({ unassignedCents: 0, overAllocated: false });
+    });
+});
+
+describe('savingsSplit', () => {
+    it('shares the bar by amount, goals in order and the unassigned balance last', () => {
+        const goals = [goal({ id: 1, savedCents: 25000 }), goal({ id: 2, savedCents: 50000 })];
+        const segments = savingsSplit(goals, { unassignedCents: 25000, overAllocated: false });
+        expect(segments.map(({ goal: g, cents, percent }) => [g?.id ?? null, cents, percent])).toEqual([
+            [1, 25000, 25],
+            [2, 50000, 50],
+            [null, 25000, 25],
+        ]);
+    });
+
+    it('gives an over-allocated account an empty unassigned segment', () => {
+        const segments = savingsSplit([goal({ savedCents: 100000 })], { unassignedCents: 0, overAllocated: true });
+        expect(segments.map(({ cents, percent }) => [cents, percent])).toEqual([[100000, 100], [0, 0]]);
+    });
+
+    it('returns zero-width segments when there is nothing to split', () => {
+        const segments = savingsSplit([goal({ savedCents: 0 })], { unassignedCents: 0, overAllocated: false });
+        expect(segments.map(({ percent }) => percent)).toEqual([0, 0]);
     });
 });

@@ -1,55 +1,45 @@
 ---
 import Icon from './Icon.astro';
 import { formatMoneyCompact } from '../lib/money';
-import type { UnassignedBalance } from '../lib/savings-goals';
-import type { SavingsGoal } from '../types/bank';
+import type { SavingsSplitSegment } from '../lib/savings-goals';
 
 interface Props {
-  goals: SavingsGoal[];
-  unassigned: UnassignedBalance;
+  segments: SavingsSplitSegment[];
+  overAllocated: boolean;
   currency: string;
 }
 
-const { goals, unassigned, currency } = Astro.props;
+const { segments, overAllocated, currency } = Astro.props;
 
 const GOAL_SHADES = ['bg-teal-800', 'bg-teal-500', 'bg-teal-200'];
 const UNASSIGNED_SHADE = 'bg-slate-400';
 
-const segments = [
-  ...goals.map((goal: SavingsGoal, index: number) => ({
-    key: `goal-${goal.id}`,
-    name: goal.name,
-    cents: Math.max(goal.savedCents, 0),
-    shade: GOAL_SHADES[index % GOAL_SHADES.length],
-  })),
-  { key: 'unassigned', name: 'Sin asignar', cents: unassigned.unassignedCents, shade: UNASSIGNED_SHADE },
-];
-const totalCents = segments.reduce((sum: number, segment: { cents: number }): number => sum + segment.cents, 0);
-const widthOf = (cents: number): string => `${totalCents > 0 ? (cents * 100) / totalCents : 0}%`;
+const shadeOf = (segment: SavingsSplitSegment, index: number): string =>
+  segment.goal === null ? UNASSIGNED_SHADE : GOAL_SHADES[index % GOAL_SHADES.length];
 ---
 
 <div class="surface mt-4 rounded-3xl p-5" data-testid="savings-goals-split">
   <h3 class="text-base font-semibold text-white">Reparto del ahorro</h3>
   <div class="mt-4 flex h-3 overflow-hidden rounded-full bg-slate-500/20" aria-hidden="true">
-    {segments.filter((segment) => segment.cents > 0).map((segment) => (
-      <div class={segment.shade} style={`width: ${widthOf(segment.cents)}`}></div>
+    {segments.map((segment, index) => segment.percent > 0 && (
+      <div class={shadeOf(segment, index)} style={`width: ${segment.percent}%`}></div>
     ))}
   </div>
   <ul class="mt-4 grid grid-cols-1 gap-y-2 text-sm sm:max-w-md">
-    {segments.map((segment) => (
+    {segments.map((segment, index) => (
       <li
         class="flex items-center justify-between gap-3"
-        data-testid={segment.key === 'unassigned' ? 'savings-goals-unassigned' : `savings-goals-split-${segment.key}`}
+        data-testid={segment.goal === null ? 'savings-goals-unassigned' : `savings-goals-split-goal-${segment.goal.id}`}
       >
         <span class="flex items-center gap-2 text-slate-300">
-          <span class:list={['h-2.5 w-2.5 shrink-0 rounded-full', segment.shade]}></span>
-          {segment.name}
+          <span class:list={['h-2.5 w-2.5 shrink-0 rounded-full', shadeOf(segment, index)]}></span>
+          {segment.goal?.name ?? 'Sin asignar'}
         </span>
         <span class="font-semibold tabular-nums text-white">{formatMoneyCompact(segment.cents, currency)}</span>
       </li>
     ))}
   </ul>
-  {unassigned.overAllocated && (
+  {overAllocated && (
     <p class="mt-4 flex items-center gap-2 text-sm font-medium text-orange-400" data-testid="savings-goals-over-allocated">
       <Icon name="info" class="h-4 w-4 shrink-0" /> Tus huchas suman más que el saldo de la cuenta.
     </p>

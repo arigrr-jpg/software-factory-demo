@@ -18,7 +18,7 @@ import {
 import { categoryStyle } from '../../lib/categories';
 import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
 import { formatDate, formatIban } from '../../lib/money';
-import { goalProgress, sortSavingsGoals, unassignedCents } from '../../lib/savings-goals';
+import { goalProgress, savingsSplit, sortSavingsGoals, unassignedCents } from '../../lib/savings-goals';
 
 export const prerender = true;
 
@@ -39,13 +39,14 @@ const movementsCents = movements.reduce((sum, movement) => sum + movement.amount
 const daily = dailyBalances(account.balanceCents - movementsCents, movements);
 const savings = account.type === 'Ahorro';
 const referenceDate = savings ? await getReferenceDate(db) : null;
-const goals = savings && referenceDate !== null
-  ? sortSavingsGoals(await getSavingsGoalsByAccount(db, account.id), referenceDate).map((goal) => ({
-      goal,
-      progress: goalProgress(goal, referenceDate),
-    }))
+const savingsGoals = savings && referenceDate !== null
+  ? sortSavingsGoals(await getSavingsGoalsByAccount(db, account.id), referenceDate)
   : [];
-const unassigned = unassignedCents(account.balanceCents, goals.map(({ goal }) => goal));
+const goals = referenceDate !== null
+  ? savingsGoals.map((goal) => ({ goal, progress: goalProgress(goal, referenceDate) }))
+  : [];
+const unassigned = unassignedCents(account.balanceCents, savingsGoals);
+const split = savingsSplit(savingsGoals, unassigned);
 ---
 
 <Layout title={`BKT Bank - ${account.name}`}>
@@ -116,7 +117,7 @@ const unassigned = unassignedCents(account.balanceCents, goals.map(({ goal }) =>
           </div>
         )}
         {goals.length > 0 && (
-          <SavingsSplit goals={goals.map(({ goal }) => goal)} unassigned={unassigned} currency={account.currency} />
+          <SavingsSplit segments={split} overAllocated={unassigned.overAllocated} currency={account.currency} />
         )}
       </section>
     )}
