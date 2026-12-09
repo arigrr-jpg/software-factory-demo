@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
 import { accounts, cards, categories, transactions } from '../../db/schema';
@@ -8,6 +9,7 @@ import {
     getAllAccounts,
     getAllCards,
     getAllTransactions,
+    getReferenceDate,
     getTransactionsByAccount,
 } from './accounts';
 
@@ -85,6 +87,24 @@ describe('accounts data layer', () => {
         const result = await getAllCards(db);
         expect(result).toHaveLength(1);
         expect(result[0].accountName).toBe('Nómina');
+    });
+
+    it('returns the latest booking date across all accounts as the reference date', async () => {
+        const [savings] = await db.select({ id: accounts.id }).from(accounts).where(eq(accounts.name, 'Ahorro'));
+        const [category] = await db.select({ id: categories.id }).from(categories);
+        await db.insert(transactions).values({
+            accountId: savings.id,
+            categoryId: category.id,
+            bookingDate: '2026-11-30',
+            description: 'Intereses',
+            amountCents: 625,
+        });
+        expect(await getReferenceDate(db)).toBe('2026-11-30');
+    });
+
+    it('returns a null reference date when there are no transactions', async () => {
+        const empty = await createTestDatabase();
+        expect(await getReferenceDate(empty)).toBeNull();
     });
 
     it('returns empty results on an empty database', async () => {

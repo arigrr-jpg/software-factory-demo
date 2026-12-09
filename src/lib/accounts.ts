@@ -75,6 +75,18 @@ export async function getTransactionsByAccount(db: Database, accountId: number):
     }));
 }
 
+/**
+ * The reference date for date-dependent figures: the latest transaction booking date
+ * (ISO `YYYY-MM-DD`), or null when there are no transactions. Never the system clock,
+ * so static builds stay reproducible.
+ */
+export async function getReferenceDate(db: Database): Promise<string | null> {
+    const [row] = await db
+        .select({ latest: sql<string | null>`max(${transactions.bookingDate})` })
+        .from(transactions);
+    return row?.latest ?? null;
+}
+
 /** All cards with the name of their linked account, ordered by label. */
 export async function getAllCards(db: Database): Promise<BankCard[]> {
     const rows = await db
