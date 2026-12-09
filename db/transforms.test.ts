@@ -139,7 +139,13 @@ describe('validateSavingsGoals', () => {
     it.each([
         ['the target is 0', goal({ targetCents: 0 }), /"Viaje a Japón".*target must be greater than 0/],
         ['the target is negative', goal({ targetCents: -100 }), /"Viaje a Japón".*target must be greater than 0/],
-        ['the target is not a number', goal({ targetCents: Number.NaN }), /"Viaje a Japón".*target must be greater than 0/],
+        ['the name is empty', goal({ name: '' }), /Savings goal "".*name and account are required/],
+        ['the account is empty', goal({ accountIban: '' }), /"Viaje a Japón".*name and account are required/],
+        ['the target is not a number', goal({ targetCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
+        ['the opening is not a number', goal({ openingCents: Number.NaN }), /"Viaje a Japón".*must be numbers/],
+        ['the start date is empty', goal({ startDate: '' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
+        ['the deadline is not zero-padded', goal({ deadline: '2027-6-30' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
+        ['the deadline is not a date', goal({ deadline: 'soon' }), /"Viaje a Japón".*must be YYYY-MM-DD dates/],
         ['the opening is negative', goal({ openingCents: -1 }), /"Viaje a Japón".*opening amount must not be negative/],
         [
             'the deadline equals the start date',

@@ -104,10 +104,23 @@ function goalLabel(goal: SavingsGoalCsvRow): string {
     return `Savings goal "${goal.name}" (${goal.accountIban})`;
 }
 
+function isIsoDate(value: string): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+}
+
 /** Throw on the first invalid savings goal row so the seed never stores wrong figures. */
 export function validateSavingsGoals(rows: SavingsGoalCsvRow[]): void {
     const seen = new Set<string>();
     for (const goal of rows) {
+        if (!goal.name || !goal.accountIban) {
+            throw new Error(`${goalLabel(goal)}: name and account are required.`);
+        }
+        if (!Number.isFinite(goal.targetCents) || !Number.isFinite(goal.openingCents)) {
+            throw new Error(`${goalLabel(goal)}: target and opening amount must be numbers.`);
+        }
+        if (!isIsoDate(goal.startDate) || (goal.deadline !== null && !isIsoDate(goal.deadline))) {
+            throw new Error(`${goalLabel(goal)}: start date and deadline must be YYYY-MM-DD dates.`);
+        }
         if (!(goal.targetCents > 0)) {
             throw new Error(`${goalLabel(goal)}: target must be greater than 0.`);
         }
