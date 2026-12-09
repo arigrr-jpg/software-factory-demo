@@ -42,13 +42,19 @@ describe('spendingByCategory', () => {
         expect(spendingByCategory([...tied].reverse()).map((r) => r.name)).toEqual(['A', 'B']);
     });
 
+    it('gives each category a share of total spending between 0 and 1, summing to 1', () => {
+        const shares = spendingByCategory(sample).map((r) => r.share);
+        expect(shares.every((share) => share > 0 && share <= 1)).toBe(true);
+        expect(shares.reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+    });
+
     it('labels transactions without category', () => {
         expect(spendingByCategory([tx(1, '2026-10-01', -500, null)])[0].name).toBe('Sin categoría');
     });
 });
 
 describe('summarizeCashFlow', () => {
-    it('sums income and spending in cents excluding internal transfers', () => {
+    it('sums income and spending as positive cents, excluding internal transfers', () => {
         expect(summarizeCashFlow(sample)).toEqual({ incomeCents: 215000, expenseCents: 95000 });
     });
 
@@ -58,16 +64,16 @@ describe('summarizeCashFlow', () => {
 });
 
 describe('dailyBalances', () => {
-    it('returns one end-of-day balance per calendar day, filling days without movements', () => {
+    it('returns one end-of-day balance per calendar day, filling days without movements so the chart x axis is proportional to time', () => {
         const days = dailyBalances(1000, [
             tx(3, '2026-10-03', 500, 'X'),
             tx(1, '2026-10-01', -200, 'X'),
             tx(2, '2026-10-01', -100, 'X'),
         ]);
         expect(days).toEqual([
-            { date: '2026-10-01', balanceCents: 700, changeCents: -300, movementCount: 2 },
-            { date: '2026-10-02', balanceCents: 700, changeCents: 0, movementCount: 0 },
-            { date: '2026-10-03', balanceCents: 1200, changeCents: 500, movementCount: 1 },
+            { date: '2026-10-01', balanceCents: 700, netChangeCents: -300, movementCount: 2 },
+            { date: '2026-10-02', balanceCents: 700, netChangeCents: 0, movementCount: 0 },
+            { date: '2026-10-03', balanceCents: 1200, netChangeCents: 500, movementCount: 1 },
         ]);
     });
 
@@ -82,14 +88,14 @@ describe('dailyBalances', () => {
 });
 
 describe('balanceChart', () => {
-    it('uses round gridlines that contain the whole series', () => {
+    it('uses round 1/2/2.5/5 x 10^n gridlines that contain the whole series, lowest first', () => {
         const { ticks } = balanceChart([1_012_345, 1_203_914]);
         expect(ticks.map((t) => t.valueCents)).toEqual([1_000_000, 1_050_000, 1_100_000, 1_150_000, 1_200_000, 1_250_000]);
         expect(ticks[0].y).toBe(100);
         expect(ticks[ticks.length - 1].y).toBe(0);
     });
 
-    it('spreads points across the width and places them on the value scale', () => {
+    it('places points in percent of the plot (x from the left, y from the top) and draws paths in a 0..100 viewBox', () => {
         const { points, line, area } = balanceChart([0, 100, 200], 2);
         expect(points).toEqual([
             { x: 0, y: 100 },

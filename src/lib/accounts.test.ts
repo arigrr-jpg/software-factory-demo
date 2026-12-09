@@ -81,6 +81,18 @@ describe('accounts data layer', () => {
         expect(result[0].amountCents).toBe(10000);
     });
 
+    it('returns cards ordered by label', async () => {
+        await db.insert(cards).values({
+            accountId,
+            label: 'Crédito',
+            network: 'Mastercard',
+            last4: '9876',
+            expiry: '2030-01',
+            status: 'Activa',
+        });
+        expect((await getAllCards(db)).map((card) => card.label)).toEqual(['Crédito', 'Débito']);
+    });
+
     it('returns cards with their account name', async () => {
         const result = await getAllCards(db);
         expect(result).toHaveLength(1);

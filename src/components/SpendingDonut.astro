@@ -21,7 +21,7 @@ const GAP = 1.2;
 let offset = 0;
 const arcs = slices.map((slice) => {
   const length = Math.max(slice.share * 100 - GAP, 0.5);
-  const arc = { ...slice, length, offset, color: categoryStyle(slice.name).color };
+  const arc = { ...slice, length, offset, color: categoryStyle(slice.name).chartColor };
   offset += slice.share * 100;
   return arc;
 });

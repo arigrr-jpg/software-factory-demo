@@ -13,12 +13,12 @@ export interface DatabaseConnection {
     sqlite: DatabaseSync;
 }
 
-/** Default local SQLite file used for dev/build when DATABASE_URL is unset. */
 const DEFAULT_DATABASE_URL = 'file:bktbank.db';
 
 let cachedDb: Database | undefined;
 
-/** Resolve a local SQLite URL to the path expected by Node's built-in driver. */
+const NO_ROW_FOR_GET = undefined as unknown as never[];
+
 function databasePath(url: string): string {
     if (url === ':memory:') {
         return url;
@@ -37,8 +37,7 @@ function databasePath(url: string): string {
     return filePath;
 }
 
-/** Bridge Drizzle's async SQLite adapter to Node's synchronous built-in driver. */
-function createRemoteCallback(sqlite: DatabaseSync): AsyncRemoteCallback {
+function createNodeSqliteBridge(sqlite: DatabaseSync): AsyncRemoteCallback {
     return async (sql: string, params: SQLInputValue[], method: 'run' | 'all' | 'values' | 'get') => {
         const statement = sqlite.prepare(sql);
 
@@ -52,15 +51,13 @@ function createRemoteCallback(sqlite: DatabaseSync): AsyncRemoteCallback {
                 return { rows: statement.all(...params).map((row) => Object.values(row)) };
             case 'get': {
                 const row = statement.get(...params);
-                // Drizzle's proxy type requires an array, but its get mapper accepts no row.
-                return { rows: row === undefined ? (undefined as unknown as never[]) : Object.values(row) };
+                return { rows: row === undefined ? NO_ROW_FOR_GET : Object.values(row) };
             }
         }
     };
 }
 
-/** Run generated migration statements atomically through Node's SQLite driver. */
-export function executeMigrationQueries(sqlite: DatabaseSync, queries: string[]): void {
+export function executeMigrationQueriesAtomically(sqlite: DatabaseSync, queries: string[]): void {
     sqlite.exec('BEGIN');
     try {
         for (const query of queries) {
@@ -73,22 +70,19 @@ export function executeMigrationQueries(sqlite: DatabaseSync, queries: string[])
     }
 }
 
-/** Create a Drizzle client for the given local SQLite connection URL. */
 export function createDatabase(url: string = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL): Database {
     return createDatabaseConnection(url).db;
 }
 
-/** Create the Drizzle client and its Node SQLite connection for migration workflows. */
 export function createDatabaseConnection(
     url: string = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL,
 ): DatabaseConnection {
     const sqlite = new DatabaseSync(databasePath(url));
     sqlite.exec('PRAGMA short_column_names = OFF; PRAGMA full_column_names = ON;');
-    const db = drizzle(createRemoteCallback(sqlite), { schema });
+    const db = drizzle(createNodeSqliteBridge(sqlite), { schema });
     return { db, sqlite };
 }
 
-/** Shared singleton database client used by pages at build time. */
 export function getDatabase(): Database {
     if (!cachedDb) {
         cachedDb = createDatabase();

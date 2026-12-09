@@ -33,7 +33,7 @@ const summary =
 const changeLabel = (day: DailyBalance): string =>
   day.movementCount === 0
     ? 'Sin movimientos'
-    : `${day.changeCents >= 0 ? '+' : ''}${formatMoney(day.changeCents, currency)} · ${day.movementCount} ${day.movementCount === 1 ? 'movimiento' : 'movimientos'}`;
+    : `${day.netChangeCents >= 0 ? '+' : ''}${formatMoney(day.netChangeCents, currency)} · ${day.movementCount} ${day.movementCount === 1 ? 'movimiento' : 'movimientos'}`;
 ---
 
 {days.length > 1 && (

@@ -1,29 +1,27 @@
-import type { Transaction } from '../types/bank';
+import type { Cents, IsoDate, Transaction } from '../types/bank';
 
-/** Categories that only move money between own accounts and must not count as income or spending. */
-const INTERNAL_CATEGORIES: ReadonlySet<string> = new Set(['Ahorro']);
+type Percent = number;
+type Fraction = number;
+
+const INTERNAL_TRANSFER_CATEGORIES: ReadonlySet<string> = new Set(['Ahorro']);
 
 const UNCATEGORIZED = 'Sin categoría';
 
 export interface CategorySpend {
     name: string;
-    /** Total spent, in positive cents. */
-    cents: number;
-    /** Share of the total spending, between 0 and 1. */
-    share: number;
+    cents: Cents;
+    share: Fraction;
 }
 
 export interface CashFlow {
-    incomeCents: number;
-    /** Total spent, in positive cents. */
-    expenseCents: number;
+    incomeCents: Cents;
+    expenseCents: Cents;
 }
 
 function isExternal(transaction: Transaction): boolean {
-    return !INTERNAL_CATEGORIES.has(transaction.category?.name ?? '');
+    return !INTERNAL_TRANSFER_CATEGORIES.has(transaction.category?.name ?? '');
 }
 
-/** Spending (debits) grouped by category, biggest first, then by name. Internal transfers are ignored. */
 export function spendingByCategory(transactions: Transaction[]): CategorySpend[] {
     const totals = new Map<string, number>();
     for (const transaction of transactions) {
@@ -37,7 +35,6 @@ export function spendingByCategory(transactions: Transaction[]): CategorySpend[]
         .sort((a, b) => b.cents - a.cents || a.name.localeCompare(b.name, 'es'));
 }
 
-/** Total income and spending, in cents. Internal transfers are ignored. */
 export function summarizeCashFlow(transactions: Transaction[]): CashFlow {
     let incomeCents = 0;
     let expenseCents = 0;
@@ -50,31 +47,24 @@ export function summarizeCashFlow(transactions: Transaction[]): CashFlow {
 }
 
 export interface DailyBalance {
-    /** ISO date, YYYY-MM-DD. */
-    date: string;
-    /** Balance at the end of the day. */
-    balanceCents: number;
-    /** Net movement booked that day. */
-    changeCents: number;
+    date: IsoDate;
+    balanceCents: Cents;
+    netChangeCents: Cents;
     movementCount: number;
 }
 
-function nextDay(isoDate: string): string {
+function nextDay(isoDate: IsoDate): IsoDate {
     const date = new Date(`${isoDate}T00:00:00Z`);
     date.setUTCDate(date.getUTCDate() + 1);
     return date.toISOString().slice(0, 10);
 }
 
-/**
- * End-of-day balance for every calendar day between the first and last booking date, so a chart's
- * x axis is proportional to time. Days without movements repeat the previous balance.
- */
-export function dailyBalances(openingCents: number, transactions: Transaction[]): DailyBalance[] {
+export function dailyBalances(openingCents: Cents, transactions: Transaction[]): DailyBalance[] {
     if (transactions.length === 0) return [];
-    const byDate = new Map<string, { changeCents: number; movementCount: number }>();
+    const byDate = new Map<string, { netChangeCents: number; movementCount: number }>();
     for (const transaction of transactions) {
-        const day = byDate.get(transaction.bookingDate) ?? { changeCents: 0, movementCount: 0 };
-        day.changeCents += transaction.amountCents;
+        const day = byDate.get(transaction.bookingDate) ?? { netChangeCents: 0, movementCount: 0 };
+        day.netChangeCents += transaction.amountCents;
         day.movementCount += 1;
         byDate.set(transaction.bookingDate, day);
     }
@@ -83,40 +73,37 @@ export function dailyBalances(openingCents: number, transactions: Transaction[])
     const days: DailyBalance[] = [];
     let running = openingCents;
     for (let date = dates[0]; date <= last; date = nextDay(date)) {
-        const day = byDate.get(date) ?? { changeCents: 0, movementCount: 0 };
-        running += day.changeCents;
+        const day = byDate.get(date) ?? { netChangeCents: 0, movementCount: 0 };
+        running += day.netChangeCents;
         days.push({ date, balanceCents: running, ...day });
     }
     return days;
 }
 
 export interface BalanceChart {
-    /** Point positions in percent of the plot area: x from the left, y from the top. */
-    points: { x: number; y: number }[];
-    /** SVG paths in a 0..100 x 0..100 viewBox (draw with preserveAspectRatio="none"). */
+    points: { x: Percent; y: Percent }[];
     line: string;
     area: string;
-    /** Gridline values, lowest first, with their y position in percent from the top. */
-    ticks: { valueCents: number; y: number }[];
+    ticks: { valueCents: Cents; y: Percent }[];
 }
 
-/** Smallest 1/2/2.5/5 x 10^n step that splits `span` into at most `count` intervals. */
-function niceStep(span: number, count: number): number {
-    const raw = span / count;
+const ROUND_STEP_FACTORS = [1, 2, 2.5, 5, 10];
+
+function smallestRoundStep(span: number, maxIntervals: number): number {
+    const raw = span / maxIntervals;
     const magnitude = 10 ** Math.floor(Math.log10(raw));
-    const factor = [1, 2, 2.5, 5, 10].find((f) => f * magnitude >= raw) ?? 10;
+    const factor = ROUND_STEP_FACTORS.find((f) => f * magnitude >= raw) ?? 10;
     return factor * magnitude;
 }
 
-/** Scale a series of balances into chart geometry with round gridlines (about `tickCount` intervals). */
-export function balanceChart(values: number[], tickCount: number = 4): BalanceChart {
+export function balanceChart(values: Cents[], targetIntervals: number = 4): BalanceChart {
     if (values.length === 0) return { points: [], line: '', area: '', ticks: [] };
     const min = Math.min(...values);
     const max = Math.max(...values);
-    const step = niceStep(Math.max(max - min, 100), tickCount);
+    const step = smallestRoundStep(Math.max(max - min, 100), targetIntervals);
     const low = Math.floor(min / step) * step;
     const high = Math.max(Math.ceil(max / step) * step, low + step);
-    const yOf = (value: number): number => ((high - value) / (high - low)) * 100;
+    const yOf = (value: Cents): Percent => ((high - value) / (high - low)) * 100;
     const points = values.map((value, index) => ({
         x: values.length === 1 ? 50 : (index / (values.length - 1)) * 100,
         y: yOf(value),

@@ -1,24 +1,21 @@
 import { asc, desc, eq, sql } from 'drizzle-orm';
 import type { Database } from './db';
 import { accounts, cards, categories, transactions } from '../../db/schema';
-import type { Account, BankCard, Transaction } from '../types/bank';
+import type { Account, BankCard, Transaction, Cents } from '../types/bank';
 
-/** A transaction together with the name of the account it belongs to. */
 export type TransactionWithAccount = Transaction & { accountName: string };
 
-/** Sum of transaction amounts per account id, in cents. */
-async function getTransactionTotals(db: Database): Promise<Map<number, number>> {
+async function getTransactionTotals(db: Database): Promise<Map<number, Cents>> {
     const rows = await db
         .select({
             accountId: transactions.accountId,
-            total: sql<number>`coalesce(sum(${transactions.amountCents}), 0)`,
+            total: sql<Cents>`coalesce(sum(${transactions.amountCents}), 0)`,
         })
         .from(transactions)
         .groupBy(transactions.accountId);
     return new Map(rows.map((row) => [row.accountId, Number(row.total)]));
 }
 
-/** All accounts with their current balance, ordered by name. */
 export async function getAllAccounts(db: Database): Promise<Account[]> {
     const [rows, totals] = await Promise.all([
         db.select().from(accounts).orderBy(asc(accounts.name)),
@@ -34,19 +31,16 @@ export async function getAllAccounts(db: Database): Promise<Account[]> {
     }));
 }
 
-/** All account ids ordered by name. */
 export async function getAllAccountIds(db: Database): Promise<number[]> {
     const rows = await db.select({ id: accounts.id }).from(accounts).orderBy(asc(accounts.name));
     return rows.map((row) => row.id);
 }
 
-/** A single account by id, or null when it does not exist. */
 export async function getAccountById(db: Database, id: number): Promise<Account | null> {
     const all = await getAllAccounts(db);
     return all.find((account) => account.id === id) ?? null;
 }
 
-/** Transactions of an account, newest first. */
 export async function getTransactionsByAccount(db: Database, accountId: number): Promise<Transaction[]> {
     const rows = await db
         .select({
@@ -75,7 +69,6 @@ export async function getTransactionsByAccount(db: Database, accountId: number):
     }));
 }
 
-/** All cards with the name of their linked account, ordered by label. */
 export async function getAllCards(db: Database): Promise<BankCard[]> {
     const rows = await db
         .select({
@@ -94,7 +87,6 @@ export async function getAllCards(db: Database): Promise<BankCard[]> {
     return rows;
 }
 
-/** Transactions of every account, newest first, each with its account name. */
 export async function getAllTransactions(db: Database): Promise<TransactionWithAccount[]> {
     const rows = await db
         .select({

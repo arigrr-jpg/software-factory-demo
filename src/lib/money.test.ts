@@ -1,5 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, formatDayMonth, formatIban, formatMoneyRounded, maskIban } from './money';
+import { formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyRounded, maskIban } from './money';
+
+describe('formatMoney', () => {
+    it('formats signed cents as Spanish-locale euros', () => {
+        expect(formatMoney(123456)).toBe('1234,56\u00a0€');
+        expect(formatMoney(-5430)).toBe('-54,30\u00a0€');
+    });
+});
 
 describe('formatIban', () => {
     it.each([
@@ -22,7 +29,7 @@ describe('maskIban', () => {
 });
 
 describe('formatDate', () => {
-    it('formats an ISO date as dd/mm/yyyy', () => {
+    it('formats an ISO date as dd/mm/yyyy without shifting the day by timezone', () => {
         expect(formatDate('2026-11-05')).toBe('05/11/2026');
     });
 });

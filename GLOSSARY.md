@@ -22,6 +22,10 @@ _Avoid_: movement, operation, payment
 A transaction with a negative amount (money out) / a positive amount (money in).
 _Avoid_: expense / income as a sign of the amount
 
+**Internal transfer** (Traspaso):
+A transaction that only moves money between the customer's own accounts, such as those in the Ahorro category. It counts neither as income nor as spending (`INTERNAL_TRANSFER_CATEGORIES` in `src/lib/insights.ts`).
+_Avoid_: savings movement, internal payment
+
 **Category** (Categoría):
 The spending group a transaction belongs to, such as Vivienda or Supermercado (`categories` table).
 _Avoid_: tag, type

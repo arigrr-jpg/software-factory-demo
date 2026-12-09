@@ -17,7 +17,7 @@ const style = categoryStyle(transaction.category?.name);
 ---
 
 <li class="flex items-center gap-4 px-1 py-3.5" data-testid={`recent-transaction-${transaction.id}`}>
-  <span class:list={['flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', style.chip]}>
+  <span class:list={['flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl', style.chipClasses]}>
     <Icon name={style.icon} />
   </span>
   <div class="min-w-0 flex-1">

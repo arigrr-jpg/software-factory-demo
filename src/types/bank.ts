@@ -1,13 +1,14 @@
 export type Cents = number;
 
+export type IsoDate = string;
+
 export interface Account {
     id: number;
     name: string;
     iban: string;
     type: string;
     currency: string;
-    /** Opening balance plus the sum of all transactions, in cents. */
-    balanceCents: number;
+    balanceCents: Cents;
 }
 
 export interface Category {
@@ -18,10 +19,9 @@ export interface Category {
 export interface Transaction {
     id: number;
     accountId: number;
-    bookingDate: string;
+    bookingDate: IsoDate;
     description: string;
-    /** Signed amount in cents: negative = debit, positive = credit. */
-    amountCents: number;
+    amountCents: Cents;
     category: Category | null;
 }
 
