@@ -1,3 +1,11 @@
+---
+id: BKT-103
+tipo: chore
+prioridad: baja
+temas: [lint, outer-loop]
+etiqueta: agent:explore
+---
+
 # Reubicar los comentarios del código
 
 El código de la app tiene más de 200 líneas de comentarios en `src/`, `db/`, `api/`, `scripts/` y `.sandcastle/`. Algunos repiten lo que ya dice el código; otros guardan información que no está en ningún otro sitio. Añade una regla de lint que prohíba los comentarios y deja que el agente recorra el código en un outer loop hasta que el lint pase, decidiendo comentario a comentario si lo borra o mueve su información a otro sitio.

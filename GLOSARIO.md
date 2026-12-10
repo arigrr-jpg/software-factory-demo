@@ -30,6 +30,10 @@ _Evitar_: fábrica de software, dark factory (solo como analogía)
 Un paquete de instrucciones reutilizable que un agente carga cuando la tarea lo pide.
 _Evitar_: comando, plantilla de prompt
 
+**Tablero**:
+La página `/tablero` de la app que muestra los ejercicios como tickets, en columnas según la etiqueta que les ponen los agentes.
+_Evitar_: Jira, kanban, backlog
+
 **Phase**:
 Un paso de la software factory con una sola responsabilidad; en la práctica se ejecuta a mano como skill y en la demo la dispara una etiqueta.
 _Provisional_

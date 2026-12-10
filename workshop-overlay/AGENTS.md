@@ -24,3 +24,10 @@ El vocabulario de dominio de la app (cuentas, movimientos, tarjetas) va en el gl
 
 - `lplan` (`.github/skills/lplan`) acuerda el plan con propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan.
 - Ambas respuestas invocan `to-spec` (`.github/skills/to-spec`), que escribe la spec en español en `.scratch/<feature>/spec.md` (ignorado por git). Con `implement`, el agente implementa después a partir de la spec.
+
+## Tickets y tablero
+
+Los ejercicios de `exercises/` son los tickets del workshop. Su frontmatter guarda el estado con las mismas etiquetas que la software factory en GitHub: `agent:explore`, `agent:in-progress`, `agent:implement`, `needs-a-human` y `agent:blocked`; un ticket cerrado lleva `cerrado: true` y, si es un duplicado, `duplicado_de`. El tablero (`/tablero` con `npm run dev` en `app/`) los muestra por columnas.
+
+- El agente `explorer` (`.github/agents/explorer.agent.md`, enlazado desde `.opencode/agents/`) explora los tickets en `agent:explore`: agrupa, busca duplicados en el código y pone a cada uno `agent:implement`, `needs-a-human` o `agent:blocked`, con su comentario bajo `## Exploración`.
+- Al implementar un ticket, pon `etiqueta: agent:in-progress` al empezar y añade `cerrado: true` cuando el cambio tenga commit.

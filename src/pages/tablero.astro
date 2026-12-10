@@ -1,0 +1,207 @@
+---
+import { getCollection } from 'astro:content';
+import Layout from '../layouts/Layout.astro';
+import PageHero from '../components/PageHero.astro';
+import { BOARD_COLUMNS, BOARD_HASH_PREFIX, encodeBoardState, ticketColumn, type TicketState } from '../lib/ticket-state';
+import { splitRenderedTicket, ticketExploration, ticketPrompt, ticketTitle } from '../lib/tickets';
+
+export const prerender = true;
+
+const entries = await getCollection('tickets');
+const tickets = entries
+    .map((entry) => {
+        const body = entry.body ?? '';
+        const { description, exploration } = splitRenderedTicket(entry.rendered?.html ?? '');
+        const state: TicketState = {
+            id: entry.data.id,
+            etiqueta: entry.data.etiqueta,
+            cerrado: entry.data.cerrado,
+            ...(entry.data.duplicado_de && { duplicado_de: entry.data.duplicado_de }),
+            ...(ticketExploration(body) && { exploracion: ticketExploration(body) }),
+        };
+        return {
+            ...entry.data,
+            title: ticketTitle(body, entry.data.id),
+            description,
+            exploration,
+            prompt: ticketPrompt(entry.data.id, body),
+            state,
+            column: ticketColumn(state),
+        };
+    })
+    .sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true }));
+
+// Under `astro dev` the ticket files are the truth; the deployed board shows
+// the state a participant brings over from their local board in a link.
+const isLocal = import.meta.env.DEV;
+const boardUrl = `${(import.meta.env.PUBLIC_BOARD_URL ?? 'https://software-factory-demo.vercel.app').replace(/\/$/, '')}/tablero`;
+const shareLink = `${boardUrl}${BOARD_HASH_PREFIX}${encodeBoardState(tickets.map((ticket) => ticket.state))}`;
+
+const badge = 'rounded-full border border-white/20 px-2 py-0.5 text-xs font-medium text-slate-300';
+const prose =
+    'text-sm leading-relaxed text-slate-300 [&_a]:text-orange-400 [&_a]:underline [&_code]:text-white [&_h2]:mt-4 [&_h2]:font-semibold [&_h2]:text-white [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-2 [&_strong]:text-white [&_table]:mt-2 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-white/20 [&_td]:p-1 [&_th]:border [&_th]:border-white/20 [&_th]:p-1 [&_ul]:list-disc [&_ul]:pl-5';
+---
+
+<Layout title="BKT Bank - Tablero del workshop">
+    <div data-testid="ticket-board" data-board-mode={isLocal ? 'local' : 'deployed'}>
+        <PageHero
+            eyebrow="Workshop"
+            title="Tablero"
+            subtitle="Los ejercicios como tickets. Coge uno de «Listo para implementar» y dáselo a tu agente."
+        />
+
+        {isLocal ? (
+            <p class="surface -mt-2 mb-6 rounded-2xl p-4 text-sm text-slate-300" data-testid="board-local-note">
+                Tablero local: el estado sale del frontmatter de <code class="text-white">exercises/*.md</code> y el agente
+                <code class="text-white">explorer</code> lo actualiza.
+                <a class="font-semibold text-orange-400 underline" href={shareLink} data-testid="board-share-link">
+                    Llevar este estado al tablero desplegado
+                </a>
+            </p>
+        ) : (
+            <p class="surface -mt-2 mb-6 rounded-2xl p-4 text-sm text-slate-300" data-testid="board-deployed-note">
+                <span data-board-source>
+                    Estado inicial. Para ver tu triaje, abre el tablero en local y pulsa «Llevar este estado al tablero
+                    desplegado».
+                </span>
+                <button
+                    type="button"
+                    class="ml-2 hidden rounded-xl border border-white/20 px-3 py-1 font-semibold text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    data-testid="board-forget"
+                    data-board-forget
+                >
+                    Olvidar mi estado
+                </button>
+            </p>
+        )}
+
+        <div
+            class="flex gap-4 overflow-x-auto pb-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            tabindex="0"
+            role="region"
+            aria-label="Columnas del tablero"
+        >
+            {BOARD_COLUMNS.map((column) => {
+                const inColumn = tickets.filter((ticket) => ticket.column === column.id);
+                return (
+                    <section class="w-72 shrink-0" data-testid={`column-${column.id}`} aria-labelledby={`column-${column.id}-title`}>
+                        <h2 id={`column-${column.id}-title`} class="mb-3 flex items-center justify-between text-sm font-semibold text-white">
+                            {column.label}
+                            <span class={badge} data-column-count>{inColumn.length}</span>
+                        </h2>
+                        <ul class="space-y-3" data-column-list={column.id}>
+                            {inColumn.map((ticket) => (
+                                <li class="surface rounded-2xl p-4" data-testid={`ticket-${ticket.id}`} data-ticket-id={ticket.id}>
+                                    <p class="flex flex-wrap items-center gap-1.5">
+                                        <span class="text-xs font-semibold text-orange-400">{ticket.id}</span>
+                                        <span class={badge}>{ticket.tipo}</span>
+                                        <span class={badge}>prioridad {ticket.prioridad}</span>
+                                    </p>
+                                    <h3 class="mt-2 font-semibold text-white">{ticket.title}</h3>
+                                    <p class="mt-2 text-xs text-slate-300">
+                                        Etiqueta: <code class="text-white" data-ticket-label>{ticket.state.cerrado ? 'cerrado' : ticket.etiqueta}</code>
+                                    </p>
+                                    <p class:list={['mt-1 text-xs text-slate-300', { hidden: !ticket.duplicado_de }]} data-ticket-duplicate>
+                                        Duplicado de <span data-ticket-duplicate-of>{ticket.duplicado_de}</span>
+                                    </p>
+                                    {ticket.temas.length > 0 && <p class="mt-2 text-xs text-slate-300">{ticket.temas.join(' · ')}</p>}
+                                    <details class="mt-3">
+                                        <summary class="cursor-pointer text-sm font-medium text-white">Ver ticket</summary>
+                                        <div class={prose} set:html={ticket.description} />
+                                    </details>
+                                    <details class:list={['mt-2', { hidden: !ticket.exploration }]} data-ticket-exploration>
+                                        <summary class="cursor-pointer text-sm font-medium text-white">Exploración</summary>
+                                        <div class={prose} data-exploration-html set:html={ticket.exploration ?? ''} />
+                                        <pre class="mt-2 hidden whitespace-pre-wrap text-xs text-slate-300" data-exploration-text />
+                                    </details>
+                                    <button
+                                        type="button"
+                                        class="mt-3 rounded-xl bg-orange-500 px-3 py-1.5 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                        data-testid={`copy-${ticket.id}`}
+                                        data-copy-prompt={ticket.prompt}
+                                    >
+                                        Copiar para el agente
+                                    </button>
+                                    <span class="ml-2 text-xs text-slate-300" role="status" data-copy-status />
+                                </li>
+                            ))}
+                        </ul>
+                    </section>
+                );
+            })}
+        </div>
+    </div>
+</Layout>
+
+<script>
+    import { BOARD_HASH_PREFIX, BOARD_STORAGE_KEY, decodeBoardState, parseBoardState, ticketColumn, type TicketState } from '../lib/ticket-state';
+
+    const board = document.querySelector<HTMLElement>('[data-testid="ticket-board"]');
+
+    function updateCounts(): void {
+        board?.querySelectorAll('section').forEach((column) => {
+            const count = column.querySelector('[data-column-count]');
+            if (count) count.textContent = String(column.querySelectorAll('[data-ticket-id]').length);
+        });
+    }
+
+    function applyState(state: TicketState): void {
+        const card = board?.querySelector<HTMLElement>(`[data-ticket-id="${CSS.escape(state.id)}"]`);
+        const list = board?.querySelector(`[data-column-list="${ticketColumn(state)}"]`);
+        if (!card || !list) return;
+        list.append(card);
+        const label = card.querySelector('[data-ticket-label]');
+        if (label) label.textContent = state.cerrado ? 'cerrado' : state.etiqueta;
+        card.querySelector('[data-ticket-duplicate]')?.classList.toggle('hidden', !state.duplicado_de);
+        const duplicateOf = card.querySelector('[data-ticket-duplicate-of]');
+        if (duplicateOf) duplicateOf.textContent = state.duplicado_de ?? '';
+        const exploration = card.querySelector('[data-ticket-exploration]');
+        exploration?.classList.toggle('hidden', !state.exploracion);
+        exploration?.querySelector('[data-exploration-html]')?.classList.add('hidden');
+        const text = exploration?.querySelector('[data-exploration-text]');
+        if (text) {
+            text.textContent = state.exploracion ?? '';
+            text.classList.remove('hidden');
+        }
+    }
+
+    function loadDeployedState(): void {
+        if (window.location.hash.startsWith(BOARD_HASH_PREFIX)) {
+            const imported = decodeBoardState(window.location.hash.slice(BOARD_HASH_PREFIX.length));
+            if (imported.length > 0) localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify(imported));
+            history.replaceState(null, '', window.location.pathname);
+        }
+        const saved = parseBoardState(localStorage.getItem(BOARD_STORAGE_KEY) ?? '[]');
+        if (saved.length === 0) return;
+        saved.forEach(applyState);
+        updateCounts();
+        const source = board?.querySelector('[data-board-source]');
+        if (source) source.textContent = 'Estado traído de tu tablero local y guardado en este navegador.';
+        const forget = board?.querySelector('[data-board-forget]');
+        forget?.classList.remove('hidden');
+        forget?.addEventListener('click', () => {
+            localStorage.removeItem(BOARD_STORAGE_KEY);
+            window.location.reload();
+        });
+    }
+
+    if (board?.dataset.boardMode === 'deployed') {
+        try {
+            loadDeployedState();
+        } catch {
+            // Without storage the board keeps the initial state.
+        }
+    }
+
+    board?.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((button) => {
+        button.addEventListener('click', async () => {
+            const status = button.nextElementSibling;
+            try {
+                await navigator.clipboard.writeText(button.dataset.copyPrompt ?? '');
+                if (status) status.textContent = 'Copiado';
+            } catch {
+                if (status) status.textContent = 'No se pudo copiar';
+            }
+        });
+    });
+</script>

@@ -1,3 +1,11 @@
+---
+id: BKT-101
+tipo: feature
+prioridad: media
+temas: [ahorro, plan]
+etiqueta: agent:explore
+---
+
 # Huchas de ahorro
 
 Cada día 26 se mueven 300 € de la Cuenta Nómina a la Cuenta Ahorro, pero el ahorro es un único saldo (9.112,50 €) con un gráfico. Permite crear huchas como «Viaje a Japón» o «Fondo de emergencia», cada una con nombre, importe objetivo y fecha límite opcional. Varias huchas conviven en la Cuenta Ahorro, y cada traspaso al ahorro indica a qué hucha va.
