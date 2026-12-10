@@ -19,7 +19,7 @@ Antes de implementar nada, hay que hacer triaje del Backlog: leer cada ticket, c
 - No queda ningún ticket en Backlog.
 - Cada ticket de To Do lleva una etiqueta (`agent:implement`, `needs-a-human` o `agent:blocked`) y una sección `## Triaje` con ficheros y líneas.
 - Los duplicados están en Done, con `duplicado_de`.
-- El agente no ha tocado código: `git status` solo muestra cambios en `exercises/`.
+- El agente no ha tocado código: `git status` solo muestra cambios en `exercises/` y en las capturas de `public/evidencia/`.
 
 **Para comentar**
 ¿Estás de acuerdo con cada veredicto? Un `agent:implement` que no dejarías pasar sin mirarlo es un `needs-a-human`.
