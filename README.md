@@ -28,11 +28,11 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros.
 
-Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets (solo en local).
+Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets.
 
 ### Tablero de tickets
 
-`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
+`/tablero` muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero; con `npm run dev` se actualiza al guardarlo, y el build estático (Vercel) lo publica tal como estaba al compilar. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
 
 ## Puesta en marcha
 

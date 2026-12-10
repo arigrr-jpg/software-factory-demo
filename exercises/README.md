@@ -2,9 +2,9 @@
 
 Ejercicios propuestos para hacer con agentes sobre la app BKT Bank. Cada ejercicio es independiente.
 
-Cada ejercicio es un ticket: su frontmatter lleva `id`, `tipo`, `prioridad`, `temas`, `estado` (la columna del tablero) y, una vez explorado, sus `etiquetas` de la software factory. Se ven en `/tablero` con `npm run dev`. Empieza por BKT-101, el triaje.
+Cada ejercicio es un ticket: su frontmatter lleva `id`, `tipo`, `prioridad`, `temas`, `estado` (la columna del tablero) y, una vez explorado, sus `etiquetas` de la software factory. Se ven en `/tablero` con `npm run dev`; cada ticket tiene un botón que copia el prompt para Copilot, con el agente que hay que usar. Empieza por BKT-101, la exploración del Backlog.
 
-1. [BKT-101 · Triaje del backlog](01-triaje.md)
+1. [BKT-101 · Explorar el backlog](01-explorar-backlog.md)
 2. [BKT-102 · Huchas de ahorro](02-huchas-de-ahorro.md)
 3. [BKT-103 · Bug: IBAN mal agrupado](03-iban-mal-agrupado.md)
 4. [BKT-104 · Reubicar los comentarios del código](04-reubicar-comentarios.md)

@@ -45,7 +45,12 @@ describe('splitRenderedTicket', () => {
 });
 
 describe('ticketPrompt', () => {
-    it('prefixes the body with the ticket id', () => {
-        expect(ticketPrompt('BKT-102', '\n# Bug\n\nTexto\n\n')).toBe('Ticket BKT-102\n\n# Bug\n\nTexto\n');
+    it('uses the ticket\'s own prompt', () => {
+        expect(ticketPrompt('BKT-101', '  Usa el agente explorer para explorar los tickets \n')).toBe('Usa el agente explorer para explorar los tickets');
+    });
+
+    it('asks the planner to plan the ticket by default', () => {
+        expect(ticketPrompt('BKT-103')).toBe('Usa el agente planner para planificar el ticket BKT-103');
+        expect(ticketPrompt('BKT-103', '  ')).toBe('Usa el agente planner para planificar el ticket BKT-103');
     });
 });

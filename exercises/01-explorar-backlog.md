@@ -2,13 +2,14 @@
 id: BKT-101
 tipo: chore
 prioridad: alta
-temas: [triaje]
+temas: [explore]
 estado: todo
+prompt: Usa el agente explorer para explorar los tickets
 ---
 
-# Triaje del backlog
+# Explorar el backlog
 
-Antes de implementar nada, hay que hacer triaje del Backlog: leer cada ticket, comprobar en el código lo que dice, juntar los duplicados y decidir si está listo para implementarse. Es lo que hace la phase Explore de la software factory cuando un issue recibe `agent:explore`.
+Antes de implementar nada, hay que explorar el Backlog: leer cada ticket, comprobar en el código lo que dice, juntar los duplicados y decidir si está listo para implementarse. Es lo que hace la phase Explore de la software factory cuando un issue recibe `agent:explore`.
 
 **Cómo**
 1. Pide al agente `explorer`: «explora los tickets» para todo el Backlog, o «explora el ticket BKT-103» para uno.

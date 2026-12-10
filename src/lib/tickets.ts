@@ -48,7 +48,10 @@ export function splitRenderedTicket(html: string): { description: string; explor
     return { description: withoutTitle.slice(0, match.index).trim(), exploration: exploration || undefined };
 }
 
-/** The text a participant pastes into the agent. */
-export function ticketPrompt(id: string, body: string): string {
-    return `Ticket ${id}\n\n${body.trim()}\n`;
+/**
+ * The prompt a participant runs in the agent for a ticket: its own `prompt`
+ * from the frontmatter, or else one that asks Copilot's planner agent to plan it.
+ */
+export function ticketPrompt(id: string, prompt?: string): string {
+    return prompt?.trim() || `Usa el agente planner para planificar el ticket ${id}`;
 }

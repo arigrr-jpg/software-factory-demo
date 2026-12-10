@@ -63,7 +63,7 @@ Arranca la sesión con el agente `planner`: `claude --agent planner` en Claude C
 Con `npm run dev` en `app/`, la app está en `http://localhost:4321/` y el tablero de tickets en `http://localhost:4321/tablero`.
 
 1. Pide al agente `explorer` (Copilot u opencode): «explora el ticket BKT-103», o «explora los tickets» para todos los de *Backlog*. Los pasa a *To Do* con la etiqueta `agent:implement`, `needs-a-human` o `agent:blocked` y su exploración, y lleva los duplicados a *Done*.
-2. Abre un ticket de *To Do* con `agent:implement`, pulsa «Copiar para el agente» y dáselo a tu agente.
+2. Abre un ticket de *To Do* con `agent:implement`, pulsa «Copiar prompt» y pégalo en Copilot: el prompt ya dice qué agente usar.
 
 ## Páginas
 
@@ -71,6 +71,6 @@ Con `npm run dev` en `app/`, la app está en `http://localhost:4321/` y el table
 - `/accounts/[id]` Detalle de cuenta y movimientos
 - `/cards` Tarjetas
 - `/about`
-- `/tablero` Tablero de tickets (solo en local)
+- `/tablero` Tablero de tickets
 
 > Aplicación solo con fines formativos; no es un ejemplo de aplicación bancaria de producción.
