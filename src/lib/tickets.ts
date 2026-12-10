@@ -4,8 +4,37 @@ import { join } from 'node:path';
 export const TICKET_TYPES = ['feature', 'bug', 'chore'] as const;
 export const TICKET_PRIORITIES = ['alta', 'media', 'baja'] as const;
 
+// A ticket starts without a label: running the explorer agent is what
+// `agent:explore` does on GitHub.
+export const TICKET_LABELS = ['agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement', 'agent:review'] as const;
+export type TicketLabel = (typeof TICKET_LABELS)[number];
+
+export const BOARD_COLUMNS = [
+    { id: 'sin-explorar', label: 'Sin explorar' },
+    { id: 'necesita-persona', label: 'Necesita persona' },
+    { id: 'bloqueado', label: 'Bloqueado' },
+    { id: 'listo', label: 'Listo para implementar' },
+    { id: 'en-curso', label: 'En curso' },
+    { id: 'en-revision', label: 'En revisión' },
+    { id: 'hecho', label: 'Hecho' },
+] as const;
+export type BoardColumn = (typeof BOARD_COLUMNS)[number]['id'];
+
+const COLUMN_BY_LABEL: Record<TicketLabel, BoardColumn> = {
+    'agent:in-progress': 'en-curso',
+    'needs-a-human': 'necesita-persona',
+    'agent:blocked': 'bloqueado',
+    'agent:implement': 'listo',
+    'agent:review': 'en-revision',
+};
+
 /** The heading the explorer agent appends its findings under. */
 export const EXPLORATION_HEADING = 'Exploración';
+
+export function ticketColumn(ticket: { etiqueta?: TicketLabel; cerrado: boolean }): BoardColumn {
+    if (ticket.cerrado) return 'hecho';
+    return ticket.etiqueta ? COLUMN_BY_LABEL[ticket.etiqueta] : 'sin-explorar';
+}
 
 /**
  * The exercises sit next to the app here and one level up in the workshop
@@ -20,17 +49,9 @@ export function ticketTitle(body: string, fallback: string): string {
     return heading ? heading[1].trim() : fallback;
 }
 
-/** The raw Markdown of the `## Exploración` section, without its heading. */
-export function ticketExploration(body: string): string | undefined {
-    const match = body.match(new RegExp(`^##\\s+${EXPLORATION_HEADING}\\s*$`, 'm'));
-    if (match?.index === undefined) return undefined;
-    const section = body.slice(match.index + match[0].length).trim();
-    return section || undefined;
-}
-
 /**
  * Splits a ticket's rendered HTML into the description (without the title,
- * which the card shows) and the exploration section.
+ * which the board shows) and the exploration section.
  */
 export function splitRenderedTicket(html: string): { description: string; exploration?: string } {
     const withoutTitle = html.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/, '').trim();

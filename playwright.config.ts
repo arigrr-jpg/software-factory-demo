@@ -11,6 +11,8 @@ import { defineConfig, devices } from '@playwright/test';
 /**
  * See https://playwright.dev/docs/test-configuration.
  */
+export const BOARD_PORT = 4324;
+
 export default defineConfig({
   testDir: './e2e-tests',
   /* Run tests in files in parallel */
@@ -53,12 +55,21 @@ export default defineConfig({
   ],
 
   /* Build the static site and serve it before starting the tests */
-  webServer: {
-    command: 'npm run build && npm run preview -- --port 4321 --host --ignore-lock',
-    // Builds the workshop "Proponer cambio" button; the tests mock its /api/feedback function.
-    env: { PUBLIC_WORKSHOP_FEEDBACK: 'true' },
-    url: 'http://localhost:4321',
-    reuseExistingServer: !process.env.CI,
-    timeout: 120 * 1000, // 2 minutes to allow for build + seed
-  },
+  webServer: [
+    {
+      command: 'npm run build && npm run preview -- --port 4321 --host --ignore-lock',
+      // Builds the workshop "Proponer cambio" button; the tests mock its /api/feedback function.
+      env: { PUBLIC_WORKSHOP_FEEDBACK: 'true' },
+      url: 'http://localhost:4321',
+      reuseExistingServer: !process.env.CI,
+      timeout: 120 * 1000, // 2 minutes to allow for build + seed
+    },
+    {
+      // The ticket board only exists under `astro dev` (see e2e-tests/board.spec.ts).
+      command: `npx astro dev --port ${BOARD_PORT} --ignore-lock`,
+      url: `http://localhost:${BOARD_PORT}/tablero`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120 * 1000,
+    },
+  ],
 });

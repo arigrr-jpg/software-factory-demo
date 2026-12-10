@@ -1,8 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { TICKET_LABELS } from './lib/ticket-state';
-import { resolveExercisesDir, TICKET_PRIORITIES, TICKET_TYPES } from './lib/tickets';
+import { resolveExercisesDir, TICKET_LABELS, TICKET_PRIORITIES, TICKET_TYPES } from './lib/tickets';
 
 // The workshop exercises, shown as tickets on /tablero.
 const tickets = defineCollection({

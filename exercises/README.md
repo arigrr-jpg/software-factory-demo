@@ -2,7 +2,7 @@
 
 Ejercicios propuestos para hacer con agentes sobre la app BKT Bank. Cada ejercicio es independiente.
 
-Cada ejercicio es también un ticket: su frontmatter lleva el `id`, el `tipo`, la `prioridad`, los `temas` y, una vez explorado, la `etiqueta` de la software factory. El tablero (`/tablero` con `npm run dev`) los muestra por columnas, Un ticket nace sin etiqueta, en *Sin explorar*; el agente `explorer` hace el triaje y le pone la suya.
+Cada ejercicio es un ticket: su frontmatter lleva `id`, `tipo`, `prioridad`, `temas` y, una vez explorado, la `etiqueta` de la software factory. Se ven en `/tablero` con `npm run dev`. Para el triaje, pide al agente `explorer`: «explora el ticket BKT-101».
 
 1. [BKT-101 · Huchas de ahorro](01-huchas-de-ahorro.md)
 2. [BKT-102 · Bug: IBAN mal agrupado](02-iban-mal-agrupado.md)

@@ -28,11 +28,11 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros.
 
-Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets del workshop.
+Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets (solo en local).
 
 ### Tablero de tickets
 
-`/tablero` muestra los ejercicios de `exercises/` como tickets, en columnas según su `etiqueta` (las mismas de la software factory). En `npm run dev` el estado sale del frontmatter de cada fichero y se actualiza al guardarlo; el agente `explorer` hace el triaje (agrupa, busca duplicados, explora el código) y cambia las etiquetas. «Abrir en Vercel con estas etiquetas» abre el tablero desplegado con las etiquetas locales, que se guardan en el `localStorage` del navegador. La URL del tablero desplegado sale de `PUBLIC_BOARD_URL` (por defecto `https://software-factory-demo.vercel.app`).
+`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en columnas según su `etiqueta`, la misma que en la software factory. El estado es el frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-101», o sin nombrar ninguno, todos los que no tienen etiqueta.
 
 ## Puesta en marcha
 

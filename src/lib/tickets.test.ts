@@ -1,6 +1,26 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveExercisesDir, splitRenderedTicket, ticketExploration, ticketPrompt, ticketTitle } from './tickets';
+import { resolveExercisesDir, splitRenderedTicket, ticketColumn, ticketPrompt, ticketTitle } from './tickets';
+
+describe('ticketColumn', () => {
+    it.each([
+        ['agent:in-progress', 'en-curso'],
+        ['needs-a-human', 'necesita-persona'],
+        ['agent:blocked', 'bloqueado'],
+        ['agent:implement', 'listo'],
+        ['agent:review', 'en-revision'],
+    ] as const)('puts %s in %s', (etiqueta, column) => {
+        expect(ticketColumn({ etiqueta, cerrado: false })).toBe(column);
+    });
+
+    it('puts a ticket without a label in sin-explorar', () => {
+        expect(ticketColumn({ cerrado: false })).toBe('sin-explorar');
+    });
+
+    it('puts every closed ticket in hecho, whatever its label', () => {
+        expect(ticketColumn({ etiqueta: 'agent:implement', cerrado: true })).toBe('hecho');
+    });
+});
 
 describe('resolveExercisesDir', () => {
     it('prefers exercises/ next to the app', () => {
@@ -24,17 +44,6 @@ describe('ticketTitle', () => {
 
     it('uses the fallback without a heading', () => {
         expect(ticketTitle('Sin título', 'BKT-999')).toBe('BKT-999');
-    });
-});
-
-describe('ticketExploration', () => {
-    it('returns the section under ## Exploración', () => {
-        expect(ticketExploration('# T\n\nTexto\n\n## Exploración\n\n`easy-call`: claro.\n')).toBe('`easy-call`: claro.');
-    });
-
-    it('is undefined before the ticket is explored', () => {
-        expect(ticketExploration('# T\n\n## Criterios\n')).toBeUndefined();
-        expect(ticketExploration('# T\n\n## Exploración\n\n')).toBeUndefined();
     });
 });
 
