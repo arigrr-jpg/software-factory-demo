@@ -32,7 +32,7 @@ _Evitar_: comando, plantilla de prompt
 
 **Tablero**:
 La página `/tablero` que muestra los tickets de `exercises/` en columnas, según la etiqueta que les ponen los agentes.
-_Evitar_: Jira, kanban, backlog
+_Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
 **Phase**:
 Un paso de la software factory con una sola responsabilidad; en la práctica se ejecuta a mano como skill y en la demo la dispara una etiqueta.

@@ -8,7 +8,7 @@ test.describe('Ticket board (astro dev)', () => {
     test('is linked from the app footer and has a column per label', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Tablero' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Kanban board' })).toBeVisible();
         await expect(page.getByTestId('ticket-BKT-101')).toBeVisible();
         await expect(page.getByTestId('column-en-revision')).toBeVisible();
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);

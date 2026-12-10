@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BoardLayout from '../layouts/BoardLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
 import { BOARD_COLUMNS, splitRenderedTicket, ticketColumn, ticketPrompt, ticketTitle } from '../lib/tickets';
 
 const tickets = (await getCollection('tickets'))
@@ -22,11 +23,15 @@ const prose =
 const label = (ticket: (typeof tickets)[number]): string => (ticket.cerrado ? 'cerrado' : (ticket.etiqueta ?? 'sin etiqueta'));
 ---
 
-<BoardLayout title="Tablero · BKT Bank">
+<BoardLayout title="Kanban board · BKT Bank">
     <div data-testid="ticket-board">
         <header class="mb-6 flex items-center gap-4">
-            <h1 class="text-2xl font-bold tracking-tight text-white">Tablero</h1>
-            <a class="text-sm text-slate-300 underline hover:text-orange-400" href="/">BKT Bank</a>
+            <a href="/" class="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="board-home-link">
+                <BrandMark />
+                <span class="text-xl font-bold tracking-tight text-white">BKT <span class="text-orange-400">Bank</span></span>
+            </a>
+            <span class="h-6 w-px bg-white/20" aria-hidden="true"></span>
+            <h1 class="text-xl font-semibold tracking-tight text-white">Kanban board</h1>
         </header>
 
         <div
