@@ -1,24 +1,10 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { resolveExercisesDir, splitRenderedTicket, ticketColumn, ticketPrompt, ticketTitle } from './tickets';
+import { BOARD_COLUMNS, resolveExercisesDir, splitRenderedTicket, ticketPrompt, ticketTitle } from './tickets';
 
-describe('ticketColumn', () => {
-    it.each([
-        ['agent:in-progress', 'en-curso'],
-        ['needs-a-human', 'necesita-persona'],
-        ['agent:blocked', 'bloqueado'],
-        ['agent:implement', 'listo'],
-        ['agent:review', 'en-revision'],
-    ] as const)('puts %s in %s', (etiqueta, column) => {
-        expect(ticketColumn({ etiqueta, cerrado: false })).toBe(column);
-    });
-
-    it('puts a ticket without a label in sin-explorar', () => {
-        expect(ticketColumn({ cerrado: false })).toBe('sin-explorar');
-    });
-
-    it('puts every closed ticket in hecho, whatever its label', () => {
-        expect(ticketColumn({ etiqueta: 'agent:implement', cerrado: true })).toBe('hecho');
+describe('BOARD_COLUMNS', () => {
+    it('follows the Jira Kanban board', () => {
+        expect(BOARD_COLUMNS.map((column) => column.label)).toEqual(['Backlog', 'To Do', 'In Progress', 'In Review', 'Done']);
     });
 });
 

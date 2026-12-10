@@ -4,37 +4,23 @@ import { join } from 'node:path';
 export const TICKET_TYPES = ['feature', 'bug', 'chore'] as const;
 export const TICKET_PRIORITIES = ['alta', 'media', 'baja'] as const;
 
-// A ticket starts without a label: running the explorer agent is what
-// `agent:explore` does on GitHub.
-export const TICKET_LABELS = ['agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement', 'agent:review'] as const;
-export type TicketLabel = (typeof TICKET_LABELS)[number];
-
+// The board's columns, as in Jira's Kanban board. A ticket moves through
+// them; its labels say what to do with it and never pick the column.
 export const BOARD_COLUMNS = [
-    { id: 'sin-explorar', label: 'Sin explorar' },
-    { id: 'necesita-persona', label: 'Necesita persona' },
-    { id: 'bloqueado', label: 'Bloqueado' },
-    { id: 'listo', label: 'Listo para implementar' },
-    { id: 'en-curso', label: 'En curso' },
-    { id: 'en-revision', label: 'En revisión' },
-    { id: 'hecho', label: 'Hecho' },
+    { id: 'backlog', label: 'Backlog' },
+    { id: 'todo', label: 'To Do' },
+    { id: 'in-progress', label: 'In Progress' },
+    { id: 'in-review', label: 'In Review' },
+    { id: 'done', label: 'Done' },
 ] as const;
-export type BoardColumn = (typeof BOARD_COLUMNS)[number]['id'];
+export type TicketStatus = (typeof BOARD_COLUMNS)[number]['id'];
+export const TICKET_STATUSES = BOARD_COLUMNS.map((column) => column.id) as [TicketStatus, ...TicketStatus[]];
 
-const COLUMN_BY_LABEL: Record<TicketLabel, BoardColumn> = {
-    'agent:in-progress': 'en-curso',
-    'needs-a-human': 'necesita-persona',
-    'agent:blocked': 'bloqueado',
-    'agent:implement': 'listo',
-    'agent:review': 'en-revision',
-};
+// The explorer's verdicts, with the factory's GitHub label names.
+export const TICKET_LABELS = ['agent:implement', 'needs-a-human', 'agent:blocked'] as const;
 
 /** The heading the explorer agent appends its findings under. */
 export const EXPLORATION_HEADING = 'Exploración';
-
-export function ticketColumn(ticket: { etiqueta?: TicketLabel; cerrado: boolean }): BoardColumn {
-    if (ticket.cerrado) return 'hecho';
-    return ticket.etiqueta ? COLUMN_BY_LABEL[ticket.etiqueta] : 'sin-explorar';
-}
 
 /**
  * The exercises sit next to the app here and one level up in the workshop

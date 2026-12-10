@@ -32,7 +32,7 @@ Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos
 
 ### Tablero de tickets
 
-`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en columnas según su `etiqueta`, la misma que en la software factory. El estado es el frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-101», o sin nombrar ninguno, todos los que no tienen etiqueta.
+`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-101», o sin nombrar ninguno, todos los de Backlog.
 
 ## Puesta en marcha
 

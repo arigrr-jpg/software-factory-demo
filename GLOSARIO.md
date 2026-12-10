@@ -31,7 +31,7 @@ Un paquete de instrucciones reutilizable que un agente carga cuando la tarea lo 
 _Evitar_: comando, plantilla de prompt
 
 **Tablero**:
-La página `/tablero` que muestra los tickets de `exercises/` en columnas, según la etiqueta que les ponen los agentes.
+La página `/tablero` que muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done); las etiquetas de la software factory van en cada ticket y no deciden la columna.
 _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
 **Phase**:

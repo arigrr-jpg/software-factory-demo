@@ -3,6 +3,7 @@ id: BKT-104
 tipo: chore
 prioridad: media
 temas: [accesibilidad, outer-loop]
+estado: backlog
 ---
 
 # Contraste AAA

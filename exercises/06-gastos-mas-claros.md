@@ -3,6 +3,7 @@ id: BKT-106
 tipo: feature
 prioridad: baja
 temas: [gastos]
+estado: backlog
 ---
 
 # Que los gastos se entiendan mejor

@@ -3,6 +3,7 @@ id: BKT-101
 tipo: feature
 prioridad: media
 temas: [ahorro, plan]
+estado: backlog
 ---
 
 # Huchas de ahorro

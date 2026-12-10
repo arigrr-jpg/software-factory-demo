@@ -3,6 +3,7 @@ id: BKT-102
 tipo: bug
 prioridad: alta
 temas: [iban, tests]
+estado: backlog
 ---
 
 # Bug: IBAN mal agrupado

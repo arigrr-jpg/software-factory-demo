@@ -3,6 +3,7 @@ id: BKT-103
 tipo: chore
 prioridad: baja
 temas: [lint, outer-loop]
+estado: backlog
 ---
 
 # Reubicar los comentarios del código

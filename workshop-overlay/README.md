@@ -60,8 +60,8 @@ Planifica con `/lplan`: el agente propone decisiones numeradas y tú las aceptas
 
 Con `npm run dev` en `app/`, la app está en `http://localhost:4321/` y el tablero de tickets en `http://localhost:4321/tablero`.
 
-1. Pide al agente `explorer` (Copilot u opencode): «explora el ticket BKT-101», o «explora los tickets» para todos los que no tienen etiqueta. Deja cada uno en *Listo para implementar*, *Necesita persona* o *Bloqueado*, con su exploración, y cierra los duplicados.
-2. Abre un ticket de *Listo para implementar*, pulsa «Copiar para el agente» y dáselo a tu agente.
+1. Pide al agente `explorer` (Copilot u opencode): «explora el ticket BKT-101», o «explora los tickets» para todos los de *Backlog*. Los pasa a *To Do* con la etiqueta `agent:implement`, `needs-a-human` o `agent:blocked` y su exploración, y lleva los duplicados a *Done*.
+2. Abre un ticket de *To Do* con `agent:implement`, pulsa «Copiar para el agente» y dáselo a tu agente.
 
 ## Páginas
 

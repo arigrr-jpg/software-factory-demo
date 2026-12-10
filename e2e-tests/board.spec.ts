@@ -9,8 +9,8 @@ test.describe('Ticket board (astro dev)', () => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Kanban board' })).toBeVisible();
-        await expect(page.getByTestId('ticket-BKT-101')).toBeVisible();
-        await expect(page.getByTestId('column-en-revision')).toBeVisible();
+        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-101')).toBeVisible();
+        await expect(page.getByTestId('column-in-review')).toBeVisible();
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
     });
 

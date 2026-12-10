@@ -3,6 +3,7 @@ id: BKT-105
 tipo: bug
 prioridad: media
 temas: [cuentas]
+estado: backlog
 ---
 
 # Los números de cuenta salen cortados
