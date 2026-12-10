@@ -31,7 +31,7 @@ Un paquete de instrucciones reutilizable que un agente carga cuando la tarea lo 
 _Evitar_: comando, plantilla de prompt
 
 **Tablero**:
-La página `/tablero` de la app que muestra los ejercicios como tickets, en columnas según la etiqueta que les ponen los agentes.
+La página `/tablero` que muestra los tickets de `exercises/` en columnas, según la etiqueta que les ponen los agentes.
 _Evitar_: Jira, kanban, backlog
 
 **Phase**:

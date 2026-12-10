@@ -62,7 +62,7 @@ Los ejercicios de `exercises/` son tickets. Arranca la app (`npm run dev` en `ap
 
 1. Pide al agente `explorer` (Copilot o opencode) que explore los tickets. Hace el mismo triaje que la software factory: agrupa, busca duplicados en el código y deja cada ticket en *Listo para implementar*, *Necesita persona* o *Bloqueado*, con su comentario de exploración.
 2. Coge un ticket de *Listo para implementar*, pulsa «Copiar para el agente» y dáselo a tu agente. Pasa a *En curso* y, con el commit, a *Hecho*.
-3. «Llevar este estado al tablero desplegado» abre el tablero de Vercel con tu estado, guardado en tu navegador.
+3. «Abrir en Vercel con estas etiquetas» abre el tablero desplegado con tus etiquetas, guardadas en tu navegador.
 
 ## Páginas
 

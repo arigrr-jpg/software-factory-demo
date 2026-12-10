@@ -2,7 +2,7 @@
 
 // A ticket starts without a label: running the explorer agent is what
 // `agent:explore` does on GitHub.
-export const TICKET_LABELS = ['agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement'] as const;
+export const TICKET_LABELS = ['agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement', 'agent:review'] as const;
 export type TicketLabel = (typeof TICKET_LABELS)[number];
 
 export const BOARD_COLUMNS = [
@@ -11,6 +11,7 @@ export const BOARD_COLUMNS = [
     { id: 'bloqueado', label: 'Bloqueado' },
     { id: 'listo', label: 'Listo para implementar' },
     { id: 'en-curso', label: 'En curso' },
+    { id: 'en-revision', label: 'En revisión' },
     { id: 'hecho', label: 'Hecho' },
 ] as const;
 export type BoardColumn = (typeof BOARD_COLUMNS)[number]['id'];
@@ -20,6 +21,7 @@ const COLUMN_BY_LABEL: Record<TicketLabel, BoardColumn> = {
     'needs-a-human': 'necesita-persona',
     'agent:blocked': 'bloqueado',
     'agent:implement': 'listo',
+    'agent:review': 'en-revision',
 };
 
 export interface TicketState {

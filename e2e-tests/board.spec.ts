@@ -8,12 +8,13 @@ const importLink = `/tablero#estado=${encodeBoardState([
 ])}`;
 
 test.describe('Ticket board', () => {
-    test('is linked from the footer and shows the tickets as built', async ({ page }) => {
+    test('is linked from the footer, without the app menu', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Tablero' })).toBeVisible();
         await expect(page.getByTestId('ticket-BKT-101')).toBeVisible();
-        await expect(page.getByTestId('board-deployed-note')).toContainText('Estado inicial');
+        await expect(page.getByTestId('column-en-revision')).toBeVisible();
+        await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
         await expect(page.getByTestId('board-forget')).toBeHidden();
     });
 
@@ -30,7 +31,7 @@ test.describe('Ticket board', () => {
         await expect(page.getByTestId('ticket-BKT-102')).toContainText('el fallo está en formatIban');
 
         await page.getByTestId('board-forget').click();
-        await expect(page.getByTestId('board-deployed-note')).toContainText('Estado inicial');
+        await expect(page.getByTestId('board-forget')).toBeHidden();
         await expect(page.getByTestId('ticket-BKT-102')).not.toContainText('el fallo está en formatIban');
     });
 

@@ -7,6 +7,7 @@ describe('ticketColumn', () => {
         ['needs-a-human', 'necesita-persona'],
         ['agent:blocked', 'bloqueado'],
         ['agent:implement', 'listo'],
+        ['agent:review', 'en-revision'],
     ] as const)('puts %s in %s', (etiqueta, column) => {
         expect(ticketColumn({ etiqueta, cerrado: false })).toBe(column);
     });

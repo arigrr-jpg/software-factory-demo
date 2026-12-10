@@ -1,7 +1,6 @@
 ---
 import { getCollection } from 'astro:content';
-import Layout from '../layouts/Layout.astro';
-import PageHero from '../components/PageHero.astro';
+import BoardLayout from '../layouts/BoardLayout.astro';
 import { BOARD_COLUMNS, BOARD_HASH_PREFIX, encodeBoardState, ticketColumn, type TicketState } from '../lib/ticket-state';
 import { splitRenderedTicket, ticketExploration, ticketPrompt, ticketTitle } from '../lib/tickets';
 
@@ -42,41 +41,29 @@ const prose =
     'text-sm leading-relaxed text-slate-300 [&_a]:text-orange-400 [&_a]:underline [&_code]:text-white [&_h2]:mt-4 [&_h2]:font-semibold [&_h2]:text-white [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-2 [&_strong]:text-white [&_table]:mt-2 [&_table]:block [&_table]:overflow-x-auto [&_td]:border [&_td]:border-white/20 [&_td]:p-1 [&_th]:border [&_th]:border-white/20 [&_th]:p-1 [&_ul]:list-disc [&_ul]:pl-5';
 ---
 
-<Layout title="BKT Bank - Tablero del workshop">
+<BoardLayout title="Tablero · BKT Bank">
     <div data-testid="ticket-board" data-board-mode={isLocal ? 'local' : 'deployed'}>
-        <PageHero
-            eyebrow="Workshop"
-            title="Tablero"
-            subtitle="Los ejercicios como tickets. Coge uno de «Listo para implementar» y dáselo a tu agente."
-        />
-
-        {isLocal ? (
-            <p class="surface -mt-2 mb-6 rounded-2xl p-4 text-sm text-slate-300" data-testid="board-local-note">
-                Tablero local: el estado sale del frontmatter de <code class="text-white">exercises/*.md</code> y el agente
-                <code class="text-white">explorer</code> lo actualiza.
-                <a class="font-semibold text-orange-400 underline" href={shareLink} data-testid="board-share-link">
-                    Llevar este estado al tablero desplegado
+        <header class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1 class="text-2xl font-bold tracking-tight text-white">Tablero</h1>
+            <a class="text-sm text-slate-300 underline hover:text-orange-400" href="/">BKT Bank</a>
+            {isLocal ? (
+                <a class="ml-auto text-sm font-semibold text-orange-400 underline" href={shareLink} data-testid="board-share-link">
+                    Abrir en Vercel con estas etiquetas
                 </a>
-            </p>
-        ) : (
-            <p class="surface -mt-2 mb-6 rounded-2xl p-4 text-sm text-slate-300" data-testid="board-deployed-note">
-                <span data-board-source>
-                    Estado inicial. Para ver tu triaje, abre el tablero en local y pulsa «Llevar este estado al tablero
-                    desplegado».
-                </span>
+            ) : (
                 <button
                     type="button"
-                    class="ml-2 hidden rounded-xl border border-white/20 px-3 py-1 font-semibold text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    class="ml-auto hidden rounded-xl border border-white/20 px-3 py-1 text-sm font-semibold text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
                     data-testid="board-forget"
                     data-board-forget
                 >
-                    Olvidar mi estado
+                    Borrar etiquetas guardadas
                 </button>
-            </p>
-        )}
+            )}
+        </header>
 
         <div
-            class="flex gap-4 overflow-x-auto pb-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
+            class="grid auto-cols-[minmax(15rem,1fr)] grid-flow-col gap-4 overflow-x-auto pb-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
             tabindex="0"
             role="region"
             aria-label="Columnas del tablero"
@@ -84,7 +71,7 @@ const prose =
             {BOARD_COLUMNS.map((column) => {
                 const inColumn = tickets.filter((ticket) => ticket.column === column.id);
                 return (
-                    <section class="w-72 shrink-0" data-testid={`column-${column.id}`} aria-labelledby={`column-${column.id}-title`}>
+                    <section data-testid={`column-${column.id}`} aria-labelledby={`column-${column.id}-title`}>
                         <h2 id={`column-${column.id}-title`} class="mb-3 flex items-center justify-between text-sm font-semibold text-white">
                             {column.label}
                             <span class={badge} data-column-count>{inColumn.length}</span>
@@ -131,7 +118,7 @@ const prose =
             })}
         </div>
     </div>
-</Layout>
+</BoardLayout>
 
 <script>
     import { BOARD_HASH_PREFIX, BOARD_STORAGE_KEY, decodeBoardState, parseBoardState, ticketColumn, type TicketState } from '../lib/ticket-state';
@@ -175,8 +162,6 @@ const prose =
         if (saved.length === 0) return;
         saved.forEach(applyState);
         updateCounts();
-        const source = board?.querySelector('[data-board-source]');
-        if (source) source.textContent = 'Estado traído de tu tablero local y guardado en este navegador.';
         const forget = board?.querySelector('[data-board-forget]');
         forget?.classList.remove('hidden');
         forget?.addEventListener('click', () => {

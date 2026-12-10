@@ -32,7 +32,7 @@ Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos
 
 ### Tablero de tickets
 
-`/tablero` muestra los ejercicios de `exercises/` como tickets, en columnas según su `etiqueta` (las mismas de la software factory). En `npm run dev` el estado sale del frontmatter de cada fichero y se actualiza al guardarlo; el agente `explorer` hace el triaje (agrupa, busca duplicados, explora el código) y cambia las etiquetas. El enlace «Llevar este estado al tablero desplegado» abre el tablero de Vercel con ese estado, que se guarda en el `localStorage` del navegador. La URL del tablero desplegado sale de `PUBLIC_BOARD_URL` (por defecto `https://software-factory-demo.vercel.app`).
+`/tablero` muestra los ejercicios de `exercises/` como tickets, en columnas según su `etiqueta` (las mismas de la software factory). En `npm run dev` el estado sale del frontmatter de cada fichero y se actualiza al guardarlo; el agente `explorer` hace el triaje (agrupa, busca duplicados, explora el código) y cambia las etiquetas. «Abrir en Vercel con estas etiquetas» abre el tablero desplegado con las etiquetas locales, que se guardan en el `localStorage` del navegador. La URL del tablero desplegado sale de `PUBLIC_BOARD_URL` (por defecto `https://software-factory-demo.vercel.app`).
 
 ## Puesta en marcha
 
