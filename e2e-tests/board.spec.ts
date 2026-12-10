@@ -9,7 +9,8 @@ test.describe('Ticket board (astro dev)', () => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Kanban board' })).toBeVisible();
-        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-101')).toBeVisible();
+        await expect(page.getByTestId('column-todo').getByTestId('ticket-BKT-101')).toBeVisible();
+        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-102')).toBeVisible();
         await expect(page.getByTestId('column-in-review')).toBeVisible();
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
     });
@@ -17,12 +18,12 @@ test.describe('Ticket board (astro dev)', () => {
     test('opens a ticket in a dialog and copies it for the agent', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/tablero');
-        await page.getByTestId('ticket-BKT-102').click();
-        const dialog = page.getByTestId('dialog-BKT-102');
+        await page.getByTestId('ticket-BKT-103').click();
+        const dialog = page.getByTestId('dialog-BKT-103');
         await expect(dialog.getByRole('heading', { name: 'Bug: IBAN mal agrupado' })).toBeVisible();
-        await dialog.getByTestId('copy-BKT-102').click();
+        await dialog.getByTestId('copy-BKT-103').click();
         await expect(dialog.getByRole('status')).toHaveText('Copiado');
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Ticket BKT-102\n\n# Bug: IBAN mal agrupado\n/);
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Ticket BKT-103\n\n# Bug: IBAN mal agrupado\n/);
         await dialog.getByRole('button', { name: 'Cerrar' }).click();
         await expect(dialog).toBeHidden();
     });

@@ -1,5 +1,5 @@
 ---
-id: BKT-104
+id: BKT-106
 tipo: chore
 prioridad: media
 temas: [accesibilidad, outer-loop]

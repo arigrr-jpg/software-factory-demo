@@ -1,5 +1,5 @@
 ---
-id: BKT-106
+id: BKT-105
 tipo: feature
 prioridad: baja
 temas: [gastos]

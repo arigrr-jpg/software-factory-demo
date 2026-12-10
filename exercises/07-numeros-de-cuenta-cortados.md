@@ -1,5 +1,5 @@
 ---
-id: BKT-105
+id: BKT-107
 tipo: bug
 prioridad: media
 temas: [cuentas]
