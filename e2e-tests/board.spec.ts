@@ -1,10 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { BOARD_PORT } from '../playwright.config';
 
-test.use({ baseURL: `http://localhost:${BOARD_PORT}` });
-
-test.describe('Ticket board (astro dev)', () => {
+test.describe('Ticket board', () => {
     test('is linked from the app footer and has a column per label', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();

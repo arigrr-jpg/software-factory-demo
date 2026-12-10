@@ -8,7 +8,7 @@ import { ticketBoard } from './src/lib/ticket-board.ts';
 export default defineConfig({
   output: 'static',
 
-  // ticketBoard mounts /tablero in `astro dev` only.
+  // ticketBoard mounts /tablero.
   integrations: [ticketBoard()],
 
   vite: {

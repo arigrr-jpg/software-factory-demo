@@ -71,6 +71,6 @@ Con `npm run dev` en `app/`, la app está en `http://localhost:4321/` y el table
 - `/accounts/[id]` Detalle de cuenta y movimientos
 - `/cards` Tarjetas
 - `/about`
-- `/tablero` Tablero de tickets (solo en local)
+- `/tablero` Tablero de tickets
 
 > Aplicación solo con fines formativos; no es un ejemplo de aplicación bancaria de producción.
