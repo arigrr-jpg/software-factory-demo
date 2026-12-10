@@ -93,7 +93,7 @@ Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
 
 The local flow runs as three agents. Start a session with `planner` (`claude --agent planner`); it is the only one that talks to the person:
 
-- `planner` aligns on a plan with `to-plan` (`.agents/skills/to-plan`) as numbered proposals before any code. Its `spec` and `implement` replies close the plan: `planner` writes the spec itself with `to-spec` (`.agents/skills/to-spec`, adapted from mattpocock-skills) in Spanish to `.scratch/<feature>/spec.md`, because a subagent can't see the conversation.
+- `planner` aligns on a plan with `to-plan` (`.agents/skills/to-plan`) as numbered proposals before any code. On a ticket whose triage left `### Preguntas abiertas`, it first asks the person those same questions and writes the answers into the ticket under `### Respuestas`. Its `spec` and `implement` replies close the plan: `planner` writes the spec itself with `to-spec` (`.agents/skills/to-spec`, adapted from mattpocock-skills) in Spanish to `.scratch/<feature>/spec.md`, because a subagent can't see the conversation.
 - On `implement`, `planner` runs `implementer` as a subagent (builds the spec on a branch, commits with the checks green, doesn't push) and then `reviewer` (`code-review` against the spec, fixes what nobody has to decide, returns only the decisions).
 
 The agents and both skills are mirrored in `workshop-overlay/.github/agents/` and `workshop-overlay/.github/skills/` (with `app/` paths and the `code-review` skill): change them in both places.

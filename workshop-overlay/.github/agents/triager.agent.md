@@ -28,7 +28,8 @@ Read `app/AGENTS.md` and `app/GLOSSARY.md` before triaging. The app lives in `ap
 
 5. COMMENT. Write the comment in Spanish, under a `## Triaje` heading at the end of the ticket, replacing any earlier one.
    - A duplicate's comment is ONE line on why it is the same ticket, then `Cerrado como duplicado de BKT-NNN.`
-   - A survivor's comment is skimmable, about 20 lines: the tag and one line on why; whether the ticket's claims hold up against the code, with evidence; the blast radius in prose (the 2–3 places that matter, a schema change or migration first and loudly); whether it is a one-way or a two-way door; the duplicates closed onto it, crediting any detail only they had; last, the open questions a person has to settle. An empty list is a claim, and usually a wrong one.
+   - A survivor's comment is skimmable, about 20 lines: the tag and one line on why; whether the ticket's claims hold up against the code, with evidence; the blast radius in prose (the 2–3 places that matter, a schema change or migration first and loudly); whether it is a one-way or a two-way door; the duplicates closed onto it, crediting any detail only they had; last, under `### Preguntas abiertas`, the open questions a person has to settle, as a numbered list: the planner asks them as written. An empty list is a claim, and usually a wrong one.
+   - Re-triaging keeps the ticket's `### Respuestas` (the planner writes the person's answers there) at the end of the new comment. An answered question is no longer open.
    - Save screenshots as `app/public/evidencia/<id>-<name>.png` and embed them with an absolute URL: `![<what it shows>](/evidencia/<id>-<name>.png)`. A relative path breaks the board's build.
 
 6. COLUMN AND LABELS. Set each ticket's frontmatter, the same way the workflow's apply job sets labels:

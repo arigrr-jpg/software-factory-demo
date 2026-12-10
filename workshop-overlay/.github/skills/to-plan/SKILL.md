@@ -3,6 +3,15 @@ name: to-plan
 description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for a plan before coding or runs /to-plan.
 ---
 
+# When the plan is for a ticket
+
+When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), read it first. If its `## Triaje` section ends with `### Preguntas abiertas`, the triager left questions only a person can settle, and they come before any proposal:
+
+1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research or proposals. Skip a question the ticket's `### Respuestas` already answers. Ask nothing else in that message, and don't add the reply table.
+2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); if an answer is unclear or one is missing, ask only about that one.
+3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear. Update an existing `### Respuestas` instead of adding a second one.
+4. Continue with the plan below. Each answer is a decision: build on it and don't propose it again.
+
 # When the user asks for a plan
 
 - Your goal is to align with the user on a plan on how to achieve the task she is requesting.
