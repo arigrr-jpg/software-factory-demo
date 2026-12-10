@@ -3,7 +3,6 @@ id: BKT-105
 tipo: bug
 prioridad: media
 temas: [cuentas]
-etiqueta: agent:explore
 ---
 
 # Los números de cuenta salen cortados

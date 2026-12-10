@@ -14,7 +14,7 @@ const tickets = entries
         const { description, exploration } = splitRenderedTicket(entry.rendered?.html ?? '');
         const state: TicketState = {
             id: entry.data.id,
-            etiqueta: entry.data.etiqueta,
+            ...(entry.data.etiqueta && { etiqueta: entry.data.etiqueta }),
             cerrado: entry.data.cerrado,
             ...(entry.data.duplicado_de && { duplicado_de: entry.data.duplicado_de }),
             ...(ticketExploration(body) && { exploracion: ticketExploration(body) }),
@@ -99,7 +99,7 @@ const prose =
                                     </p>
                                     <h3 class="mt-2 font-semibold text-white">{ticket.title}</h3>
                                     <p class="mt-2 text-xs text-slate-300">
-                                        Etiqueta: <code class="text-white" data-ticket-label>{ticket.state.cerrado ? 'cerrado' : ticket.etiqueta}</code>
+                                        Etiqueta: <code class="text-white" data-ticket-label>{ticket.state.cerrado ? 'cerrado' : (ticket.etiqueta ?? 'sin etiqueta')}</code>
                                     </p>
                                     <p class:list={['mt-1 text-xs text-slate-300', { hidden: !ticket.duplicado_de }]} data-ticket-duplicate>
                                         Duplicado de <span data-ticket-duplicate-of>{ticket.duplicado_de}</span>
@@ -151,7 +151,7 @@ const prose =
         if (!card || !list) return;
         list.append(card);
         const label = card.querySelector('[data-ticket-label]');
-        if (label) label.textContent = state.cerrado ? 'cerrado' : state.etiqueta;
+        if (label) label.textContent = state.cerrado ? 'cerrado' : (state.etiqueta ?? 'sin etiqueta');
         card.querySelector('[data-ticket-duplicate]')?.classList.toggle('hidden', !state.duplicado_de);
         const duplicateOf = card.querySelector('[data-ticket-duplicate-of]');
         if (duplicateOf) duplicateOf.textContent = state.duplicado_de ?? '';

@@ -3,7 +3,6 @@ id: BKT-106
 tipo: feature
 prioridad: baja
 temas: [gastos]
-etiqueta: agent:explore
 ---
 
 # Que los gastos se entiendan mejor

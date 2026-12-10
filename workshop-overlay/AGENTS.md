@@ -27,7 +27,7 @@ El vocabulario de dominio de la app (cuentas, movimientos, tarjetas) va en el gl
 
 ## Tickets y tablero
 
-Los ejercicios de `exercises/` son los tickets del workshop. Su frontmatter guarda el estado con las mismas etiquetas que la software factory en GitHub: `agent:explore`, `agent:in-progress`, `agent:implement`, `needs-a-human` y `agent:blocked`; un ticket cerrado lleva `cerrado: true` y, si es un duplicado, `duplicado_de`. El tablero (`/tablero` con `npm run dev` en `app/`) los muestra por columnas.
+Los ejercicios de `exercises/` son los tickets del workshop. Su frontmatter guarda el estado con las mismas etiquetas que la software factory en GitHub: un ticket nace sin etiqueta y, tras explorarlo, lleva `agent:in-progress`, `agent:implement`, `needs-a-human` o `agent:blocked`; un ticket cerrado lleva `cerrado: true` y, si es un duplicado, `duplicado_de`. El tablero (`/tablero` con `npm run dev` en `app/`) los muestra por columnas.
 
-- El agente `explorer` (`.github/agents/explorer.agent.md`, enlazado desde `.opencode/agents/`) explora los tickets en `agent:explore`: agrupa, busca duplicados en el código y pone a cada uno `agent:implement`, `needs-a-human` o `agent:blocked`, con su comentario bajo `## Exploración`.
+- El agente `explorer` (`.github/agents/explorer.agent.md`, enlazado desde `.opencode/agents/`) explora los tickets sin etiqueta (lanzarlo equivale a poner `agent:explore` en un issue): agrupa, busca duplicados en el código y pone a cada uno `agent:implement`, `needs-a-human` o `agent:blocked`, con su comentario bajo `## Exploración`.
 - Al implementar un ticket, pon `etiqueta: agent:in-progress` al empezar y añade `cerrado: true` cuando el cambio tenga commit.

@@ -3,7 +3,6 @@ id: BKT-103
 tipo: chore
 prioridad: baja
 temas: [lint, outer-loop]
-etiqueta: agent:explore
 ---
 
 # Reubicar los comentarios del código

@@ -3,7 +3,6 @@ id: BKT-102
 tipo: bug
 prioridad: alta
 temas: [iban, tests]
-etiqueta: agent:explore
 ---
 
 # Bug: IBAN mal agrupado

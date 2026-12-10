@@ -3,13 +3,16 @@ import { decodeBoardState, encodeBoardState, parseBoardState, ticketColumn, type
 
 describe('ticketColumn', () => {
     it.each([
-        ['agent:explore', 'explorar'],
         ['agent:in-progress', 'en-curso'],
         ['needs-a-human', 'necesita-persona'],
         ['agent:blocked', 'bloqueado'],
         ['agent:implement', 'listo'],
     ] as const)('puts %s in %s', (etiqueta, column) => {
         expect(ticketColumn({ etiqueta, cerrado: false })).toBe(column);
+    });
+
+    it('puts a ticket without a label in sin-explorar', () => {
+        expect(ticketColumn({ cerrado: false })).toBe('sin-explorar');
     });
 
     it('puts every closed ticket in hecho, whatever its label', () => {
@@ -35,15 +38,15 @@ describe('board state links', () => {
 });
 
 describe('parseBoardState', () => {
-    it('drops entries with an unknown label or a missing id', () => {
+    it('drops entries with an unknown label or a missing id, and keeps unlabelled ones', () => {
         const json = JSON.stringify([
-            { id: 'BKT-101', etiqueta: 'agent:explore' },
-            { id: 'BKT-102', etiqueta: 'ready-to-implement' },
+            { id: 'BKT-101' },
+            { id: 'BKT-102', etiqueta: 'agent:explore' },
             { etiqueta: 'agent:blocked' },
             { id: 'BKT-103', etiqueta: 'agent:blocked', cerrado: 'yes', exploracion: 3 },
         ]);
         expect(parseBoardState(json)).toEqual([
-            { id: 'BKT-101', etiqueta: 'agent:explore', cerrado: false },
+            { id: 'BKT-101', cerrado: false },
             { id: 'BKT-103', etiqueta: 'agent:blocked', cerrado: false },
         ]);
     });

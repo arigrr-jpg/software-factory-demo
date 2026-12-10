@@ -3,7 +3,6 @@ id: BKT-104
 tipo: chore
 prioridad: media
 temas: [accesibilidad, outer-loop]
-etiqueta: agent:explore
 ---
 
 # Contraste AAA

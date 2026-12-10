@@ -1,10 +1,12 @@
 // Shared by the board page and its client script: no Node APIs here.
 
-export const TICKET_LABELS = ['agent:explore', 'agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement'] as const;
+// A ticket starts without a label: running the explorer agent is what
+// `agent:explore` does on GitHub.
+export const TICKET_LABELS = ['agent:in-progress', 'needs-a-human', 'agent:blocked', 'agent:implement'] as const;
 export type TicketLabel = (typeof TICKET_LABELS)[number];
 
 export const BOARD_COLUMNS = [
-    { id: 'explorar', label: 'Explorar' },
+    { id: 'sin-explorar', label: 'Sin explorar' },
     { id: 'necesita-persona', label: 'Necesita persona' },
     { id: 'bloqueado', label: 'Bloqueado' },
     { id: 'listo', label: 'Listo para implementar' },
@@ -14,7 +16,6 @@ export const BOARD_COLUMNS = [
 export type BoardColumn = (typeof BOARD_COLUMNS)[number]['id'];
 
 const COLUMN_BY_LABEL: Record<TicketLabel, BoardColumn> = {
-    'agent:explore': 'explorar',
     'agent:in-progress': 'en-curso',
     'needs-a-human': 'necesita-persona',
     'agent:blocked': 'bloqueado',
@@ -23,7 +24,7 @@ const COLUMN_BY_LABEL: Record<TicketLabel, BoardColumn> = {
 
 export interface TicketState {
     id: string;
-    etiqueta: TicketLabel;
+    etiqueta?: TicketLabel;
     cerrado: boolean;
     duplicado_de?: string;
     exploracion?: string;
@@ -33,7 +34,8 @@ export const BOARD_STORAGE_KEY = 'bkt-tablero';
 export const BOARD_HASH_PREFIX = '#estado=';
 
 export function ticketColumn(state: Pick<TicketState, 'etiqueta' | 'cerrado'>): BoardColumn {
-    return state.cerrado ? 'hecho' : COLUMN_BY_LABEL[state.etiqueta];
+    if (state.cerrado) return 'hecho';
+    return state.etiqueta ? COLUMN_BY_LABEL[state.etiqueta] : 'sin-explorar';
 }
 
 function isTicketLabel(value: unknown): value is TicketLabel {
@@ -43,8 +45,10 @@ function isTicketLabel(value: unknown): value is TicketLabel {
 function toTicketState(value: unknown): TicketState | undefined {
     if (typeof value !== 'object' || value === null) return undefined;
     const raw = value as Record<string, unknown>;
-    if (typeof raw.id !== 'string' || !isTicketLabel(raw.etiqueta)) return undefined;
-    const state: TicketState = { id: raw.id, etiqueta: raw.etiqueta, cerrado: raw.cerrado === true };
+    if (typeof raw.id !== 'string') return undefined;
+    if (raw.etiqueta !== undefined && !isTicketLabel(raw.etiqueta)) return undefined;
+    const state: TicketState = { id: raw.id, cerrado: raw.cerrado === true };
+    if (raw.etiqueta !== undefined) state.etiqueta = raw.etiqueta;
     if (typeof raw.duplicado_de === 'string') state.duplicado_de = raw.duplicado_de;
     if (typeof raw.exploracion === 'string') state.exploracion = raw.exploracion;
     return state;

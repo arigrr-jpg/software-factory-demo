@@ -3,7 +3,6 @@ id: BKT-101
 tipo: feature
 prioridad: media
 temas: [ahorro, plan]
-etiqueta: agent:explore
 ---
 
 # Huchas de ahorro

@@ -12,7 +12,7 @@ const tickets = defineCollection({
         tipo: z.enum(TICKET_TYPES),
         prioridad: z.enum(TICKET_PRIORITIES),
         temas: z.array(z.string()).default([]),
-        etiqueta: z.enum(TICKET_LABELS),
+        etiqueta: z.enum(TICKET_LABELS).optional(),
         cerrado: z.boolean().default(false),
         duplicado_de: z.string().regex(/^BKT-\d+$/).optional(),
     }),
