@@ -64,7 +64,7 @@ describe('fileFeedbackIssue', () => {
             '--repo', 'acme/toys',
             '--title', 'Bug',
             '--body', '_Sent from the feedback button on `/accounts/1`._\n\nBroke\n',
-            '--label', 'agent:explore',
+            '--label', 'agent:triage',
         ]);
     });
 

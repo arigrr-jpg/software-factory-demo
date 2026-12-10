@@ -1,1 +1,0 @@
-../../.github/agents/explorer.agent.md

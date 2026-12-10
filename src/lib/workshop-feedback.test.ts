@@ -117,7 +117,7 @@ describe('handleWorkshopFeedback', () => {
         expect(github.calls[0].url).toBe('https://api.github.com/repos/acme/toys/issues');
         expect(new Headers(github.calls[0].init.headers).get('Authorization')).toBe('Bearer test-token');
         const sent = JSON.parse(String(github.calls[0].init.body));
-        expect(sent).toMatchObject({ title: 'Exportar movimientos', labels: ['agent:explore'] });
+        expect(sent).toMatchObject({ title: 'Exportar movimientos', labels: ['agent:triage'] });
         expect(sent.body).toContain('Propuesta de **Lucía Pérez** desde `/cards`');
         expect(sent.body).not.toContain('naranja-42');
     });

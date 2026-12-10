@@ -1,7 +1,7 @@
 /**
  * Dev-only feedback: files what someone types into the feedback dialog as a
  * GitHub issue on origin's repo, by running `gh issue create` as whoever ran
- * `gh auth login`. The `agent:explore` label starts agent-explore.yml.
+ * `gh auth login`. The `agent:triage` label starts agent-triage.yml.
  *
  * Pure logic with an injectable `run`, so tests never call git or gh.
  */
@@ -19,7 +19,7 @@ export type FeedbackResult =
     | { status: 201; issueUrl: string }
     | { status: 400 | 500; error: string };
 
-export const FEEDBACK_LABEL = 'agent:explore';
+export const FEEDBACK_LABEL = 'agent:triage';
 const MAX_TITLE = 200;
 export const MAX_DESCRIPTION = 20000;
 

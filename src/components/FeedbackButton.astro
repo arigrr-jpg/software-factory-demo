@@ -1,8 +1,8 @@
 ---
 /**
  * "Proponer cambio": AppNav renders it as the last menu item. What the person
- * types becomes a GitHub issue labelled `agent:explore`, which starts the
- * Explore phase.
+ * types becomes a GitHub issue labelled `agent:triage`, which starts the
+ * triage phase.
  *
  * - `dev` (`astro dev`): posts to the dev server's /__feedback, which runs
  *   `gh issue create` as you, on origin's repo.
@@ -22,7 +22,7 @@ const { mode } = Astro.props;
 const workshop = mode === 'workshop';
 const endpoint = workshop ? '/api/feedback' : '/__feedback';
 
-const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory la explora'];
+const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory hace el triaje'];
 
 /** One-click examples that prefill the form so participants can try the factory fast. */
 const examples = [
@@ -77,7 +77,7 @@ const field =
             <div class="min-w-0 flex-1">
                 <h2 id="feedback-heading" class="text-xl font-bold tracking-tight">Propón un cambio a BKT Bank</h2>
                 <p class="mt-1 text-sm text-slate-400">
-                    Tu idea se convierte en un issue de GitHub y la software factory la recoge en la phase Explore.
+                    Tu idea se convierte en un issue de GitHub y la software factory la recoge en la phase Triaje.
                 </p>
             </div>
             <button
@@ -202,7 +202,7 @@ const field =
                 <div class="rounded-2xl border border-dashed border-white/20 p-4 transition" data-feedback-preview>
                     <p class="text-xs text-slate-400">Issue nuevo</p>
                     <p data-preview-title class="mt-1 break-words font-semibold text-slate-400">Tu título aparecerá aquí<span class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-orange-500 align-middle" aria-hidden="true"></span></p>
-                    <span class="mt-2 inline-flex items-center rounded-full border border-orange-500/40 px-2 py-0.5 text-xs font-medium text-orange-400">agent:explore</span>
+                    <span class="mt-2 inline-flex items-center rounded-full border border-orange-500/40 px-2 py-0.5 text-xs font-medium text-orange-400">agent:triage</span>
                     {workshop && <p data-preview-author class="mt-3 text-xs text-slate-400">Propuesta de <span class="font-medium text-white">…</span></p>}
                     <p data-preview-description class="mt-3 line-clamp-6 whitespace-pre-line break-words text-sm text-slate-300"></p>
                 </div>

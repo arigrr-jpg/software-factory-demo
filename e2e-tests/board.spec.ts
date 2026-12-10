@@ -15,15 +15,16 @@ test.describe('Ticket board (astro dev)', () => {
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
     });
 
-    test('opens a ticket in a dialog and copies it for the agent', async ({ page, context }) => {
+    test('opens a ticket in a dialog and copies its prompt for the agent', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/tablero');
         await page.getByTestId('ticket-BKT-103').click();
         const dialog = page.getByTestId('dialog-BKT-103');
         await expect(dialog.getByRole('heading', { name: 'Bug: IBAN mal agrupado' })).toBeVisible();
+        await expect(dialog.getByTestId('prompt-BKT-103')).toHaveText('Usa el agente planner para planificar el ticket BKT-103');
         await dialog.getByTestId('copy-BKT-103').click();
         await expect(dialog.getByRole('status')).toHaveText('Copiado');
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Ticket BKT-103\n\n# Bug: IBAN mal agrupado\n/);
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Usa el agente planner para planificar el ticket BKT-103');
         await dialog.getByRole('button', { name: 'Cerrar' }).click();
         await expect(dialog).toBeHidden();
     });
