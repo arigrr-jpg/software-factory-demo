@@ -2,7 +2,7 @@
 id: BKT-101
 tipo: chore
 temas: [triaje]
-estado: todo
+estado: done
 prompt: Usa el agente triager para hacer el triaje del Backlog
 ---
 

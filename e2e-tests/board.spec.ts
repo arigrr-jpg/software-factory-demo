@@ -6,8 +6,8 @@ test.describe('Ticket board', () => {
         await page.goto('/');
         await page.getByTestId('footer-board-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Kanban board' })).toBeVisible();
-        await expect(page.getByTestId('column-todo').getByTestId('ticket-BKT-101')).toBeVisible();
-        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-102')).toBeVisible();
+        await expect(page.getByTestId('column-done').getByTestId('ticket-BKT-101')).toBeVisible();
+        await expect(page.getByTestId('column-todo').getByTestId('ticket-BKT-102')).toBeVisible();
         await expect(page.getByTestId('column-in-review')).toBeVisible();
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
     });
@@ -15,23 +15,21 @@ test.describe('Ticket board', () => {
     test('opens a ticket in a dialog and copies its prompt for the agent', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/tablero');
-        await page.getByTestId('ticket-BKT-101').click();
-        const dialog = page.getByTestId('dialog-BKT-101');
-        await expect(dialog.getByTestId('prompt-BKT-101')).toHaveText('Usa el agente triager para hacer el triaje del Backlog');
-        await dialog.getByTestId('copy-BKT-101').click();
+        await page.getByTestId('ticket-BKT-103').click();
+        const dialog = page.getByTestId('dialog-BKT-103');
+        await expect(dialog.getByRole('heading', { name: 'El IBAN se muestra en bloques de tres caracteres' })).toBeVisible();
+        await expect(dialog.getByTestId('prompt-BKT-103')).toHaveText('Usa el agente implementer para implementar el ticket BKT-103');
+        await dialog.getByTestId('copy-BKT-103').click();
         await expect(dialog.getByRole('status')).toHaveText('Copiado');
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Usa el agente triager para hacer el triaje del Backlog');
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Usa el agente implementer para implementar el ticket BKT-103');
         await dialog.getByRole('button', { name: 'Cerrar' }).click();
         await expect(dialog).toBeHidden();
     });
 
-    test('shows no prompt for a Backlog ticket, which waits for the triage', async ({ page }) => {
+    test('sends a ticket with open questions to the planner', async ({ page }) => {
         await page.goto('/tablero');
-        await page.getByTestId('ticket-BKT-103').click();
-        const dialog = page.getByTestId('dialog-BKT-103');
-        await expect(dialog.getByRole('heading', { name: 'El IBAN se muestra en bloques de tres caracteres' })).toBeVisible();
-        await expect(dialog.getByTestId('prompt-BKT-103')).toHaveCount(0);
-        await expect(dialog.getByTestId('copy-BKT-103')).toHaveCount(0);
+        await page.getByTestId('ticket-BKT-102').click();
+        await expect(page.getByTestId('prompt-BKT-102')).toHaveText('Usa el agente planner para planificar el ticket BKT-102');
     });
 
     for (const theme of ['dark', 'light'] as const) {
