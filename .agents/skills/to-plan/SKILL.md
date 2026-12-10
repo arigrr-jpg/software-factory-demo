@@ -57,7 +57,7 @@ Get ahead of any challenges you might run into while achieving the requested tas
 
 The intent of this skill is to not overwhelm the user with background info / alternative choices for every proposal, but to have this information available should they want to read it.
 
-We have two presentation options. Use the preferred technique only if your instructions or available skills describe a specific way to embed an HTML file in your reply, such as an `inline-content:` image reference or a `visualize` skill. Otherwise, use the fallback technique.
+We have two presentation options. Use the preferred technique only if your instructions or available skills describe a specific way to embed an HTML file in your reply, such as an `inline-content:` image reference, a `visualize` skill or an `html_render` tool (T3 Code; load it first if it is deferred, and style the page with the host's theme variables). Otherwise, use the fallback technique.
 
 Never put `<details>` or any other HTML directly in your reply text. No host you run in is guaranteed to render it.
 
