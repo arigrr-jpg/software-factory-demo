@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BOARD_COLUMNS, resolveExercisesDir, splitRenderedTicket, ticketPrompt, ticketTitle } from './tickets';
+import { BOARD_COLUMNS, hasOpenQuestions, resolveExercisesDir, splitRenderedTicket, ticketPrompt, ticketTitle } from './tickets';
 
 describe('BOARD_COLUMNS', () => {
     it('follows the Jira Kanban board', () => {
@@ -44,13 +44,40 @@ describe('splitRenderedTicket', () => {
     });
 });
 
-describe('ticketPrompt', () => {
-    it('uses the ticket\'s own prompt', () => {
-        expect(ticketPrompt('BKT-101', '  Usa el agente triager para hacer el triaje del Backlog \n')).toBe('Usa el agente triager para hacer el triaje del Backlog');
+const withQuestions = '# T\n\n## Triaje\n\n`agent:implement`\n\n### Preguntas abiertas\n\n1. ¿Qué formato?\n';
+
+describe('hasOpenQuestions', () => {
+    it('finds questions listed under the triage', () => {
+        expect(hasOpenQuestions(withQuestions)).toBe(true);
     });
 
-    it('asks the planner to plan the ticket by default', () => {
-        expect(ticketPrompt('BKT-103')).toBe('Usa el agente planner para planificar el ticket BKT-103');
-        expect(ticketPrompt('BKT-103', '  ')).toBe('Usa el agente planner para planificar el ticket BKT-103');
+    it('is false without a triage, without the heading or with an empty list', () => {
+        expect(hasOpenQuestions('# T\n\n### Preguntas abiertas\n\n1. ¿Fuera del triaje?')).toBe(false);
+        expect(hasOpenQuestions('# T\n\n## Triaje\n\n`agent:implement`')).toBe(false);
+        expect(hasOpenQuestions('# T\n\n## Triaje\n\n### Preguntas abiertas\n\n### Respuestas\n\n1. Sí')).toBe(false);
+        expect(hasOpenQuestions('# T\n\n## Triaje\n\n### Preguntas abiertas\n\n1. Ninguna: el formato es el estándar.')).toBe(false);
+    });
+});
+
+describe('ticketPrompt', () => {
+    it('has none in the Backlog, which waits for the triage', () => {
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'backlog', body: withQuestions })).toBeUndefined();
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'backlog', prompt: 'Algo', body: '' })).toBeUndefined();
+    });
+
+    it('uses the ticket\'s own prompt', () => {
+        expect(ticketPrompt({ id: 'BKT-101', estado: 'todo', prompt: '  Usa el agente triager para hacer el triaje del Backlog \n', body: '' })).toBe(
+            'Usa el agente triager para hacer el triaje del Backlog',
+        );
+    });
+
+    it('sends a ticket with open questions to the planner', () => {
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', prompt: '  ', body: withQuestions })).toBe('Usa el agente planner para planificar el ticket BKT-103');
+    });
+
+    it('sends a ticket without questions to the implementer', () => {
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toBe(
+            'Usa el agente implementer para implementar el ticket BKT-103',
+        );
     });
 });

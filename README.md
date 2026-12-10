@@ -32,7 +32,7 @@ Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos
 
 ### Tablero de tickets
 
-`/tablero` muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero; con `npm run dev` se actualiza al guardarlo, y el build estático (Vercel) lo publica tal como estaba al compilar. Al pulsar un ticket se abre con su triaje, el prompt para Copilot (con el agente que hay que usar) y el botón «Copiar prompt». El agente `triager` hace el triaje: «haz el triaje del ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
+`/tablero` muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero; con `npm run dev` se actualiza al guardarlo, y el build estático (Vercel) lo publica tal como estaba al compilar. Al pulsar un ticket se abre con su triaje, el prompt para Copilot (con el agente que hay que usar) y el botón «Copiar prompt». Los tickets de Backlog no tienen prompt hasta el triaje; en To Do, el prompt usa el agente `planner` si el triaje deja preguntas abiertas y el `implementer` si no. El agente `triager` hace el triaje: «haz el triaje del ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
 
 ## Puesta en marcha
 
