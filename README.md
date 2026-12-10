@@ -6,7 +6,6 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 ```
 ├── contenido/fuentes/   # Resúmenes de artículos, vídeos y transcripciones (teoría en bruto)
-├── docs/presentation/   # Presentación del workshop
 ├── exercises/           # Ejercicios propuestos para los asistentes, que son también los tickets de /tablero
 ├── db/, src/, e2e-tests/  # App BKT Bank
 ├── .sandcastle/         # Scripts y prompts de la software factory
@@ -106,7 +105,7 @@ Este repo es la fuente de verdad del repo del workshop (`bkt-workshop-agentic`, 
 scripts/export-workshop.sh ../bkt-workshop-agentic   # deja el resultado en stage, sin commit
 ```
 
-El script exporta el `HEAD` de este repo: la app va a `app/`; `contenido/`, `docs/presentation/`, `exercises/` y `GLOSARIO.md` mantienen su ruta. Después copia encima `workshop-overlay/`, con los ficheros que en el workshop son distintos (`AGENTS.md`, README, `.github/instructions/`, skills, devcontainer). Lo de la factory (`.sandcastle/`, `api/`, workflows, Vercel) no se exporta, y el botón *Proponer cambio* queda apagado porque el workshop no define `PUBLIC_WORKSHOP_FEEDBACK`.
+El script exporta el `HEAD` de este repo: la app va a `app/`; `contenido/`, `exercises/` y `GLOSARIO.md` mantienen su ruta. Después copia encima `workshop-overlay/`, con los ficheros que en el workshop son distintos (`AGENTS.md`, README, `.github/instructions/`, skills, devcontainer). Lo de la factory (`.sandcastle/`, `api/`, workflows, Vercel) no se exporta, y el botón *Proponer cambio* queda apagado porque el workshop no define `PUBLIC_WORKSHOP_FEEDBACK`.
 
 ## Licencia
 

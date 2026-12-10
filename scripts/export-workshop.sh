@@ -24,7 +24,7 @@ app_paths=(
   GLOSSARY.md playwright.config.ts public src tsconfig.json tsconfig.tsgo.json vitest.config.ts
 )
 # Workshop content: same path in both repos.
-root_paths=(contenido docs/presentation exercises GLOSARIO.md)
+root_paths=(contenido exercises GLOSARIO.md)
 
 if [[ "$src" == "$target" ]]; then
   echo "The target is this repo; pass the workshop repo." >&2

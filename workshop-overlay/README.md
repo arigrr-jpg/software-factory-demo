@@ -8,7 +8,6 @@ Contiene una banca online **ficticia** ("BKT Bank") sobre la que practicar desar
 
 ```
 ├── app/                 # Aplicación BKT Bank (Astro + Tailwind + Drizzle + SQLite)
-├── docs/presentation/   # Presentación del workshop
 ├── exercises/           # Ejercicios propuestos, que son también los tickets del tablero
 ├── .github/             # Instrucciones, skills, agentes y CI
 ├── .claude/             # Skills y agentes para Claude Code (enlaces a .github/)

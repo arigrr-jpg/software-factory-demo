@@ -43,3 +43,7 @@ pnpm-debug.log*
 
 # Local agent worktrees
 .claude/worktrees/
+
+# Personal presentation material, kept only on the author's machine
+docs/presentation/
+docs/preparacion/
