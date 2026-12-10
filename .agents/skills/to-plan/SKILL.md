@@ -3,6 +3,15 @@ name: to-plan
 description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for a plan before coding or runs /to-plan.
 ---
 
+# When the plan is for a ticket
+
+When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), read it first. If its `## Triaje` section ends with `### Preguntas abiertas`, the triager left questions only a person can settle. Those questions replace the proposals: ask them and nothing else, then write the spec.
+
+1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research. Skip a question the ticket's `### Respuestas` already answers. Don't add the reply table.
+2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); assume their intent and ask no follow-up.
+3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear. Update an existing `### Respuestas` instead of adding a second one.
+4. Write the spec with `to-spec`, as if the user had replied `spec`: each answer is a decision, and you settle every other choice yourself (the test seams included) with the most idiomatic option from your research, without asking. Skip the proposal rounds below. Give the user the spec's path and stop, unless they asked to implement too; then continue as after `implement`.
+
 # When the user asks for a plan
 
 - Your goal is to align with the user on a plan on how to achieve the task she is requesting.
@@ -57,7 +66,7 @@ Get ahead of any challenges you might run into while achieving the requested tas
 
 The intent of this skill is to not overwhelm the user with background info / alternative choices for every proposal, but to have this information available should they want to read it.
 
-We have two presentation options. Use the preferred technique only if your instructions or available skills describe a specific way to embed an HTML file in your reply, such as an `inline-content:` image reference or a `visualize` skill. Otherwise, use the fallback technique.
+We have two presentation options. Use the preferred technique only if your instructions or available skills describe a specific way to embed an HTML file in your reply, such as an `inline-content:` image reference, a `visualize` skill or an `html_render` tool (T3 Code; load it first if it is deferred, and style the page with the host's theme variables). Otherwise, use the fallback technique.
 
 Never put `<details>` or any other HTML directly in your reply text. No host you run in is guaranteed to render it.
 

@@ -1,6 +1,6 @@
 # Workshop de desarrollo agéntico · BKT Bank
 
-Repo del workshop: la teoría (`contenido/`), la práctica (`exercises/`) y la app BKT Bank (`app/`), sobre la que trabaja la software factory. Para trabajo dentro de `app/`, sigue `app/AGENTS.md`.
+Repo del workshop: la teoría (`contenido/`, `docs/presentation/`), la práctica (`exercises/`) y la app BKT Bank (`app/`), sobre la que trabaja la software factory. Para trabajo dentro de `app/`, sigue `app/AGENTS.md`.
 
 - Haz commit y push a `main` solo cuando se pida explícitamente; trabaja en una rama.
 - Escribe en español.
@@ -31,5 +31,5 @@ El flujo local son tres agentes en `.github/agents/` (enlazados desde `.claude/a
 
 Los ejercicios de `exercises/` son los tickets del workshop; `BKT-NNN` en un prompt es el ticket con ese `id` en el frontmatter. En su frontmatter, `estado` es la columna del Kanban board, con los nombres de Jira (`backlog`, `todo`, `in-progress`, `in-review`, `done`), y `etiquetas` lleva las etiquetas de la software factory en GitHub (`agent:implement`, `needs-a-human`, `agent:blocked`). Un duplicado lleva además `duplicado_de`. `prompt`, opcional, es lo que copia el botón del tablero para Copilot, con el agente que hay que usar (por defecto, `Usa el agente planner para planificar el ticket BKT-NNN`). Las etiquetas no deciden la columna. El tablero está en `/tablero` con `npm run dev` en `app/`.
 
-- El agente `triager` (`.github/agents/triager.agent.md`, enlazado desde `.opencode/agents/`) hace el triaje de los tickets que le nombres («haz el triaje del ticket BKT-103») o, si no, todos los de `backlog` (lanzarlo equivale a poner `agent:triage` en un issue): agrupa, busca duplicados en el código y pasa cada uno a `todo` con `agent:implement`, `needs-a-human` o `agent:blocked`, y su comentario bajo `## Triaje`. Los duplicados van a `done`.
+- El agente `triager` (`.github/agents/triager.agent.md`, enlazado desde `.opencode/agents/`) hace el triaje de los tickets que le nombres («haz el triaje del ticket BKT-103») o, si no, todos los de `backlog` (lanzarlo equivale a poner `agent:triage` en un issue): agrupa, busca duplicados en el código y pasa cada uno a `todo` con `agent:implement`, `needs-a-human` o `agent:blocked`, y su comentario bajo `## Triaje`. Los duplicados van a `done`. Las capturas van a `app/public/evidencia/` y el tablero las muestra.
 - Al implementar un ticket, pon `estado: in-progress` al empezar, `in-review` cuando el cambio tenga commit y pase a revisión, y `done` al terminar la revisión.

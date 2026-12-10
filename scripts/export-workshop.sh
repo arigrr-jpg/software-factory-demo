@@ -6,7 +6,8 @@
 # Usage: scripts/export-workshop.sh <path-to-workshop-repo>
 #
 # Only tracked files in the workshop repo are replaced, so node_modules and
-# bktbank.db survive. The result is staged, not committed: review it with
+# bktbank.db survive. docs/presentation/ lives only in the workshop repo and is
+# never replaced. The result is staged, not committed: review it with
 # `git diff --cached` and commit it yourself.
 set -euo pipefail
 
@@ -40,7 +41,8 @@ fi
 
 sha=$(git -C "$src" rev-parse --short HEAD)
 
-git -C "$target" rm -rq -- .
+# The presentation is maintained in the workshop repo; keep it.
+git -C "$target" rm -rq -- . ":(exclude)docs/presentation"
 mkdir -p "$target/app"
 git -C "$src" archive HEAD "${app_paths[@]}" | tar -x -C "$target/app"
 git -C "$src" show HEAD:.gitignore > "$target/app/.gitignore"

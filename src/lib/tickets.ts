@@ -2,7 +2,6 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const TICKET_TYPES = ['feature', 'bug', 'chore'] as const;
-export const TICKET_PRIORITIES = ['alta', 'media', 'baja'] as const;
 
 // The board's columns, as in Jira's Kanban board. A ticket moves through
 // them; its labels say what to do with it and never pick the column.
