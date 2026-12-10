@@ -5,12 +5,12 @@ description: Aligns with the user on what to build and how before any code chang
 
 # When the plan is for a ticket
 
-When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), read it first. If its `## Triaje` section ends with `### Preguntas abiertas`, the triager left questions only a person can settle, and they come before any proposal:
+When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), read it first. If its `## Triaje` section ends with `### Preguntas abiertas`, the triager left questions only a person can settle. Those questions replace the proposals: ask them and nothing else, then write the spec.
 
-1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research or proposals. Skip a question the ticket's `### Respuestas` already answers. Ask nothing else in that message, and don't add the reply table.
-2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); if an answer is unclear or one is missing, ask only about that one.
+1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research. Skip a question the ticket's `### Respuestas` already answers. Don't add the reply table.
+2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); assume their intent and ask no follow-up.
 3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear. Update an existing `### Respuestas` instead of adding a second one.
-4. Continue with the plan below. Each answer is a decision: build on it and don't propose it again.
+4. Write the spec with `to-spec`, as if the user had replied `spec`: each answer is a decision, and you settle every other choice yourself (the test seams included) with the most idiomatic option from your research, without asking. Skip the proposal rounds below. Give the user the spec's path and stop, unless they asked to implement too; then continue as after `implement`.
 
 # When the user asks for a plan
 
