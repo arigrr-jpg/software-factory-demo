@@ -1,6 +1,6 @@
 # Workshop de desarrollo agéntico · BKT Bank
 
-Repo del workshop: la teoría (`contenido/`), la práctica (`exercises/`) y la app BKT Bank (`app/`), sobre la que trabaja la software factory. Para trabajo dentro de `app/`, sigue `app/AGENTS.md`.
+Repo del workshop: la teoría (`contenido/`, `docs/presentation/`), la práctica (`exercises/`) y la app BKT Bank (`app/`), sobre la que trabaja la software factory. Para trabajo dentro de `app/`, sigue `app/AGENTS.md`.
 
 - Haz commit y push a `main` solo cuando se pida explícitamente; trabaja en una rama.
 - Escribe en español.
