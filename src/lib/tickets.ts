@@ -48,9 +48,29 @@ export function splitRenderedTicket(html: string): { description: string; triage
 }
 
 /**
- * The prompt a participant runs in the agent for a ticket: its own `prompt`
- * from the frontmatter, or else one that asks Copilot's planner agent to plan it.
+ * True when the ticket's triage lists questions under `### Preguntas abiertas`.
+ * A lone item that starts with "Ninguna" is the triager saying there are none.
  */
-export function ticketPrompt(id: string, prompt?: string): string {
-    return prompt?.trim() || `Usa el agente planner para planificar el ticket ${id}`;
+export function hasOpenQuestions(body: string): boolean {
+    const triage = body.split(new RegExp(`^##\\s+${TRIAGE_HEADING}\\s*$`, 'm'))[1];
+    const questions = triage?.split(/^###\s+Preguntas abiertas\s*$/m)[1];
+    if (questions === undefined) return false;
+    const list = questions.split(/^#{1,3}\s/m)[0];
+    const items = list.match(/^\s*(?:\d+\.|[-*])\s+\S.*$/gm) ?? [];
+    return items.some((item) => !/^\s*(?:\d+\.|[-*])\s+Ninguna\b/i.test(item));
+}
+
+/**
+ * The prompt a participant runs in the agent for a ticket. A Backlog ticket
+ * has none: it waits for the triage. After that, the ticket's own `prompt`
+ * from the frontmatter wins; otherwise a ticket with open questions goes to
+ * the planner, which asks them, and one without goes straight to the implementer.
+ */
+export function ticketPrompt(ticket: { id: string; estado: TicketStatus; prompt?: string; body: string }): string | undefined {
+    if (ticket.estado === 'backlog') return undefined;
+    const own = ticket.prompt?.trim();
+    if (own) return own;
+    return hasOpenQuestions(ticket.body)
+        ? `Usa el agente planner para planificar el ticket ${ticket.id}`
+        : `Usa el agente implementer para implementar el ticket ${ticket.id}`;
 }
