@@ -1,16 +1,20 @@
 ---
 id: BKT-103
 tipo: bug
-prioridad: alta
 temas: [iban, tests]
 estado: backlog
 ---
 
-# Bug: IBAN mal agrupado
+# El IBAN se muestra en bloques de tres caracteres
 
-En la portada y en `/accounts/[id]`, el IBAN aparece en bloques de tres caracteres (`ES0 001 820 …`) en lugar de cuatro (`ES00 0182 …`).
+**Pasos**
+1. Abre la portada.
+2. Mira el IBAN de cualquier cuenta. Pasa lo mismo en la ficha de la cuenta.
+
+**Resultado actual**: `ES0 001 820 000 …`
+
+**Resultado esperado**: `ES00 0182 0000 …`, en bloques de cuatro, como en los recibos y en cualquier otro banco.
 
 **Criterios**
-- Corrige `formatIban` en `src/lib/money.ts`.
-- Añade un test unitario de regresión que falle antes del arreglo.
-- Cambio mínimo: sin tocar otros ficheros salvo el test.
+- El IBAN aparece en bloques de cuatro en todas las pantallas.
+- Un test cubre el formato para que no vuelva a pasar.

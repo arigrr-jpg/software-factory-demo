@@ -17,7 +17,7 @@ test.describe('Ticket board', () => {
         await page.goto('/tablero');
         await page.getByTestId('ticket-BKT-103').click();
         const dialog = page.getByTestId('dialog-BKT-103');
-        await expect(dialog.getByRole('heading', { name: 'Bug: IBAN mal agrupado' })).toBeVisible();
+        await expect(dialog.getByRole('heading', { name: 'El IBAN se muestra en bloques de tres caracteres' })).toBeVisible();
         await expect(dialog.getByTestId('prompt-BKT-103')).toHaveText('Usa el agente planner para planificar el ticket BKT-103');
         await dialog.getByTestId('copy-BKT-103').click();
         await expect(dialog.getByRole('status')).toHaveText('Copiado');
