@@ -20,7 +20,9 @@ El vocabulario de dominio de la app (cuentas, movimientos, tarjetas) va en el gl
 
 `contenido/fuentes/<slug>.md` guarda un resumen por fuente (artículo, vídeo o transcripción): enlace, autor, fecha, resumen en nuestras palabras y los términos del glosario que introduce. Cita como mucho frases cortas; el texto íntegro de la fuente se queda fuera del repo.
 
-## Plan y spec
+## Plan, spec e implementación
 
-- `to-plan` (`.github/skills/to-plan`) acuerda el plan con propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan.
-- Ambas respuestas invocan `to-spec` (`.github/skills/to-spec`), que escribe la spec en español en `.scratch/<feature>/spec.md` (ignorado por git). Con `implement`, el agente implementa después a partir de la spec.
+El flujo local son tres agentes en `.github/agents/` (enlazados desde `.claude/agents`). La sesión arranca con `planner`, el único que habla con la persona:
+
+- `planner` acuerda el plan con `to-plan` (`.github/skills/to-plan`): propuestas numeradas antes de tocar código. Responder `spec` o `implement` cierra el plan, y `planner` escribe la spec con `to-spec` (`.github/skills/to-spec`) en español en `.scratch/<feature>/spec.md` (ignorado por git).
+- Con `implement`, `planner` lanza el subagente `implementer`, que construye la spec en una rama y hace commit con los checks en verde, y después el subagente `reviewer`, que revisa con `code-review` (`.github/skills/code-review`), corrige lo que nadie tiene que decidir y devuelve solo las decisiones.

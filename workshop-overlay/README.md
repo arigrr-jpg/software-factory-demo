@@ -10,8 +10,8 @@ Contiene una banca online **ficticia** ("BKT Bank") sobre la que practicar desar
 ├── app/                 # Aplicación BKT Bank (Astro + Tailwind + Drizzle + SQLite)
 ├── docs/presentation/   # Presentación del workshop
 ├── exercises/           # Ejercicios propuestos para los asistentes
-├── .github/             # Instrucciones, skills y CI
-├── .claude/             # Skills para Claude Code (enlace a .github/skills)
+├── .github/             # Instrucciones, skills, agentes y CI
+├── .claude/             # Skills y agentes para Claude Code (enlaces a .github/)
 ├── .devcontainer/
 ├── GLOSARIO.md          # Vocabulario canónico del workshop
 ├── AGENTS.md            # Instrucciones para agentes (CLAUDE.md lo importa)
@@ -51,9 +51,12 @@ npm run dev        # http://localhost:4321 (migra y puebla la BD antes)
 
 Si `test:e2e` falla con "exited early", ejecuta `npx astro preview stop`.
 
-## Del plan a la spec
+## Del plan al código
 
-Planifica con `/to-plan`: el agente propone decisiones numeradas y tú las aceptas o eliges alternativas. Cuando el plan esté cerrado, responde `spec` para escribir la spec en `.scratch/<feature>/spec.md`, o `implement` para escribirla e implementarla a continuación. La spec la escribe la skill `to-spec`, en español.
+Arranca la sesión con el agente `planner`: `claude --agent planner` en Claude Code, o `/agent` en Copilot CLI. El `planner` propone decisiones numeradas con la skill `to-plan` y tú las aceptas o eliges alternativas. Cuando el plan esté cerrado:
+
+- `spec`: el `planner` escribe la spec en español en `.scratch/<feature>/spec.md` con la skill `to-spec` y para.
+- `implement`: escribe la spec y lanza dos subagentes: `implementer`, que la construye en una rama con tests y commits, y `reviewer`, que la revisa, corrige lo que nadie tiene que decidir y te devuelve solo las decisiones.
 
 ## Páginas
 

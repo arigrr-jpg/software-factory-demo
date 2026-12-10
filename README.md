@@ -11,6 +11,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 ├── db/, src/, e2e-tests/  # App BKT Bank
 ├── .sandcastle/         # Scripts y prompts de la software factory
 ├── .agents/skills/      # Skills que usan los agentes de la factory (y to-plan, para planificar)
+├── .agents/agents/      # Agentes del flujo local: planner, implementer, reviewer
 ├── docs/agents/         # Configuración de las skills de mattpocock (to-spec escribe en .scratch/)
 ├── GLOSARIO.md          # Vocabulario canónico del workshop
 ├── GLOSSARY.md          # Vocabulario de dominio de la app (lo leen los agentes)
@@ -70,7 +71,7 @@ Los agentes hacen commit a través de un hook de husky que ejecuta `npm run chec
 - **En desarrollo** (`npm run dev`): crea el issue en el repo de `origin` con tu login de `gh` (necesita `gh auth login`). Es un middleware del servidor de Vite (`src/lib/feedback-dev-server.ts`): no forma parte de `npm run build`, solo acepta peticiones desde localhost y permite un issue cada 10 segundos.
 - **En el workshop, desplegado en Vercel**: los participantes no necesitan cuenta de GitHub. Escriben su nombre y el código del workshop, y la Vercel Function `api/feedback.ts` crea el issue con un token que solo vive en el servidor (lógica y límites en `src/lib/workshop-feedback.ts`).
 
-**De un plan a una spec.** Planifica con `/to-plan` y, cuando el plan esté cerrado, responde `spec` (o `implement` para implementarla después): la skill `to-spec` escribe la spec en español en `.scratch/<feature>/spec.md`. Arrastra ese fichero al formulario de *Proponer cambio* (o usa *Cargar .md*): el primer `# título` rellena el título y el resto, la descripción. Para que la cola de `agent:implement-spec` la trabaje, añade esa etiqueta al issue a mano.
+**De un plan a una spec.** Arranca la sesión con el agente `planner` (`claude --agent planner`): planifica con la skill `to-plan` y, cuando el plan esté cerrado, responde `spec` o `implement`. En los dos casos el `planner` escribe la spec en español en `.scratch/<feature>/spec.md` con la skill `to-spec`. Con `implement`, además lanza el subagente `implementer`, que la construye en una rama, y después el `reviewer`, que la revisa, corrige lo que nadie tiene que decidir y te devuelve solo las decisiones. Arrastra ese fichero al formulario de *Proponer cambio* (o usa *Cargar .md*): el primer `# título` rellena el título y el resto, la descripción. Para que la cola de `agent:implement-spec` la trabaje, añade esa etiqueta al issue a mano.
 
 Para desplegarlo en Vercel:
 
