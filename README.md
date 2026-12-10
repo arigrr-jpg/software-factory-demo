@@ -7,7 +7,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 ```
 ├── contenido/fuentes/   # Resúmenes de artículos, vídeos y transcripciones (teoría en bruto)
 ├── docs/presentation/   # Presentación del workshop
-├── exercises/           # Ejercicios propuestos para los asistentes
+├── exercises/           # Ejercicios propuestos para los asistentes, que son también los tickets de /tablero
 ├── db/, src/, e2e-tests/  # App BKT Bank
 ├── .sandcastle/         # Scripts y prompts de la software factory
 ├── .agents/skills/      # Skills que usan los agentes de la factory (y lplan, para planificar)
@@ -28,7 +28,11 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros.
 
-Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`.
+Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets del workshop.
+
+### Tablero de tickets
+
+`/tablero` muestra los ejercicios de `exercises/` como tickets, en columnas según su `etiqueta` (las mismas de la software factory). En `npm run dev` el estado sale del frontmatter de cada fichero y se actualiza al guardarlo; el agente `explorer` hace el triaje (agrupa, busca duplicados, explora el código) y cambia las etiquetas. El enlace «Llevar este estado al tablero desplegado» abre el tablero de Vercel con ese estado, que se guarda en el `localStorage` del navegador. La URL del tablero desplegado sale de `PUBLIC_BOARD_URL` (por defecto `https://software-factory-demo.vercel.app`).
 
 ## Puesta en marcha
 

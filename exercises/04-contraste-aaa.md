@@ -1,3 +1,11 @@
+---
+id: BKT-104
+tipo: chore
+prioridad: media
+temas: [accesibilidad, outer-loop]
+etiqueta: agent:explore
+---
+
 # Contraste AAA
 
 La app cumple WCAG 2.1 AA: el suite de axe pasa sin violaciones en ambos modos. Con la regla de contraste reforzado de AAA (`color-contrast-enhanced`, 7:1 para texto normal) fallan unos 160 elementos: 63 en modo oscuro y 99 en modo claro, en todas las páginas. Deja que el agente baje esa cifra en un outer loop hasta llegar a cero.

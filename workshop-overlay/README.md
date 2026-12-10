@@ -9,9 +9,10 @@ Contiene una banca online **ficticia** ("BKT Bank") sobre la que practicar desar
 ```
 ├── app/                 # Aplicación BKT Bank (Astro + Tailwind + Drizzle + SQLite)
 ├── docs/presentation/   # Presentación del workshop
-├── exercises/           # Ejercicios propuestos para los asistentes
+├── exercises/           # Ejercicios propuestos, que son también los tickets del tablero
 ├── .github/             # Instrucciones, skills y CI
 ├── .claude/             # Skills para Claude Code (enlace a .github/skills)
+├── .opencode/agents/    # Agentes para opencode (enlaces a .github/agents)
 ├── .devcontainer/
 ├── GLOSARIO.md          # Vocabulario canónico del workshop
 ├── AGENTS.md            # Instrucciones para agentes (CLAUDE.md lo importa)
@@ -55,11 +56,20 @@ Si `test:e2e` falla con "exited early", ejecuta `npx astro preview stop`.
 
 Planifica con `/lplan`: el agente propone decisiones numeradas y tú las aceptas o eliges alternativas. Cuando el plan esté cerrado, responde `spec` para escribir la spec en `.scratch/<feature>/spec.md`, o `implement` para escribirla e implementarla a continuación. La spec la escribe la skill `to-spec`, en español.
 
+## Tickets y tablero
+
+Los ejercicios de `exercises/` son tickets. Arranca la app (`npm run dev` en `app/`) y abre `http://localhost:4321/tablero` junto a la app en `http://localhost:4321/`.
+
+1. Pide al agente `explorer` (Copilot o opencode) que explore los tickets. Hace el mismo triaje que la software factory: agrupa, busca duplicados en el código y deja cada ticket en *Listo para implementar*, *Necesita persona* o *Bloqueado*, con su comentario de exploración.
+2. Coge un ticket de *Listo para implementar*, pulsa «Copiar para el agente» y dáselo a tu agente. Pasa a *En curso* y, con el commit, a *Hecho*.
+3. «Llevar este estado al tablero desplegado» abre el tablero de Vercel con tu estado, guardado en tu navegador.
+
 ## Páginas
 
 - `/` Posición global (cuentas y saldo total)
 - `/accounts/[id]` Detalle de cuenta y movimientos
 - `/cards` Tarjetas
 - `/about`
+- `/tablero` Tablero de tickets del workshop
 
 > Aplicación solo con fines formativos; no es un ejemplo de aplicación bancaria de producción.

@@ -1,0 +1,21 @@
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { TICKET_LABELS } from './lib/ticket-state';
+import { resolveExercisesDir, TICKET_PRIORITIES, TICKET_TYPES } from './lib/tickets';
+
+// The workshop exercises, shown as tickets on /tablero.
+const tickets = defineCollection({
+    loader: glob({ pattern: '[0-9]*.md', base: resolveExercisesDir(process.cwd()) ?? 'exercises' }),
+    schema: z.object({
+        id: z.string().regex(/^BKT-\d+$/),
+        tipo: z.enum(TICKET_TYPES),
+        prioridad: z.enum(TICKET_PRIORITIES),
+        temas: z.array(z.string()).default([]),
+        etiqueta: z.enum(TICKET_LABELS),
+        cerrado: z.boolean().default(false),
+        duplicado_de: z.string().regex(/^BKT-\d+$/).optional(),
+    }),
+});
+
+export const collections = { tickets };
