@@ -12,6 +12,10 @@ _Evitar_: consulta, petición
 Un modelo que usa herramientas por su cuenta hasta terminar una tarea.
 _Evitar_: agent, bot, asistente
 
+**Subagente**:
+Un agente que otro agente lanza con una tarea, su propio contexto y sin conversación con la persona; devuelve solo el resultado.
+_Evitar_: subagent, agente hijo, worker
+
 **Inner loop**:
 El ciclo propio del agente: decide, usa una herramienta, mira el resultado y repite.
 _Evitar_: bucle interno, agent loop
@@ -35,14 +39,14 @@ La página `/tablero` que muestra los tickets de `exercises/` en las columnas de
 _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
 **Phase**:
-Un paso de la software factory con una sola responsabilidad; en la práctica se ejecuta a mano como skill y en la demo la dispara una etiqueta.
+Un paso de la software factory con una sola responsabilidad; en la práctica la ejecuta un agente local (`planner`, `implementer` o `reviewer`) y en la demo la dispara una etiqueta.
 _Provisional_
 _Evitar_: rol, etapa
 
 ## Planificación
 
 **Plan**:
-El acuerdo entre la persona y el agente sobre qué construir y cómo, antes de escribir código; en la práctica sale de la skill `lplan` como propuestas numeradas que la persona acepta.
+El acuerdo entre la persona y el agente sobre qué construir y cómo, antes de escribir código; en la práctica sale del agente `planner`, que usa la skill `to-plan`, como propuestas numeradas que la persona acepta.
 _Provisional_
 _Evitar_: diseño, propuesta
 

@@ -40,3 +40,6 @@ pnpm-debug.log*
 
 # Local specs written by the to-spec skill (docs/agents/issue-tracker.md)
 .scratch/
+
+# Local agent worktrees
+.claude/worktrees/

@@ -1,9 +1,9 @@
 ---
-name: lplan
-description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for an lplan (Lucas plan).
+name: to-plan
+description: Aligns with the user on what to build and how before any code changes, presenting each choice as a numbered proposal. Use when the user asks for a plan before coding or runs /to-plan.
 ---
 
-# When the users asks for an lplan
+# When the user asks for a plan
 
 - Your goal is to align with the user on a plan on how to achieve the task she is requesting.
 
@@ -44,14 +44,14 @@ Get ahead of any challenges you might run into while achieving the requested tas
   | `accept, but I don't know about 4..` | Accepts only proposals 1, 2, and 3. Assumes you have not read 5, 6, or 7. |
   | `3b` | Accepts 1 and 2, rejects 3, and chooses alternative 3b instead. Assumes you have not read 4, 5, or 6. |
   | `spec` | Accepts all proposals, writes the spec with `to-spec` and stops. |
-  | `implement` | Accepts all proposals, writes the spec with `to-spec`, then implements from it. |
+  | `implement` | Accepts all proposals, writes the spec with `to-spec`, then the `implementer` and `reviewer` agents build and review it. |
 
 ### When the plan closes
 
 `spec` and `implement` close the plan. Both first invoke the `to-spec` skill, which turns the decisions into `.scratch/<feature>/spec.md`: every accepted proposal, with its chosen alternative, becomes an implementation or testing decision, and rejected alternatives go under out of scope. Never write the spec by hand.
 
 - After `spec`, give the user the spec's path and stop.
-- After `implement`, re-read the spec and implement from it, following `AGENTS.md`. If writing the spec surfaced a choice the plan never settled, ask before you implement.
+- After `implement`, if writing the spec surfaced a choice the plan never settled, ask before anything gets built. Then run the `implementer` agent with the spec's path, and the `reviewer` agent with the spec's path and the implementer's base commit. Relay the reviewer's verdict. Without those agents, implement from the spec yourself, following `AGENTS.md`.
 
 ### Where fold-outs go
 
@@ -67,4 +67,3 @@ Do not repeat the proposals, you only write them once.
 
 ### Fallback Presentation technique
 Write a html file into a temporary location that has pairs of proposal + background-section in foldout. Then also respond with the proposals without background sections inline, and after every proposal emit a link to the html file at the correct anchor, that when clicked, will open the html file at that proposals foldout. background sections always start collapsed. use `./fallback-render.html` as a template.
-

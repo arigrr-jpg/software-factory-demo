@@ -54,7 +54,7 @@ name: Agent — Implement A Spec
 #   a reviewer can check, and the GLOSSARY.md words for every idea it names.
 #
 #   The usual way in is a planning session first: align on the plan with
-#   `lplan`, turn its decisions into the spec issue, and label it
+#   `to-plan`, turn its decisions into the spec issue, and label it
 #   `agent:implement-spec`. From the label on, nobody has to touch it.
 #
 # WHAT IT NEEDS

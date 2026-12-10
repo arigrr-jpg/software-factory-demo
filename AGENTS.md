@@ -70,6 +70,7 @@ BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled w
 
 - `.sandcastle/agent-workflows/`: scripts and prompts for the label-driven agent workflows (`.github/workflows/agent-*.yml`).
 - `.agents/skills/` (linked from `.claude/skills`): skills those agents use.
+- `.agents/agents/` (linked from `.claude/agents`): the local flow's agents, `planner`, `implementer` and `reviewer`. See Planning.
 - `CODING_STANDARDS.md` and `GLOSSARY.md` are the entry points the factory's agents read. `GLOSSARY.md` holds the **app's** domain vocabulary (accounts, transactions, cards).
 - `src/lib/feedback*.ts`, `src/lib/workshop-feedback.ts`, `api/feedback.ts` and `src/components/FeedbackButton.astro`: the "Proponer cambio" menu item (rendered by `AppNav`) that files `agent:explore` issues. It is off unless `PUBLIC_WORKSHOP_FEEDBACK=true`, so the exported workshop repo never shows it. In `astro dev` it runs `gh` as you; in a build with `PUBLIC_WORKSHOP_FEEDBACK=true` it posts a name and the workshop code to the Vercel Function, which files the issue with a server-side token. The README lists the Vercel environment variables.
 - `scripts/export-workshop.sh` and `workshop-overlay/`: this repo is the source of truth for the workshop repo (`bkt-workshop-agentic`, app under `app/`). The script copies the app, `contenido/`, `docs/presentation/`, `exercises/` and `GLOSARIO.md` there, then `workshop-overlay/` on top. Files that must differ in the workshop (its `AGENTS.md`, README, `.github/instructions/`, skills) live only in `workshop-overlay/`; edit them there, never in the workshop repo.
@@ -90,7 +91,12 @@ Single-context: `GLOSSARY.md` at the root. See `docs/agents/domain.md`.
 
 ### Planning
 
-`lplan` (`.agents/skills/lplan`) aligns on a plan as numbered proposals before any code. Its `spec` and `implement` replies close the plan by invoking `to-spec` (`.agents/skills/to-spec`, adapted from mattpocock-skills), which writes the spec in Spanish to `.scratch/<feature>/spec.md`; `implement` then builds from it. Both skills are mirrored in `workshop-overlay/.github/skills/`: change them in both places.
+The local flow runs as three agents. Start a session with `planner` (`claude --agent planner`); it is the only one that talks to the person:
+
+- `planner` aligns on a plan with `to-plan` (`.agents/skills/to-plan`) as numbered proposals before any code. Its `spec` and `implement` replies close the plan: `planner` writes the spec itself with `to-spec` (`.agents/skills/to-spec`, adapted from mattpocock-skills) in Spanish to `.scratch/<feature>/spec.md`, because a subagent can't see the conversation.
+- On `implement`, `planner` runs `implementer` as a subagent (builds the spec on a branch, commits with the checks green, doesn't push) and then `reviewer` (`code-review` against the spec, fixes what nobody has to decide, returns only the decisions).
+
+The agents and both skills are mirrored in `workshop-overlay/.github/agents/` and `workshop-overlay/.github/skills/` (with `app/` paths and the `code-review` skill): change them in both places.
 
 ## Workshop glossary
 
