@@ -1,8 +1,8 @@
 import { z } from "zod/v4";
 
-// The plan the explore run hands back. The apply job in agent-explore.yml
+// The plan the triage run hands back. The apply job in agent-triage.yml
 // checks the whole plan, then does what it says, and it branches on `tag`.
-export const explorePlanSchema = z
+export const triagePlanSchema = z
   .strictObject({
     issues: z
       .array(
@@ -28,4 +28,4 @@ export const explorePlanSchema = z
       )
       .describe("One entry per issue in the batch. Every issue exactly once."),
   })
-  .describe("The explore plan.");
+  .describe("The triage plan.");

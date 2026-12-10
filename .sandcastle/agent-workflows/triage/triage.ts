@@ -4,16 +4,16 @@ import { noSandbox } from "@ai-hero/sandcastle/sandboxes/no-sandbox";
 import { copilotAgent, writeJson } from "../shared/common";
 import { extractionPrompt } from "../shared/extraction-prompt";
 import { runWithExtraction } from "../shared/run-with-extraction";
-import { explorePlanSchema } from "./plan-schema";
+import { triagePlanSchema } from "./plan-schema";
 
 const result = await runWithExtraction({
-  name: "explore",
+  name: "triage",
   agent: copilotAgent(),
   sandbox: noSandbox(),
   logging: { type: "stdout" },
   promptFile: path.join(import.meta.dirname, "prompt.md"),
-  output: sandcastle.Output.object({ tag: "plan", schema: explorePlanSchema }),
-  extractionPrompt: extractionPrompt("plan", explorePlanSchema),
+  output: sandcastle.Output.object({ tag: "plan", schema: triagePlanSchema }),
+  extractionPrompt: extractionPrompt("plan", triagePlanSchema),
 });
 
 writeJson("plan.json", result.output);

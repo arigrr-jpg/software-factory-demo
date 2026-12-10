@@ -11,7 +11,7 @@ const tickets = (await getCollection('tickets'))
             ...entry.data,
             title: ticketTitle(body, entry.data.id),
             ...splitRenderedTicket(entry.rendered?.html ?? ''),
-            prompt: ticketPrompt(entry.data.id, body),
+            prompt: ticketPrompt(entry.data.id, entry.data.prompt),
         };
     })
     .sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true }));
@@ -52,7 +52,7 @@ const chip = 'rounded-full bg-orange-500/10 px-2 py-0.5 text-xs font-medium text
                                 <li>
                                     <button
                                         type="button"
-                                        class="surface w-full rounded-2xl p-4 text-left hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                        class="surface w-full rounded-2xl p-4 text-left hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-inset focus:ring-orange-500"
                                         data-testid={`ticket-${ticket.id}`}
                                         data-open-ticket={ticket.id}
                                     >
@@ -105,20 +105,24 @@ const chip = 'rounded-full bg-orange-500/10 px-2 py-0.5 text-xs font-medium text
                 </div>
                 {ticket.duplicado_de && <p class="mt-2 text-sm text-slate-300">Duplicado de {ticket.duplicado_de}</p>}
                 <div class={prose} set:html={ticket.description} />
-                {ticket.exploration && (
+                {ticket.triage && (
                     <section class="mt-6 border-t border-white/10 pt-4">
-                        <h3 class="font-semibold text-white">Exploración</h3>
-                        <div class={prose} set:html={ticket.exploration} />
+                        <h3 class="font-semibold text-white">Triaje</h3>
+                        <div class={prose} set:html={ticket.triage} />
                     </section>
                 )}
-                <div class="mt-6 flex items-center gap-3">
+                <section class="mt-6 border-t border-white/10 pt-4">
+                    <h3 class="font-semibold text-white">Prompt para el agente</h3>
+                    <pre class="mt-2 whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-mono text-sm text-white" data-testid={`prompt-${ticket.id}`}>{ticket.prompt}</pre>
+                </section>
+                <div class="mt-4 flex items-center gap-3">
                     <button
                         type="button"
                         class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
                         data-testid={`copy-${ticket.id}`}
                         data-copy-prompt={ticket.prompt}
                     >
-                        Copiar para el agente
+                        Copiar prompt
                     </button>
                     <span class="text-xs text-slate-300" role="status" data-copy-status></span>
                 </div>

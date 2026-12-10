@@ -1,17 +1,17 @@
-name: Agent — Explore The Tickets
+name: Agent — Triage The Tickets
 
 # The third workflow in the software factory, and the one that runs first.
 #
 # WHAT TRIGGERS IT
-#   Someone puts the `agent:explore` label on an issue. The run then ignores
-#   which issue that was. It explores EVERY open issue labelled
-#   `agent:explore`, together, as one batch.
+#   Someone puts the `agent:triage` label on an issue. The run then ignores
+#   which issue that was. It triages EVERY open issue labelled
+#   `agent:triage`, together, as one batch.
 #
 # WHY A BATCH
 #   Tickets arrive in clumps, and a clump has duplicates in it: the same bug
 #   reported twice, three symptoms of one root cause. One run per ticket reads
 #   the same code three times and never notices. One run over the batch reads
-#   every ticket first, groups the ones that look related, explores each group
+#   every ticket first, groups the ones that look related, triages each group
 #   once with a subagent, and closes the duplicates onto the oldest ticket.
 #
 # WHAT IT DOES — AND, MORE IMPORTANTLY, WHAT IT DOES NOT
@@ -21,29 +21,29 @@ name: Agent — Explore The Tickets
 #
 #   It does not even post its own comments. There are two jobs:
 #
-#     explore   runs the agent with a read-only GITHUB_TOKEN for Copilot
+#     triage    runs the agent with a read-only GITHUB_TOKEN for Copilot
 #               inference. It has no GitHub write token.
 #     apply     runs no agent. It checks the plan, and only then writes.
 #
 #   Read where FACTORY_PAT goes before you read anything else. It is the
 #   enforcement, not the description. The prompt asks the agent to stay
-#   read-only. In the explore job the PAT goes to one step, the one that
+#   read-only. In the triage job the PAT goes to one step, the one that
 #   lists the batch, and that step runs before the agent exists and runs
 #   nothing but `gh` and `jq`. The agent gets only a GITHUB_TOKEN with
 #   contents: read and copilot-requests: write; FACTORY_PAT is not exposed.
 #
-# WHY EXPLORE BEFORE YOU COMMIT
+# WHY TRIAGE BEFORE YOU COMMIT
 #   A ticket that looks like twenty minutes and is actually a schema change
-#   costs the same to explore as one that really is twenty minutes. The cheap
+#   costs the same to triage as one that really is twenty minutes. The cheap
 #   run in front tells you which one you have, and it tells you in prose a
 #   human can read in thirty seconds instead of a diff they have to review.
 #
 # AND THEN IT BRANCHES ON ITS OWN ANSWER
 #   Every entry in the plan carries a `tag`, a closed enum in
-#   .sandcastle/agent-workflows/explore/plan-schema.ts, and the apply job
+#   .sandcastle/agent-workflows/triage/plan-schema.ts, and the apply job
 #   branches on it:
 #
-#     easy-call       →  swap `agent:explore` for `agent:implement`, which is
+#     easy-call       →  swap `agent:triage` for `agent:implement`, which is
 #                        the trigger for agent-implement.yml. The factory
 #                        keeps going without being asked.
 #     anything else   →  swap it for `needs-a-human` and stop. Somebody has
@@ -56,32 +56,32 @@ name: Agent — Explore The Tickets
 #   goes red, and every issue in the batch is marked `agent:blocked`.
 #
 # THE LABELS WHILE IT RUNS
-#   When the batch is listed, each issue swaps `agent:explore` for
+#   When the batch is listed, each issue swaps `agent:triage` for
 #   `agent:in-progress`. Apply swaps `agent:in-progress` for the issue's next
 #   label. If the run fails, the `finish` job marks every issue still in
-#   progress `agent:blocked`; re-add `agent:explore` to retry.
+#   progress `agent:blocked`; re-add `agent:triage` to retry.
 #
 # THE AGENT
-#   A Sandcastle script: .sandcastle/agent-workflows/explore/explore.ts, with
+#   A Sandcastle script: .sandcastle/agent-workflows/triage/triage.ts, with
 #   its prompt next to it in prompt.md.
 #
 # WHAT IT NEEDS
-#   copilot-requests: write — granted to the explore job for Copilot inference.
+#   copilot-requests: write — granted to the triage job for Copilot inference.
 #   secrets.FACTORY_PAT — a fine-grained personal access token on this
 #     repository. Every call this workflow makes to GitHub uses it: listing
 #     the batch, posting the findings, moving the labels, closing duplicates.
 #     One hop is why it exists at all. A label applied with the built-in
 #     GITHUB_TOKEN does NOT start another workflow. GitHub suppresses that on
 #     purpose, so a workflow cannot trigger itself into a loop. The chain from
-#     explore to implement is exactly the loop we do want, so `agent:implement`
+#     triage to implement is exactly the loop we do want, so `agent:implement`
 #     has to go on with a token that is not the built-in one — and once that
 #     token is in the room, the factory uses it for everything.
-#   GITHUB_TOKEN — supplied by Actions; the explore job scopes it to code
+#   GITHUB_TOKEN — supplied by Actions; the triage job scopes it to code
 #     reading and Copilot inference. The apply job has no token permissions.
-#   The `agent:explore` label. A fresh clone of this repository does not have
+#   The `agent:triage` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
-#       gh label create "agent:explore" --color 5319E7 \
-#         --description "The factory explores this ticket"
+#       gh label create "agent:triage" --color 5319E7 \
+#         --description "The factory triages this ticket"
 
 on:
   issues:
@@ -93,12 +93,12 @@ on:
 # batch is only what was labelled mid-run, and nothing is lost. Every other
 # label gets a throwaway group of its own, so it can never bump that queued run.
 concurrency:
-  group: ${{ github.event.label.name == 'agent:explore' && 'agent-explore' || format('ignore-{0}', github.run_id) }}
+  group: ${{ github.event.label.name == 'agent:triage' && 'agent-triage' || format('ignore-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
-  explore:
-    if: github.event.label.name == 'agent:explore'
+  triage:
+    if: github.event.label.name == 'agent:triage'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -137,15 +137,15 @@ jobs:
           # only when the person who wrote it has write access to this repo,
           # and is not one of the factory's own status lines (they carry a
           # hidden `<!-- factory:status -->`).
-          mkdir -p /tmp/explore
-          gh issue list --state open --label "agent:explore" --limit 100 \
+          mkdir -p /tmp/triage
+          gh issue list --state open --label "agent:triage" --limit 100 \
             --json number,title,body,createdAt,comments \
             | jq 'map(.comments |= map(select(
                 (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
                 and (.body | contains("<!-- factory:status -->") | not))))' \
-            > /tmp/explore/issues.json
+            > /tmp/triage/issues.json
 
-          numbers="$(jq -c '[.[].number] | sort' /tmp/explore/issues.json)"
+          numbers="$(jq -c '[.[].number] | sort' /tmp/triage/issues.json)"
           echo "Batch: $numbers"
           echo "numbers=$numbers" >> "$GITHUB_OUTPUT"
 
@@ -159,7 +159,7 @@ jobs:
               --description "An agent run failed here. Its comment says how to retry" || true
           fi
           for n in $(jq -r '.[]' <<< "$numbers"); do
-            gh issue edit "$n" --remove-label "agent:explore" || true
+            gh issue edit "$n" --remove-label "agent:triage" || true
             gh issue edit "$n" --remove-label "agent:blocked" || true
             gh issue edit "$n" --add-label "agent:in-progress"
           done
@@ -194,14 +194,14 @@ jobs:
           npm install -g agent-browser@0.27.0
           agent-browser install
 
-      - name: Explore
+      - name: Triage
         if: steps.batch.outputs.numbers != '[]'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           OUTPUT_DIR: ${{ runner.temp }}
         # The plan comes back as plan.json, shaped and validated by
-        # .sandcastle/agent-workflows/explore/plan-schema.ts.
-        run: npx tsx .sandcastle/agent-workflows/explore/explore.ts
+        # .sandcastle/agent-workflows/triage/plan-schema.ts.
+        run: npx tsx .sandcastle/agent-workflows/triage/triage.ts
 
       - name: Hand the plan to the apply job
         id: plan
@@ -214,13 +214,13 @@ jobs:
         if: steps.batch.outputs.numbers != '[]'
         uses: actions/upload-artifact@v4
         with:
-          name: explore-evidence
+          name: triage-evidence
           path: /tmp/evidence/*.png
           if-no-files-found: ignore
 
   apply:
-    needs: explore
-    if: needs.explore.outputs.batch != '[]'
+    needs: triage
+    if: needs.triage.outputs.batch != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -236,12 +236,12 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
-      - name: Take the screenshots from the explore job
+      - name: Take the screenshots from the triage job
         # A pattern, not a name, so a run with no screenshots finds nothing
         # and carries on.
         uses: actions/download-artifact@v4
         with:
-          pattern: explore-evidence
+          pattern: triage-evidence
           path: /tmp/evidence
           merge-multiple: true
 
@@ -250,12 +250,12 @@ jobs:
           # Through env, never pasted into the script. A `${{ }}` inside
           # `run:` is text bash runs, and the plan was written by an agent
           # that has just read a pile of untrusted issues.
-          BATCH: ${{ needs.explore.outputs.batch }}
-          PLAN: ${{ needs.explore.outputs.plan }}
+          BATCH: ${{ needs.triage.outputs.batch }}
+          PLAN: ${{ needs.triage.outputs.plan }}
         run: |
           set -euo pipefail
           printf '%s' "$PLAN" > /tmp/plan.json
-          [ -s /tmp/plan.json ] || { echo "The explore run returned no plan." >&2; exit 1; }
+          [ -s /tmp/plan.json ] || { echo "The triage run returned no plan." >&2; exit 1; }
 
           # Every rule, written as "what is wrong". An empty list means apply.
           jq -r --argjson batch "$BATCH" '
@@ -348,8 +348,8 @@ jobs:
   # The two jobs above are one run, so the run's end is here: the same two
   # label steps that close every other agent workflow, over the whole batch.
   finish:
-    needs: [explore, apply]
-    if: always() && needs.explore.outputs.batch != '' && needs.explore.outputs.batch != '[]'
+    needs: [triage, apply]
+    if: always() && needs.triage.outputs.batch != '' && needs.triage.outputs.batch != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -359,7 +359,7 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
       GH_REPO: ${{ github.repository }}
-      BATCH: ${{ needs.explore.outputs.batch }}
+      BATCH: ${{ needs.triage.outputs.batch }}
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
@@ -372,7 +372,7 @@ jobs:
               | grep -qx "agent:in-progress" || continue
             gh issue edit "$n" --add-label "agent:blocked" || true
             gh issue comment "$n" --body \
-              "Explore run **failed** — [logs](${RUN_URL}). Re-add \`agent:explore\` to retry. <!-- factory:status -->"
+              "Triage run **failed** — [logs](${RUN_URL}). Re-add \`agent:triage\` to retry. <!-- factory:status -->"
           done
 
       - name: Always remove in-progress

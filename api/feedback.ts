@@ -1,6 +1,6 @@
 /**
  * Vercel Function (POST /api/feedback): files workshop proposals as GitHub
- * issues labelled `agent:explore`. Vercel deploys every file in the root
+ * issues labelled `agent:triage`. Vercel deploys every file in the root
  * `api/` folder as a function next to the static site; Astro ignores it.
  *
  * Environment (Vercel project settings, never in the repo):

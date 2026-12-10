@@ -60,10 +60,10 @@ _Evitar_: decisión de diseño, acta
 
 ## Phases
 
-**Explore**:
-La phase que lee los tickets, agrupa duplicados y decide si cada uno está listo para implementarse.
+**Triaje**:
+La phase que lee los tickets, agrupa duplicados y decide si cada uno está listo para implementarse. Va en español, como **Agente**; en código, etiquetas y nombres de agente es `triage` (`agent:triage`, el agente `triager`).
 _Provisional_
-_Evitar_: Triage, Planner
+_Evitar_: Explore, exploración, Triage, Planner
 
 **Decompose**:
 La phase que corta una spec en una cola ordenada de tickets.

@@ -32,7 +32,7 @@ Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos
 
 ### Tablero de tickets
 
-`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su exploración y el botón «Copiar para el agente». El agente `explorer` hace el triaje: «explora el ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
+`/tablero` (solo con `npm run dev`) muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done) según su `estado`, con sus `etiquetas` de la software factory como chips. Todo sale del frontmatter de cada fichero y se actualiza al guardarlo. Al pulsar un ticket se abre con su triaje, el prompt para Copilot (con el agente que hay que usar) y el botón «Copiar prompt». El agente `triager` hace el triaje: «haz el triaje del ticket BKT-103», o sin nombrar ninguno, todos los de Backlog.
 
 ## Puesta en marcha
 
@@ -62,14 +62,14 @@ Cuatro workflows de GitHub Actions ejecutan GitHub Copilot CLI sobre issues y pu
 
 | Etiqueta | Workflow | Qué hace |
 | --- | --- | --- |
-| `agent:explore` (issue) | `agent-explore.yml` | Lee en lote todos los issues abiertos con `agent:explore`, cierra duplicados, comenta lo que encuentra y pasa los casos claros a `agent:implement` |
+| `agent:triage` (issue) | `agent-triage.yml` | Lee en lote todos los issues abiertos con `agent:triage`, cierra duplicados, comenta lo que encuentra y pasa los casos claros a `agent:implement` |
 | `agent:implement` (issue) | `agent-implement.yml` | Construye el ticket en una rama y abre un PR en borrador con `agent:review` |
 | `agent:review` (PR) | `agent-review.yml` | Revisa contra `CODING_STANDARDS.md` y el ticket, hace commit de los arreglos y deja comentarios para las decisiones |
 | `agent:implement-spec` (issue) | `agent-implement-spec.yml` | Corta una spec en una cola de tickets y los construye uno a uno (también cada 15 minutos) |
 
 Los agentes hacen commit a través de un hook de husky que ejecuta `npm run check`.
 
-**Botón *Proponer cambio*.** Convierte lo que escribe alguien en un issue con la etiqueta `agent:explore`, que arranca la phase Explore. Está apagado salvo con `PUBLIC_WORKSHOP_FEEDBACK=true` (en local, ponlo en `.env.local`). Funciona de dos formas:
+**Botón *Proponer cambio*.** Convierte lo que escribe alguien en un issue con la etiqueta `agent:triage`, que arranca la phase Triaje. Está apagado salvo con `PUBLIC_WORKSHOP_FEEDBACK=true` (en local, ponlo en `.env.local`). Funciona de dos formas:
 
 - **En desarrollo** (`npm run dev`): crea el issue en el repo de `origin` con tu login de `gh` (necesita `gh auth login`). Es un middleware del servidor de Vite (`src/lib/feedback-dev-server.ts`): no forma parte de `npm run build`, solo acepta peticiones desde localhost y permite un issue cada 10 segundos.
 - **En el workshop, desplegado en Vercel**: los participantes no necesitan cuenta de GitHub. Escriben su nombre y el código del workshop, y la Vercel Function `api/feedback.ts` crea el issue con un token que solo vive en el servidor (lógica y límites en `src/lib/workshop-feedback.ts`).
@@ -84,7 +84,7 @@ Para desplegarlo en Vercel:
    - `FEEDBACK_GITHUB_TOKEN`: el token del paso 1.
    - `FEEDBACK_REPO`: `owner/repo` donde se crean los issues.
    - `WORKSHOP_CODE`: el código que das en la sala. Cámbialo al acabar y vuelve a desplegar para cerrar el formulario.
-3. Comprueba que la etiqueta `agent:explore` existe en el repo.
+3. Comprueba que la etiqueta `agent:triage` existe en el repo.
 4. Activa el despliegue automático: ejecuta `npx vercel link` en local y, en **Settings → Secrets and variables → Actions**, crea `VERCEL_TOKEN` (un token de Vercel) y `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID` (los valores de `.vercel/project.json`).
 
 Desde entonces, `deploy.yml` despliega a producción cada merge a `main` cuando *Run tests* pasa entero. `vercel.json` apaga los despliegues Git propios de Vercel para que cada merge despliegue una sola vez. Para volver a desplegar sin merge (por ejemplo, tras cambiar `WORKSHOP_CODE`), lanza *Deploy to Vercel* a mano desde Actions.

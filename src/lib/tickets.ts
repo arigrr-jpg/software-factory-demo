@@ -16,11 +16,11 @@ export const BOARD_COLUMNS = [
 export type TicketStatus = (typeof BOARD_COLUMNS)[number]['id'];
 export const TICKET_STATUSES = BOARD_COLUMNS.map((column) => column.id) as [TicketStatus, ...TicketStatus[]];
 
-// The explorer's verdicts, with the factory's GitHub label names.
+// The triager's verdicts, with the factory's GitHub label names.
 export const TICKET_LABELS = ['agent:implement', 'needs-a-human', 'agent:blocked'] as const;
 
-/** The heading the explorer agent appends its findings under. */
-export const EXPLORATION_HEADING = 'Exploración';
+/** The heading the triager agent appends its findings under. */
+export const TRIAGE_HEADING = 'Triaje';
 
 /**
  * The exercises sit next to the app here and one level up in the workshop
@@ -37,18 +37,21 @@ export function ticketTitle(body: string, fallback: string): string {
 
 /**
  * Splits a ticket's rendered HTML into the description (without the title,
- * which the board shows) and the exploration section.
+ * which the board shows) and the triage section.
  */
-export function splitRenderedTicket(html: string): { description: string; exploration?: string } {
+export function splitRenderedTicket(html: string): { description: string; triage?: string } {
     const withoutTitle = html.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/, '').trim();
-    const heading = new RegExp(`<h2\\b[^>]*>\\s*${EXPLORATION_HEADING}\\s*</h2>`);
+    const heading = new RegExp(`<h2\\b[^>]*>\\s*${TRIAGE_HEADING}\\s*</h2>`);
     const match = withoutTitle.match(heading);
     if (match?.index === undefined) return { description: withoutTitle };
-    const exploration = withoutTitle.slice(match.index + match[0].length).trim();
-    return { description: withoutTitle.slice(0, match.index).trim(), exploration: exploration || undefined };
+    const triage = withoutTitle.slice(match.index + match[0].length).trim();
+    return { description: withoutTitle.slice(0, match.index).trim(), triage: triage || undefined };
 }
 
-/** The text a participant pastes into the agent. */
-export function ticketPrompt(id: string, body: string): string {
-    return `Ticket ${id}\n\n${body.trim()}\n`;
+/**
+ * The prompt a participant runs in the agent for a ticket: its own `prompt`
+ * from the frontmatter, or else one that asks Copilot's planner agent to plan it.
+ */
+export function ticketPrompt(id: string, prompt?: string): string {
+    return prompt?.trim() || `Usa el agente planner para planificar el ticket ${id}`;
 }

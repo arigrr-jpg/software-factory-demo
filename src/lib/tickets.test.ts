@@ -34,18 +34,23 @@ describe('ticketTitle', () => {
 });
 
 describe('splitRenderedTicket', () => {
-    it('drops the title and splits off the exploration', () => {
-        const html = '<h1 id="t">T</h1>\n<p>Texto</p>\n<h2 id="exploración">Exploración</h2>\n<p>Hallazgos</p>';
-        expect(splitRenderedTicket(html)).toEqual({ description: '<p>Texto</p>', exploration: '<p>Hallazgos</p>' });
+    it('drops the title and splits off the triage', () => {
+        const html = '<h1 id="t">T</h1>\n<p>Texto</p>\n<h2 id="triaje">Triaje</h2>\n<p>Hallazgos</p>';
+        expect(splitRenderedTicket(html)).toEqual({ description: '<p>Texto</p>', triage: '<p>Hallazgos</p>' });
     });
 
-    it('keeps the whole description when there is no exploration', () => {
+    it('keeps the whole description when there is no triage', () => {
         expect(splitRenderedTicket('<h1>T</h1><p>Texto</p>')).toEqual({ description: '<p>Texto</p>' });
     });
 });
 
 describe('ticketPrompt', () => {
-    it('prefixes the body with the ticket id', () => {
-        expect(ticketPrompt('BKT-102', '\n# Bug\n\nTexto\n\n')).toBe('Ticket BKT-102\n\n# Bug\n\nTexto\n');
+    it('uses the ticket\'s own prompt', () => {
+        expect(ticketPrompt('BKT-101', '  Usa el agente triager para hacer el triaje del Backlog \n')).toBe('Usa el agente triager para hacer el triaje del Backlog');
+    });
+
+    it('asks the planner to plan the ticket by default', () => {
+        expect(ticketPrompt('BKT-103')).toBe('Usa el agente planner para planificar el ticket BKT-103');
+        expect(ticketPrompt('BKT-103', '  ')).toBe('Usa el agente planner para planificar el ticket BKT-103');
     });
 });
