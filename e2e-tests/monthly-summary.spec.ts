@@ -56,6 +56,29 @@ test.describe('Monthly summary', () => {
         });
     });
 
+    test('the main nav links to the latest month and stays active on every month', async ({ page }) => {
+        await page.goto('/');
+        const link = page.getByTestId('nav-monthly-summary');
+
+        await test.step('points to November 2026 and is not active on the home page', async () => {
+            await expect(link).toHaveText('Resumen mensual');
+            await expect(link).toHaveAttribute('href', '/resumen/2026-11');
+            await expect(link).not.toHaveAttribute('aria-current', 'page');
+        });
+
+        await test.step('lands on November 2026 and marks the link active', async () => {
+            await link.click();
+            await expect(page).toHaveURL(/\/resumen\/2026-11$/);
+            await expect(page.getByTestId('nav-monthly-summary')).toHaveAttribute('aria-current', 'page');
+        });
+
+        await test.step('stays active on October 2026', async () => {
+            await page.goto('/resumen/2026-10');
+            await expect(page.getByTestId('nav-monthly-summary')).toHaveAttribute('aria-current', 'page');
+            await expect(page.getByTestId('nav-home')).not.toHaveAttribute('aria-current', 'page');
+        });
+    });
+
     test('an unknown month shows the BKT Bank 404', async ({ page }) => {
         await test.step('answers 404 with the branded page', async () => {
             const response = await page.goto('/resumen/2026-13');

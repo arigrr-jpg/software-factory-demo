@@ -3,16 +3,27 @@ import BrandMark from './BrandMark.astro';
 import FeedbackButton from './FeedbackButton.astro';
 import Icon from './Icon.astro';
 import type { IconName } from '../types/icons';
+import { getDatabase } from '../lib/db';
+import { getSummaryMonths } from '../lib/monthly-summary';
+import { isNavLinkActive } from '../lib/nav';
 
 interface NavLink {
   href: string;
   label: string;
   testId: string;
   icon: IconName;
+  /** Section the link stays active in, when it points to one page of it. */
+  activePrefix?: string;
 }
+
+// The Monthly summary link opens the most recent month with Transactions.
+const latestMonth = (await getSummaryMonths(getDatabase())).at(-1);
 
 const links: NavLink[] = [
   { href: '/', label: 'Posición global', testId: 'nav-home', icon: 'home' },
+  ...(latestMonth
+    ? [{ href: `/resumen/${latestMonth}`, label: 'Resumen mensual', testId: 'nav-monthly-summary', icon: 'receipt', activePrefix: '/resumen' } satisfies NavLink]
+    : []),
   { href: '/cards', label: 'Tarjetas', testId: 'nav-cards', icon: 'card' },
   { href: '/about', label: 'Acerca de', testId: 'nav-about', icon: 'info' },
 ];
@@ -26,8 +37,6 @@ const feedbackMode = import.meta.env.PUBLIC_WORKSHOP_FEEDBACK !== 'true'
     : 'workshop';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const isActive = (href: string): boolean =>
-  href === '/' ? path === '/' || path.startsWith('/accounts') : path.startsWith(href);
 ---
 
 <aside class="lg:fixed lg:inset-y-0 lg:left-0 lg:w-72 lg:flex lg:flex-col lg:border-r lg:border-white/10 lg:bg-ink-900">
@@ -54,7 +63,7 @@ const isActive = (href: string): boolean =>
   >
     <ul class="grid auto-cols-fr grid-flow-col gap-1 lg:flex lg:flex-col lg:gap-1.5">
       {links.map((link) => {
-        const active = isActive(link.href);
+        const active = isNavLinkActive(path, link.href, link.activePrefix);
         return (
           <li>
             <a
