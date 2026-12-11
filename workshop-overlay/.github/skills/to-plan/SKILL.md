@@ -7,9 +7,20 @@ description: Aligns with the user on what to build and how before any code chang
 
 When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), read it first. If its `## Triaje` section ends with `### Preguntas abiertas`, the triager left questions only a person can settle. Those questions replace the proposals: ask them and nothing else, then write the spec.
 
-1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research. Skip a question the ticket's `### Respuestas` already answers. Don't add the reply table.
-2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); assume their intent and ask no follow-up.
-3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear. Update an existing `### Respuestas` instead of adding a second one.
+1. Ask the user those questions, the same ones in the same order and numbering, in Spanish, before your research. Skip a question the ticket's `### Respuestas` already answers. Don't add the reply table. Use plain Markdown, no HTML, no fold-outs and no file links (they don't open in every client). Give each question this shape. Markdown joins consecutive lines into one paragraph, so the question and each line under it are separate paragraphs or list items, never lines glued by a single newline:
+
+   ```
+   ❓ **1. <the question as written>**
+
+   - ✅ **Recomendada:** <your pick, with a short reason from the ticket, the triage and the code>
+   - ▫️ Alternativas: <alternative A> · <alternative B>
+
+   ---
+   ```
+
+   Keep the alternatives on one short, plain item (no bold), less prominent than the recommendation (no bold). Where a question has no clear best answer, say which you'd pick and why. Close with: `Responde "ok" para aceptar todas las recomendadas, o corrige solo las que quieras (p. ej. "ok, pero 2 ...").`
+2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); assume their intent and ask no follow-up. `ok` (or `todo ok`) accepts every recommended answer; an answer to one question overrides only that one.
+3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear (an accepted recommendation is written as the answer). Update an existing `### Respuestas` instead of adding a second one.
 4. Write the spec with `to-spec`, as if the user had replied `spec`: each answer is a decision, and you settle every other choice yourself (the test seams included) with the most idiomatic option from your research, without asking. Skip the proposal rounds below. Give the user the spec's path and stop, unless they asked to implement too; then continue as after `implement`.
 
 # When the user asks for a plan
