@@ -8,8 +8,8 @@ import Icon from '../../components/Icon.astro';
 import { getDatabase } from '../../lib/db';
 import { getAccountById, getAllAccountIds, getTransactionsByAccount } from '../../lib/accounts';
 import { categoryStyle } from '../../lib/categories';
-import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
-import { formatDate, formatIban } from '../../lib/money';
+import { dailyBalances, monthlySummaries, summarizeCashFlow } from '../../lib/insights';
+import { formatChangePct, formatDate, formatIban, formatMonth } from '../../lib/money';
 
 export const prerender = true;
 
@@ -26,6 +26,7 @@ if (!account) {
 }
 const movements = await getTransactionsByAccount(db, account.id);
 const flow = summarizeCashFlow(movements);
+const months = monthlySummaries(movements);
 const movementsCents = movements.reduce((sum, movement) => sum + movement.amountCents, 0);
 const daily = dailyBalances(account.balanceCents - movementsCents, movements);
 const savings = account.type === 'Ahorro';
@@ -85,6 +86,37 @@ const savings = account.type === 'Ahorro';
         <dd class="mt-2 text-2xl font-semibold tabular-nums text-white">{movements.length}</dd>
       </div>
     </dl>
+
+    {months.length > 0 && (
+      <section data-testid="monthly-summary">
+        <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Resumen mensual</h2>
+        <div class="surface overflow-x-auto rounded-[2rem]">
+          <table class="w-full min-w-[32rem] text-left text-sm">
+            <caption class="sr-only">Resumen mensual de {account.name}</caption>
+            <thead class="text-xs uppercase tracking-wider text-slate-400">
+              <tr class="border-b border-white/10">
+                <th scope="col" class="px-5 py-4 font-semibold">Mes</th>
+                <th scope="col" class="px-5 py-4 text-right font-semibold">Ingresos</th>
+                <th scope="col" class="px-5 py-4 text-right font-semibold">Gastos</th>
+                <th scope="col" class="px-5 py-4 text-right font-semibold">Ahorro neto</th>
+                <th scope="col" class="px-5 py-4 text-right font-semibold">Variación de gastos</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5">
+              {months.map((month) => (
+                <tr data-testid={`monthly-summary-${month.month}`}>
+                  <th scope="row" class="whitespace-nowrap px-5 py-3.5 font-medium text-white">{formatMonth(month.month)}</th>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.incomeCents} currency={account.currency} /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.expenseCents} currency={account.currency} /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.netSavingsCents} currency={account.currency} signed /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-slate-300">{formatChangePct(month.expenseChangePct)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
 
     <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Movimientos</h2>
     {movements.length === 0 ? (

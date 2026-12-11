@@ -27,6 +27,14 @@ test.describe('Home page', () => {
         await expect(tooltip).toContainText('1 oct');
     });
 
+    test('account page shows a monthly summary, newest month first', async ({ page }) => {
+        await page.goto('/accounts/1');
+        const summary = page.getByTestId('monthly-summary');
+        await expect(summary.getByRole('heading', { level: 2, name: 'Resumen mensual' })).toBeVisible();
+        await expect(summary.getByRole('row').filter({ has: page.getByRole('rowheader') })).toHaveText([/Noviembre 2026/, /Octubre 2026/]);
+        await expect(page.getByTestId('monthly-summary-2026-10')).toContainText('—');
+    });
+
     test('navigates to the cards page', async ({ page }) => {
         await page.goto('/');
         await page.getByTestId('nav-cards').click();

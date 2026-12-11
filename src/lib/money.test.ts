@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyRounded, maskIban } from './money';
+import { formatChangePct, formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyRounded, formatMonth, maskIban } from './money';
 
 describe('formatIban', () => {
     it.each([
@@ -56,5 +56,26 @@ describe('formatMoneyRounded', () => {
     it('drops the cents for axis labels', () => {
         expect(formatMoneyRounded(1_050_000)).toBe('10.500\u00a0€');
         expect(formatMoneyRounded(99)).toBe('1\u00a0€');
+    });
+});
+
+describe('formatMonth', () => {
+    it.each([
+        ['2026-11', 'Noviembre 2026'],
+        ['2026-01', 'Enero 2026'],
+        ['2027-12', 'Diciembre 2027'],
+    ])('formats %s as %s', (yearMonth, expected) => {
+        expect(formatMonth(yearMonth)).toBe(expected);
+    });
+});
+
+describe('formatChangePct', () => {
+    it.each([
+        [12, '+12\u00a0%'],
+        [-8, '\u22128\u00a0%'],
+        [0, '0\u00a0%'],
+        [null, '—'],
+    ])('formats %s as %s', (pct, expected) => {
+        expect(formatChangePct(pct)).toBe(expected);
     });
 });

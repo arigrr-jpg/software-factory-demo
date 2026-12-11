@@ -49,6 +49,46 @@ export function summarizeCashFlow(transactions: Transaction[]): CashFlow {
     return { incomeCents, expenseCents };
 }
 
+export interface MonthlySummary {
+    /** Calendar month, YYYY-MM. */
+    month: string;
+    incomeCents: number;
+    /** Total spent, in positive cents. */
+    expenseCents: number;
+    /** Income minus spending, signed (negative when more went out than came in). */
+    netSavingsCents: number;
+    /** Change in spending against the previous month with data, as a rounded percentage; null when there is nothing to compare. */
+    expenseChangePct: number | null;
+}
+
+/**
+ * One cash-flow summary per calendar month, newest month first, with the same rules as
+ * `summarizeCashFlow` (internal transfers are ignored). The spending change compares each month
+ * with the previous month that has transactions.
+ */
+export function monthlySummaries(transactions: Transaction[]): MonthlySummary[] {
+    const byMonth = new Map<string, Transaction[]>();
+    for (const transaction of transactions) {
+        const month = transaction.bookingDate.slice(0, 7);
+        const group = byMonth.get(month) ?? [];
+        group.push(transaction);
+        byMonth.set(month, group);
+    }
+    const months = [...byMonth.keys()].sort();
+    const summaries: MonthlySummary[] = [];
+    let previousExpenseCents: number | null = null;
+    for (const month of months) {
+        const { incomeCents, expenseCents } = summarizeCashFlow(byMonth.get(month) ?? []);
+        const expenseChangePct =
+            previousExpenseCents === null || previousExpenseCents === 0
+                ? null
+                : Math.round(((expenseCents - previousExpenseCents) / previousExpenseCents) * 100);
+        summaries.push({ month, incomeCents, expenseCents, netSavingsCents: incomeCents - expenseCents, expenseChangePct });
+        previousExpenseCents = expenseCents;
+    }
+    return summaries.reverse();
+}
+
 export interface DailyBalance {
     /** ISO date, YYYY-MM-DD. */
     date: string;

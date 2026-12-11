@@ -37,3 +37,21 @@ export function formatDayMonth(isoDate: string): string {
 export function formatMoneyRounded(cents: number, currency: string = 'EUR'): string {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0, useGrouping: 'always' }).format(cents / 100);
 }
+
+const MONTH_NAMES: readonly string[] = [
+    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+/** Format a calendar month (YYYY-MM) as "Noviembre 2026" without timezone surprises. */
+export function formatMonth(yearMonth: string): string {
+    const [year, month] = yearMonth.split('-');
+    return `${MONTH_NAMES[Number(month) - 1]} ${year}`;
+}
+
+/** Format a rounded percentage change as "+12 %", "−8 %" (U+2212) or "0 %"; null becomes "—". */
+export function formatChangePct(pct: number | null): string {
+    if (pct === null) return '—';
+    const sign = pct > 0 ? '+' : pct < 0 ? '\u2212' : '';
+    return `${sign}${Math.abs(pct)}\u00a0%`;
+}

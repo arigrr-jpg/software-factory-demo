@@ -26,6 +26,14 @@ _Avoid_: expense / income as a sign of the amount
 The spending group a transaction belongs to, such as Vivienda or Supermercado (`categories` table).
 _Avoid_: tag, type
 
+**Monthly summary** (Resumen mensual):
+An account's income, spending and net savings in one calendar month, computed from its transactions. Internal transfers (category Ahorro) count as neither.
+_Avoid_: monthly report, statement
+
+**Net savings** (Ahorro neto):
+A month's income minus its spending, in cents, signed: negative when more went out than came in.
+_Avoid_: profit, balance (balance is the account's Saldo)
+
 **Card** (Tarjeta):
 A debit or credit card linked to an account, shown by its network, last four digits, expiry and status (`cards` table).
 _Avoid_: payment method
