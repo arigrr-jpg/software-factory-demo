@@ -32,6 +32,9 @@ test.describe('Home page', () => {
         const summary = page.getByTestId('monthly-summary');
         await expect(summary.getByRole('heading', { level: 2, name: 'Resumen mensual' })).toBeVisible();
         await expect(summary.getByRole('row').filter({ has: page.getByRole('rowheader') })).toHaveText([/Noviembre 2026/, /Octubre 2026/]);
+        const november = page.getByTestId('monthly-summary-2026-11');
+        await expect(november).toContainText('823,56');
+        await expect(november).toContainText('+11 %');
         await expect(page.getByTestId('monthly-summary-2026-10')).toContainText('—');
     });
 
