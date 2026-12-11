@@ -3,6 +3,7 @@ import type { GetStaticPaths } from 'astro';
 import Layout from '../../layouts/Layout.astro';
 import PageHero from '../../components/PageHero.astro';
 import Icon from '../../components/Icon.astro';
+import Amount from '../../components/Amount.astro';
 import { getDatabase } from '../../lib/db';
 import { compareMonthlySummaries, formatMonth, getMonthlySummary, getSummaryMonths } from '../../lib/monthly-summary';
 import { formatMoney, formatMoneyChange, formatPercentChange } from '../../lib/money';
@@ -71,14 +72,14 @@ const linkClass =
           <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Icon name="arrow-down-left" class="h-4 w-4" /></span>
           Ingresos (Abonos)
         </dt>
-        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="monthly-income">{formatMoney(summary.incomeCents)}</dd>
+        <dd class="mt-2 text-2xl" data-testid="monthly-income"><Amount cents={summary.incomeCents} /></dd>
       </div>
       <div class="surface rounded-3xl p-5">
         <dt class="flex items-center gap-2 text-sm text-slate-300">
           <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="arrow-up-right" class="h-4 w-4" /></span>
           Gastos (Cargos)
         </dt>
-        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="monthly-expense">{formatMoney(summary.expenseCents)}</dd>
+        <dd class="mt-2 text-2xl" data-testid="monthly-expense"><Amount cents={summary.expenseCents} /></dd>
       </div>
       <div class="surface rounded-3xl p-5">
         <dt class="flex items-center gap-2 text-sm text-slate-300">
