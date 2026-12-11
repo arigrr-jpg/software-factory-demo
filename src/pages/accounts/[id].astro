@@ -9,7 +9,7 @@ import { getDatabase } from '../../lib/db';
 import { getAccountById, getAllAccountIds, getTransactionsByAccount } from '../../lib/accounts';
 import { categoryStyle } from '../../lib/categories';
 import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
-import { formatDate, formatIban } from '../../lib/money';
+import { compactIban, formatDate, formatIban } from '../../lib/money';
 
 export const prerender = true;
 
@@ -53,7 +53,18 @@ const savings = account.type === 'Ahorro';
           {account.type}
         </span>
         <h1 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">{account.name}</h1>
-        <p class="mt-1 font-mono text-sm text-slate-400">{formatIban(account.iban)}</p>
+        <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p class="font-mono text-sm text-slate-400" data-testid="account-iban">{formatIban(account.iban)}</p>
+          <button
+            type="button"
+            class="inline-flex items-center rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-slate-200 transition hover:border-orange-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
+            data-testid="copy-iban"
+            data-iban={compactIban(account.iban)}
+          >
+            Copiar IBAN
+          </button>
+          <span class="text-xs text-slate-300" role="status" aria-live="polite" data-testid="copy-iban-status" data-copy-iban-status></span>
+        </div>
         <p class="mt-6 text-sm text-slate-300">Saldo disponible</p>
         <p class="text-5xl font-black tracking-tight sm:text-6xl" data-testid="account-balance">
           <Amount cents={account.balanceCents} currency={account.currency} />
@@ -126,3 +137,28 @@ const savings = account.type === 'Ahorro';
     )}
   </div>
 </Layout>
+
+<script>
+  const COPY_STATUS_MS = 2000;
+  const button = document.querySelector<HTMLButtonElement>('[data-testid="copy-iban"]');
+  const status = document.querySelector<HTMLElement>('[data-copy-iban-status]');
+  let clearStatus: ReturnType<typeof setTimeout> | undefined;
+
+  const showStatus = (message: string): void => {
+    if (!status) return;
+    status.textContent = message;
+    clearTimeout(clearStatus);
+    clearStatus = setTimeout(() => {
+      status.textContent = '';
+    }, COPY_STATUS_MS);
+  };
+
+  button?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText((button.dataset.iban ?? '').replace(/\s+/g, ''));
+      showStatus('Copiado');
+    } catch {
+      showStatus('No se pudo copiar');
+    }
+  });
+</script>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyChange, formatMoneyRounded, formatPercentChange, maskIban } from './money';
+import { compactIban, formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyChange, formatMoneyRounded, formatPercentChange, maskIban } from './money';
 
 describe('formatIban', () => {
     it.each([
@@ -12,6 +12,20 @@ describe('formatIban', () => {
 
     it('returns an empty IBAN unchanged', () => {
         expect(formatIban('')).toBe('');
+    });
+});
+
+describe('compactIban', () => {
+    it('removes the grouping spaces formatIban adds', () => {
+        expect(compactIban(formatIban('ES0001820000000000000001'))).toBe('ES0001820000000000000001');
+    });
+
+    it('removes tabs, newlines and repeated spaces', () => {
+        expect(compactIban(' ES00\t018  200\n01 ')).toBe('ES0001820001');
+    });
+
+    it('returns an already compact IBAN unchanged', () => {
+        expect(compactIban('DE00123456789')).toBe('DE00123456789');
     });
 });
 
