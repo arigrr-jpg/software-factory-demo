@@ -58,3 +58,48 @@ export async function getMonthlySummary(db: Database, month: string): Promise<Mo
         .map(({ name, cents }) => ({ name, cents }));
     return { month, incomeCents, expenseCents, netCents: incomeCents - expenseCents, topCategories };
 }
+
+// --- Comparison with the previous month ---
+
+/** How a month's income and spending changed against the previous month. */
+export interface MonthlyComparison {
+    /** `current.incomeCents - previous.incomeCents`, signed integer cents. */
+    incomeDeltaCents: number;
+    /** `current.expenseCents - previous.expenseCents`, signed integer cents. */
+    expenseDeltaCents: number;
+    /** Income change relative to the previous month, in percent. Absent when the previous income was 0. */
+    incomePercent?: number;
+    /** Spending change relative to the previous month, in percent. Absent when the previous spending was 0. */
+    expensePercent?: number;
+}
+
+/** Change in percent from `previousCents` to `currentCents`, or `undefined` when there is no base to compare with. */
+function percentChange(previousCents: number, currentCents: number): number | undefined {
+    return previousCents === 0 ? undefined : ((currentCents - previousCents) / previousCents) * 100;
+}
+
+/**
+ * Compares a Monthly summary with the previous month's. Returns `null` when there is no
+ * previous month, so a page can say so instead of showing a misleading zero.
+ */
+export function compareMonthlySummaries(
+    previous: MonthlySummary | null,
+    current: MonthlySummary,
+): MonthlyComparison | null {
+    if (previous === null) {
+        return null;
+    }
+    const comparison: MonthlyComparison = {
+        incomeDeltaCents: current.incomeCents - previous.incomeCents,
+        expenseDeltaCents: current.expenseCents - previous.expenseCents,
+    };
+    const incomePercent = percentChange(previous.incomeCents, current.incomeCents);
+    if (incomePercent !== undefined) {
+        comparison.incomePercent = incomePercent;
+    }
+    const expensePercent = percentChange(previous.expenseCents, current.expenseCents);
+    if (expensePercent !== undefined) {
+        comparison.expensePercent = expensePercent;
+    }
+    return comparison;
+}
