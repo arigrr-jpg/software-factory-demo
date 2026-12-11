@@ -198,14 +198,16 @@ describe('compareMonthlySummaries', () => {
         expect(comparison?.expensePercent).toBe(-25);
     });
 
-    it('reports the income change in cents and percent', () => {
-        const lower = compareMonthlySummaries(summary('2026-10', 200000, 0), summary('2026-11', 150000, 0));
-        expect(lower?.incomeDeltaCents).toBe(-50000);
-        expect(lower?.incomePercent).toBe(-25);
+    it('reports lower income as a negative delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 200000, 0), summary('2026-11', 150000, 0));
+        expect(comparison?.incomeDeltaCents).toBe(-50000);
+        expect(comparison?.incomePercent).toBe(-25);
+    });
 
-        const higher = compareMonthlySummaries(summary('2026-10', 258112, 0), summary('2026-11', 258138, 0));
-        expect(higher?.incomeDeltaCents).toBe(26);
-        expect(higher?.incomePercent).toBeCloseTo(0.01007, 4);
+    it('reports higher income as a positive delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 258112, 0), summary('2026-11', 258138, 0));
+        expect(comparison?.incomeDeltaCents).toBe(26);
+        expect(comparison?.incomePercent).toBeCloseTo(0.01007, 4);
     });
 
     it('reports no change as zero deltas and zero percent', () => {
