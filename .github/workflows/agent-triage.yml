@@ -21,16 +21,15 @@ name: Agent — Triage The Tickets
 #
 #   It does not even post its own comments. There are two jobs:
 #
-#     triage    runs the agent with a read-only GITHUB_TOKEN for Copilot
-#               inference. It has no GitHub write token.
+#     triage    runs the agent. The agent holds no GitHub token at all.
 #     apply     runs no agent. It checks the plan, and only then writes.
 #
 #   Read where FACTORY_PAT goes before you read anything else. It is the
 #   enforcement, not the description. The prompt asks the agent to stay
 #   read-only. In the triage job the PAT goes to one step, the one that
 #   lists the batch, and that step runs before the agent exists and runs
-#   nothing but `gh` and `jq`. The agent gets only a GITHUB_TOKEN with
-#   contents: read and copilot-requests: write; FACTORY_PAT is not exposed.
+#   nothing but `gh` and `jq`. The job's own GITHUB_TOKEN can read the code
+#   and nothing else. So the agent has nothing to write with.
 #
 # WHY TRIAGE BEFORE YOU COMMIT
 #   A ticket that looks like twenty minutes and is actually a schema change
@@ -66,7 +65,7 @@ name: Agent — Triage The Tickets
 #   its prompt next to it in prompt.md.
 #
 # WHAT IT NEEDS
-#   copilot-requests: write — granted to the triage job for Copilot inference.
+#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
 #   secrets.FACTORY_PAT — a fine-grained personal access token on this
 #     repository. Every call this workflow makes to GitHub uses it: listing
 #     the batch, posting the findings, moving the labels, closing duplicates.
@@ -76,8 +75,8 @@ name: Agent — Triage The Tickets
 #     triage to implement is exactly the loop we do want, so `agent:implement`
 #     has to go on with a token that is not the built-in one — and once that
 #     token is in the room, the factory uses it for everything.
-#   GITHUB_TOKEN — supplied by Actions; the triage job scopes it to code
-#     reading and Copilot inference. The apply job has no token permissions.
+#   secrets.GITHUB_TOKEN — supplied by Actions, and used only to check the
+#     code out. Scoped per job below.
 #   The `agent:triage` label. A fresh clone of this repository does not have
 #     it, and no workflow can create the label that starts it. Create it once:
 #       gh label create "agent:triage" --color 5319E7 \
@@ -104,7 +103,6 @@ jobs:
 
     permissions:
       contents: read # the checkout. The tickets are read with FACTORY_PAT.
-      copilot-requests: write # Copilot inference for the agent.
 
     # The batch it was given, and the plan it came back with. The apply job
     # reads both.
@@ -175,9 +173,9 @@ jobs:
         if: steps.batch.outputs.numbers != '[]'
         run: npm ci
 
-      - name: Install GitHub Copilot CLI
+      - name: Install Claude Code
         if: steps.batch.outputs.numbers != '[]'
-        run: npm install -g @github/copilot
+        run: npm install -g @anthropic-ai/claude-code
 
       - name: Cache agent-browser's Chrome
         if: steps.batch.outputs.numbers != '[]'
@@ -197,7 +195,7 @@ jobs:
       - name: Triage
         if: steps.batch.outputs.numbers != '[]'
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
         # The plan comes back as plan.json, shaped and validated by
         # .sandcastle/agent-workflows/triage/plan-schema.ts.
