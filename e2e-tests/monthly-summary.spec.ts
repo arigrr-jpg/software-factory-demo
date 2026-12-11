@@ -28,7 +28,7 @@ test.describe('Monthly summary', () => {
         });
 
         await test.step('links to October and not to a next month', async () => {
-            const previous = page.getByTestId('previous-month-link');
+            const previous = page.getByRole('link', { name: 'Mes anterior: octubre de 2026' });
             await expect(previous).toHaveText('octubre de 2026');
             await expect(previous).toHaveAttribute('href', '/resumen/2026-10');
             await expect(page.getByTestId('next-month-link')).toHaveCount(0);
@@ -37,20 +37,30 @@ test.describe('Monthly summary', () => {
 
     test('shows October 2026 without a previous month and walks to November', async ({ page }) => {
         await page.goto('/resumen/2026-10');
-        await expect(page.getByRole('heading', { level: 1, name: 'octubre de 2026' })).toBeVisible();
-        await expect(page.getByTestId('monthly-income')).toHaveText('2.581,12 €');
-        await expect(page.getByTestId('monthly-expense')).toHaveText('1.457,07 €');
-        await expect(page.getByTestId('monthly-net')).toHaveText('1.124,05 €');
-        await expect(page.getByTestId('no-previous-month')).toHaveText('No hay mes anterior con el que comparar.');
-        await expect(page.getByTestId('previous-month-link')).toHaveCount(0);
 
-        await page.getByTestId('next-month-link').click();
-        await expect(page).toHaveURL(/\/resumen\/2026-11$/);
+        await test.step('shows the month with its figures', async () => {
+            await expect(page.getByRole('heading', { level: 1, name: 'octubre de 2026' })).toBeVisible();
+            await expect(page.getByTestId('monthly-income')).toHaveText('2.581,12 €');
+            await expect(page.getByTestId('monthly-expense')).toHaveText('1.457,07 €');
+            await expect(page.getByTestId('monthly-net')).toHaveText('1.124,05 €');
+        });
+
+        await test.step('says there is no previous month', async () => {
+            await expect(page.getByTestId('no-previous-month')).toHaveText('No hay mes anterior con el que comparar.');
+            await expect(page.getByTestId('previous-month-link')).toHaveCount(0);
+        });
+
+        await test.step('follows the link to November', async () => {
+            await page.getByRole('link', { name: 'Mes siguiente: noviembre de 2026' }).click();
+            await expect(page).toHaveURL(/\/resumen\/2026-11$/);
+        });
     });
 
     test('an unknown month shows the BKT Bank 404', async ({ page }) => {
-        const response = await page.goto('/resumen/2026-13');
-        expect(response?.status()).toBe(404);
-        await expect(page.getByTestId('not-found')).toBeVisible();
+        await test.step('answers 404 with the branded page', async () => {
+            const response = await page.goto('/resumen/2026-13');
+            expect(response?.status()).toBe(404);
+            await expect(page.getByTestId('not-found')).toBeVisible();
+        });
     });
 });
