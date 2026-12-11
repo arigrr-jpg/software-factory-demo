@@ -36,9 +36,20 @@ Write your verdict on the branch, after your fixes, to /tmp/review-verdict.md:
     ## Spec: PASS | CHANGES REQUESTED
     One line of reasoning, then each finding you fixed.
 
+    ## Automerge: YES | NO
+    One line of reasoning.
+
     ## Rules this review wanted and could not find
     Anything you wanted to fail the change for that no standard covers.
     The retro reads this list.
+
+`## Automerge: YES` lets the workflow merge the pull request on its own once
+the tests pass, with nobody reading it. Say YES only when both axes PASS and
+you left no finding. Say NO when the change carries a decision a person
+should see anyway: product behaviour the ticket was vague about, copy or
+design a user will notice, or a change that is hard to undo. The workflow
+adds its own rules on top (it never merges changes to workflows, migrations,
+dependencies or the API), so you do not need to check those.
 
 The workflow adds the findings you left to each section, from your structured
 output. They appear there once, not in your text.

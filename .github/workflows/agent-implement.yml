@@ -9,12 +9,13 @@ name: Agent — Implement A Ticket
 # WHAT IT DOES
 #   Checks the repo out, gives an agent the ticket and the repo's own
 #   verification checks, and opens a DRAFT pull request with whatever the
-#   agent committed. Draft, always: the human checkpoint we removed from the
-#   *build* has not been removed from the *merge*.
+#   agent committed, against `main`. Draft, always: nobody has read it yet.
 #
 #   Then it hands that pull request to the reviewer: it adds `agent:review`,
 #   which starts agent-review.yml. The reviewer marks the PR ready once its
-#   verdict is posted. The merge stays a human's.
+#   verdict is posted, and decides whether it may merge on its own: only a
+#   clean verdict the reviewer is sure of, outside the risky paths, gets
+#   auto-merge once *Run tests* passes. Everything else waits for a person.
 #
 #   Every run pushes to a branch of its own, `agent/issue-<n>-<run id>`. A
 #   retry never pushes onto the branch an earlier run left behind, so nothing
@@ -258,7 +259,7 @@ jobs:
             echo "---"
             echo ""
             echo "Closes #${ISSUE_NUMBER}. Built unattended by [this run](${RUN_URL})."
-            echo "The reviewer has been asked to read it. It stays a draft until the verdict is posted."
+            echo "The reviewer has been asked to read it. It stays a draft until the verdict is posted, and merges on its own only if the reviewer allows it."
           } >> "$body_file"
 
           # nullglob: no screenshots means no --attach, and the PR still opens.
