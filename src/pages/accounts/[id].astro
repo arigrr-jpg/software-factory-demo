@@ -59,7 +59,7 @@ const savings = account.type === 'Ahorro';
             type="button"
             class="inline-flex items-center rounded-full border border-white/20 px-3 py-1 text-xs font-medium text-slate-200 transition hover:border-orange-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-orange-500"
             data-testid="copy-iban"
-            data-iban={compactIban(account.iban)}
+            data-copy-iban={compactIban(account.iban)}
           >
             Copiar IBAN
           </button>
@@ -140,7 +140,7 @@ const savings = account.type === 'Ahorro';
 
 <script>
   const COPY_STATUS_MS = 2000;
-  const button = document.querySelector<HTMLButtonElement>('[data-testid="copy-iban"]');
+  const button = document.querySelector<HTMLButtonElement>('[data-copy-iban]');
   const status = document.querySelector<HTMLElement>('[data-copy-iban-status]');
   let clearStatus: ReturnType<typeof setTimeout> | undefined;
 
@@ -155,7 +155,7 @@ const savings = account.type === 'Ahorro';
 
   button?.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText((button.dataset.iban ?? '').replace(/\s+/g, ''));
+      await navigator.clipboard.writeText(button.dataset.copyIban ?? '');
       showStatus('Copiado');
     } catch {
       showStatus('No se pudo copiar');
