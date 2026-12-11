@@ -9,7 +9,7 @@ test.describe('Account page', () => {
         await page.getByRole('button', { name: 'Copiar IBAN' }).click();
 
         await expect(page.getByTestId('copy-iban-status')).toHaveText('Copiado');
-        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('ES0001820000000000000001');
+        await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('ES0001820000000000000001');
         // The message clears itself after a couple of seconds.
         await expect(page.getByTestId('copy-iban-status')).toHaveText('');
     });
@@ -22,8 +22,8 @@ test.describe('Account page', () => {
         });
         await page.goto('/accounts/1');
 
-        await page.getByTestId('copy-iban').click();
+        await page.getByRole('button', { name: 'Copiar IBAN' }).click();
 
-        await expect(page.getByRole('status').filter({ hasText: 'No se pudo copiar' })).toHaveCount(1);
+        await expect(page.getByTestId('copy-iban-status')).toHaveText('No se pudo copiar');
     });
 });
