@@ -15,6 +15,11 @@ export function formatIban(iban: string): string {
     return [iban.slice(0, 4), ...(iban.slice(4).match(/.{1,3}/g) ?? [])].join(' ');
 }
 
+/** Strip every whitespace character from an IBAN, e.g. "ES00 018 200" -> "ES00018200", for copying it. */
+export function compactIban(iban: string): string {
+    return iban.replace(/\s+/g, '');
+}
+
 /** Mask all but the last three characters of an IBAN. */
 export function maskIban(iban: string): string {
     return `•••• ${iban.slice(-3)}`;
