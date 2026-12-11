@@ -12,7 +12,7 @@ const endpoint = import.meta.env.DEV ? '/__factory' : '/api/factory';
 const card = 'surface rounded-2xl p-4';
 ---
 
-<BoardLayout title="Software factory · BKT Bank">
+<BoardLayout title="Factory Insights · BKT Bank">
     <div data-factory data-endpoint={endpoint} data-testid="factory-page">
         <header class="mb-6 flex flex-wrap items-center gap-4">
             <a href="/" class="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="factory-home-link">
@@ -20,10 +20,29 @@ const card = 'surface rounded-2xl p-4';
                 <span class="text-xl font-bold tracking-tight text-white">BKT <span class="text-orange-400">Bank</span></span>
             </a>
             <span class="h-6 w-px bg-white/20" aria-hidden="true"></span>
-            <h1 class="text-xl font-semibold tracking-tight text-white">Software factory</h1>
+            <h1 class="text-xl font-semibold tracking-tight text-white">Factory Insights</h1>
             <a href="/tablero" class="text-sm text-slate-300 underline hover:text-orange-400" data-testid="factory-board-link">Tablero</a>
             <p class="ml-auto text-xs text-slate-300" role="status" aria-live="polite" data-factory-status data-testid="factory-status">Cargando…</p>
         </header>
+
+        {/* The deployed function asks for the workshop code (the same one as "Proponer cambio"); astro dev never does. */}
+        <form class="surface mb-6 hidden rounded-2xl p-4" data-code-form data-testid="factory-code-form">
+            <label for="factory-code" class="block text-sm font-semibold text-white">Código del workshop</label>
+            <p class="mt-1 text-xs text-slate-300">El mismo que usas en «Proponer cambio». Se guarda en este navegador.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+                <input
+                    id="factory-code"
+                    name="code"
+                    type="password"
+                    autocomplete="off"
+                    required
+                    class="w-56 rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
+                    data-testid="factory-code"
+                />
+                <button type="submit" class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="factory-code-submit">Entrar</button>
+            </div>
+            <p class="mt-2 text-sm text-white" role="alert" data-code-error data-testid="factory-code-error"></p>
+        </form>
 
         <section aria-labelledby="factory-metrics-title" class="mb-6" data-testid="factory-metrics">
             <h2 id="factory-metrics-title" class="sr-only">Métricas</h2>
@@ -76,6 +95,24 @@ const card = 'surface rounded-2xl p-4';
     const neutralChip = `${chip} border-white/20`;
     const link = 'text-orange-400 underline hover:no-underline';
 
+    // Shared with "Proponer cambio", which stores { author, code } under this key.
+    const STORAGE_KEY = 'bkt-workshop-feedback';
+    const codeForm = root?.querySelector<HTMLFormElement>('[data-code-form]');
+    const codeError = root?.querySelector<HTMLElement>('[data-code-error]');
+
+    function stored(): { author?: string; code?: string } {
+        try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as { author?: string; code?: string };
+        } catch {
+            return {};
+        }
+    }
+
+    let workshopCode = stored().code ?? '';
+    let codeNeeded = false;
+
+    class NeedsCode extends Error {}
+
     let selected: number | null = null;
     let openLogs = new Set<number>();
     // A refresh redraws the trace: remember which jobs were unfolded so it doesn't fold them back.
@@ -105,9 +142,15 @@ const card = 'surface rounded-2xl p-4';
     }
 
     async function get<T>(query: string): Promise<T> {
-        const response = await fetch(`${endpoint}${query}`, { headers: { Accept: 'application/json' } });
-        const body: unknown = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error((body as { error?: string }).error ?? `Error ${response.status}`);
+        const headers: Record<string, string> = { Accept: 'application/json' };
+        if (workshopCode) headers['X-Workshop-Code'] = workshopCode;
+        const response = await fetch(`${endpoint}${query}`, { headers });
+        const body = (await response.json().catch(() => ({}))) as { error?: string; needsCode?: boolean };
+        if (response.status === 401 && body.needsCode) {
+            askForCode(workshopCode ? (body.error ?? '') : '');
+            throw new NeedsCode(body.error ?? 'Falta el código del workshop.');
+        }
+        if (!response.ok) throw new Error(body.error ?? `Error ${response.status}`);
         return body as T;
     }
 
@@ -333,11 +376,36 @@ const card = 'surface rounded-2xl p-4';
         renderTrace(await get<IssueTrace>(`?issue=${selected}`));
     }
 
+    function askForCode(error: string): void {
+        codeNeeded = true;
+        codeForm?.classList.remove('hidden');
+        if (codeError) codeError.textContent = error;
+        setStatus('Falta el código del workshop.');
+        codeForm?.querySelector('input')?.focus();
+    }
+
+    codeForm?.addEventListener('submit', (event) => {
+        event.preventDefault();
+        workshopCode = String(new FormData(codeForm).get('code') ?? '').trim();
+        if (!workshopCode) return;
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...stored(), code: workshopCode }));
+        } catch {
+            /* sin almacenamiento: el código dura lo que la pestaña */
+        }
+        codeNeeded = false;
+        codeForm.classList.add('hidden');
+        if (codeError) codeError.textContent = '';
+        void refresh();
+    });
+
     async function refresh(): Promise<void> {
+        if (codeNeeded) return;
         try {
             await Promise.all([refreshOverview(), refreshTrace()]);
             setStatus(`Actualizado a las ${new Date().toLocaleTimeString('es-ES')}`);
         } catch (error) {
+            if (error instanceof NeedsCode) return;
             setStatus(error instanceof Error ? error.message : String(error));
         }
     }
@@ -357,6 +425,7 @@ const card = 'surface rounded-2xl p-4';
         if (selected !== null && traceEl) {
             traceEl.replaceChildren(el('p', 'text-sm text-slate-300', `Cargando la traza de #${selected}…`));
             refreshTrace().catch((error: unknown) => {
+                if (error instanceof NeedsCode) return;
                 traceEl.replaceChildren(el('p', 'text-sm text-white', error instanceof Error ? error.message : String(error)));
             });
         }
