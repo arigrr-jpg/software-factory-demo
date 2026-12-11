@@ -5,6 +5,7 @@ import {
     computeMetrics,
     createFetchClient,
     handleFactoryQuery,
+    importantJobs,
     labelColor,
     loadTrace,
     median,
@@ -19,6 +20,7 @@ import {
     tailLog,
     timelineEvents,
     type GitHubClient,
+    type TraceJob,
 } from './factory-trace';
 import { formatDuration } from './factory-format';
 
@@ -125,10 +127,20 @@ describe('links between runs and tickets', () => {
         expect(pullRequestImplements(pr, 12)).toBe(expected);
     });
 
-    it('drops skipped runs and workflows outside the factory', () => {
+    it('drops skipped runs, push runs and workflows outside the factory', () => {
         expect(parseRun(run({ id: 1, path: 'agent-triage.yml', title: 'x', conclusion: 'skipped' }))).toBeNull();
         expect(parseRun(run({ id: 2, path: 'copilot-setup-steps.yml', title: 'x' }))).toBeNull();
+        expect(parseRun(run({ id: 4, path: 'agent-implement-spec.yml', title: 'fix: x', event: 'push', conclusion: 'failure' }))).toBeNull();
         expect(parseRun(run({ id: 3, path: 'agent-triage.yml', title: 'x' }))).toMatchObject({ agent: 'Triaje', durationMs: 160_000 });
+    });
+
+    it('shows only the agent job, plus any plumbing job that failed', () => {
+        const job = (name: string, conclusion = 'success'): TraceJob => ({ id: 0, name, status: 'completed', conclusion, startedAt: null, durationMs: null, url: '', steps: [] });
+        const names = (jobs: TraceJob[]): string[] => jobs.map((j) => j.name);
+        expect(names(importantJobs([job('triage'), job('apply'), job('finish')]))).toEqual(['triage']);
+        expect(names(importantJobs([job('survey'), job('implement'), job('chain')]))).toEqual(['implement']);
+        expect(names(importantJobs([job('triage'), job('apply', 'failure'), job('finish')]))).toEqual(['triage', 'apply']);
+        expect(names(importantJobs([job('survey'), job('chain')]))).toEqual(['survey', 'chain']);
     });
 
     it('gives a running run no duration', () => {

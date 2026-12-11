@@ -289,12 +289,25 @@ export function parseJob(raw: unknown): TraceJob {
     };
 }
 
-/** A factory run, or null for other workflows and for runs whose `if:` skipped every job. */
+/** The jobs where an agent works; the rest (`apply`, `finish`, `survey`, `chain`) are plumbing. */
+const AGENT_JOBS = new Set(['triage', 'decompose', 'implement', 'review']);
+
+/** The jobs worth showing: the agent's, plus any plumbing job that failed. All of them when no agent job ran. */
+export function importantJobs(jobs: TraceJob[]): TraceJob[] {
+    const shown = jobs.filter((job) => AGENT_JOBS.has(job.name) || job.conclusion === 'failure');
+    return shown.length > 0 ? shown : jobs;
+}
+
+/**
+ * A factory run, or null for other workflows, for runs whose `if:` skipped every job, and for
+ * `push` runs: no agent workflow triggers on push, so GitHub only records one when the workflow
+ * file fails to parse, titled after the pushed commit.
+ */
 export function parseRun(raw: unknown, jobs: TraceJob[] = []): TraceRun | null {
     const run = obj(raw);
     const agent = agentForWorkflow(str(run.path));
     const conclusion = strOrNull(run.conclusion);
-    if (!agent || conclusion === 'skipped') return null;
+    if (!agent || conclusion === 'skipped' || str(run.event) === 'push') return null;
     const status = str(run.status);
     const startedAt = str(run.run_started_at) || str(run.created_at);
     return {
@@ -528,7 +541,7 @@ async function loadRun(client: GitHubClient, raw: unknown): Promise<TraceRun | n
     const run = parseRun(raw);
     if (!run) return null;
     const rawJobs = await client.getJson(`actions/runs/${run.id}/jobs?per_page=50`).catch(() => null);
-    const jobs = arr(obj(rawJobs).jobs).map(parseJob);
+    const jobs = importantJobs(arr(obj(rawJobs).jobs).map(parseJob));
     return { ...run, jobs };
 }
 
