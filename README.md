@@ -58,7 +58,7 @@ La instalación en la nube usa [npm público](https://registry.npmjs.org/); los 
 
 ## Software factory
 
-Cuatro workflows de GitHub Actions ejecutan GitHub Copilot CLI sobre issues y pull requests, disparados por etiquetas:
+Cuatro workflows de GitHub Actions ejecutan Claude Code sobre issues y pull requests, disparados por etiquetas:
 
 | Etiqueta | Workflow | Qué hace |
 | --- | --- | --- |
@@ -91,10 +91,9 @@ Desde entonces, `deploy.yml` despliega a producción cada merge a `main` cuando 
 
 La función solo acepta peticiones de la propia web, comprueba el código en tiempo constante, bloquea los códigos durante 10 minutos tras 30 fallos, admite una propuesta cada 30 s y cinco por hora por nombre, y como mucho 60 por hora en total. Los límites son por instancia de la función, no globales.
 
-Los jobs conceden al `GITHUB_TOKEN` el permiso `copilot-requests: write` para la inferencia de Copilot; no hace falta un secreto de Copilot. En un repo personal, el uso se factura al asiento de Copilot del propietario.
-
 Configuración, en **Settings → Secrets and variables → Actions**:
 
+- `CLAUDE_CODE_OAUTH_TOKEN`: ejecuta `claude setup-token` en local y pega el token.
 - `FACTORY_PAT`: un token de acceso personal *fine-grained* para este repositorio con Issues, Pull requests, Contents, Workflows y Actions en lectura/escritura.
 
 ## Exportar al repo del workshop

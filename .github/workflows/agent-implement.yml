@@ -26,9 +26,8 @@ name: Agent — Implement A Ticket
 #   to it in prompt.md.
 #
 # WHAT IT NEEDS
-#   copilot-requests: write — granted to the agent job for Copilot inference.
-#     The built-in GITHUB_TOKEN is also limited to contents: read. To change
-#     the agent or model, see
+#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. To change the
+#     agent or how it is billed, see
 #     .sandcastle/agent-workflows/shared/common.ts.
 #   secrets.FACTORY_PAT — a fine-grained PAT on this repository with Issues,
 #     Pull requests, Contents, Workflows and Actions, all read/write. Every
@@ -37,8 +36,8 @@ name: Agent — Implement A Ticket
 #     hops need it anyway — by default the built-in GITHUB_TOKEN cannot open a
 #     pull request at all, and a label it applies starts no workflow. That
 #     second hop is `agent:review`, the label that starts the reviewer.
-#   GITHUB_TOKEN — supplied by Actions. It is read-only for repository
-#     contents, with Copilot Requests access granted only to this job.
+#   secrets.GITHUB_TOKEN — supplied by Actions, and now used for one thing:
+#     the checkout. The `permissions:` block below shrinks it to match.
 #   The `agent:implement` label. A fresh clone of this repository does not
 #     have it, and no workflow can create the label that starts it. Create it
 #     once:
@@ -46,19 +45,18 @@ name: Agent — Implement A Ticket
 #         --description "Hand this issue to the implementer agent"
 #
 # WHERE THE TOKENS GO
-#   FACTORY_PAT is set on the steps that write to GitHub, never on the job.
-#   The agent gets GITHUB_TOKEN for Copilot inference and repository reads;
-#   its permissions are limited to read-only contents and Copilot Requests. The
-#   checkout does not persist credentials (`persist-credentials: false`), so
-#   the only step that can push is the one that hands git FACTORY_PAT for that
-#   one command.
+#   GH_TOKEN is set on the steps that call GitHub, never on the job. The
+#   agent's step, and every step that runs code the agent wrote, has no
+#   GitHub token in its environment. The checkout does not keep one either
+#   (`persist-credentials: false`), so the only step that can push is the one
+#   that hands git the token for that one command.
 #
-#   The PAT is not a wall: the agent runs on the same machine as the steps
-#   that hold it, with no sandbox, and a determined agent could leave
-#   something behind for them to run. The real defence is who can reach the
-#   agent at all: only a collaborator can open an issue that gets read, only
-#   a collaborator's comments get in, and the label is an approval only a
-#   collaborator can give.
+#   That keeps the token out of the agent's way. It is not a wall. The agent
+#   runs on the same machine as the steps that hold the PAT, with no sandbox,
+#   and a determined one could leave something behind for them to run. The
+#   real defence is who can reach the agent at all: only a collaborator can
+#   open an issue that gets read, only a collaborator's comments get in, and
+#   the label is an approval only a collaborator can give.
 #
 # WHO COMMITS
 #   The agent does, and the repo's own pre-commit hook runs on every commit it
@@ -78,9 +76,10 @@ on:
   issues:
     types: [labeled]
 
-# The workflow-level permissions are a ceiling on GITHUB_TOKEN. The agent job
-# adds Copilot Requests to the read-only checkout permission; GitHub writes
-# still go through FACTORY_PAT, whose reach is set where you created it.
+# The permissions block. It is per-workflow, and it is a ceiling on the
+# GITHUB_TOKEN — and the GITHUB_TOKEN now only checks the code out. Everything
+# that writes goes through FACTORY_PAT, whose reach is set where you created
+# it, not here.
 permissions:
   contents: read # the checkout
 
@@ -96,10 +95,6 @@ jobs:
     if: github.event.label.name == 'agent:implement'
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    permissions:
-      contents: read
-      copilot-requests: write
-
     env:
       GH_REPO: ${{ github.repository }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
@@ -138,8 +133,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install GitHub Copilot CLI
-        run: npm install -g @github/copilot
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
 
       - name: Cache agent-browser's Chrome
         uses: actions/cache@v4
@@ -206,7 +201,7 @@ jobs:
 
       - name: Build the ticket
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: npx tsx .sandcastle/agent-workflows/implement/implement.ts
 
       - name: Check the agent committed

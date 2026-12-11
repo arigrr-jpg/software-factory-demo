@@ -59,10 +59,9 @@ name: Agent — Implement A Spec
 #
 # WHAT IT NEEDS
 #
-#   copilot-requests: write — granted to the decompose and implement jobs
-#                             for Copilot inference. Both agents are
-#                             Sandcastle scripts in
-#                             .sandcastle/agent-workflows/implement-spec/.
+#   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token. Both agents are
+#                               Sandcastle scripts in
+#                               .sandcastle/agent-workflows/implement-spec/.
 #   secrets.FACTORY_PAT       — a fine-grained PAT on this repository with
 #                               Issues, Pull requests, Contents, Workflows and
 #                               Actions, all read/write. Every step that talks
@@ -85,9 +84,9 @@ name: Agent — Implement A Spec
 #                               workflow, so the reviewer would never wake.
 #                               Once a PAT has to be in the room, every other
 #                               call may as well be the same PAT.
-#   GITHUB_TOKEN              — supplied by Actions; the agent jobs add
-#                               copilot-requests: write to the read-only
-#                               checkout permission.
+#   secrets.GITHUB_TOKEN      — supplied by Actions, and used for the checkout
+#                               and nothing else. `permissions:` shrinks it to
+#                               match.
 #   The `agent:implement-spec` label. A fresh clone of this repository does
 #     not have it, and no workflow can create the label that starts it. Create
 #     it once (the cron and the button need no label):
@@ -124,8 +123,8 @@ on:
         required: false
         type: string
 
-# A ceiling on the GITHUB_TOKEN. Only the agent jobs add Copilot Requests;
-# pushing, labelling, commenting and dispatching go through FACTORY_PAT.
+# A ceiling on the GITHUB_TOKEN, which now only checks the code out. Pushing,
+# labelling, commenting and dispatching all go through FACTORY_PAT.
 permissions:
   contents: read # the checkout
 
@@ -271,10 +270,6 @@ jobs:
     if: needs.survey.outputs.mode == 'decompose'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      copilot-requests: write
-
     env:
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
@@ -303,8 +298,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install GitHub Copilot CLI
-        run: npm install -g @github/copilot
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
 
       - name: Cache agent-browser's Chrome
         uses: actions/cache@v4
@@ -321,7 +316,7 @@ jobs:
 
       - name: Decompose the spec into a queue
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           OUTPUT_DIR: ${{ runner.temp }}
         # Reads only. The queue comes back as queue.json, shaped and validated
         # by .sandcastle/agent-workflows/implement-spec/decomposition-schema.ts.
@@ -398,10 +393,6 @@ jobs:
     if: needs.survey.outputs.mode == 'implement'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: read
-      copilot-requests: write
-
     env:
       GH_REPO: ${{ github.repository }}
       SPEC: ${{ needs.survey.outputs.spec }}
@@ -425,8 +416,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install GitHub Copilot CLI
-        run: npm install -g @github/copilot
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
 
       - name: Cache agent-browser's Chrome
         uses: actions/cache@v4
@@ -503,7 +494,7 @@ jobs:
 
       - name: Build the ticket
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: npx tsx .sandcastle/agent-workflows/implement-spec/build.ts
 
       - name: Check the agent committed
