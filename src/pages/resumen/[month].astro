@@ -1,0 +1,148 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import PageHero from '../../components/PageHero.astro';
+import Icon from '../../components/Icon.astro';
+import { getDatabase } from '../../lib/db';
+import { compareMonthlySummaries, formatMonth, getMonthlySummary, getSummaryMonths } from '../../lib/monthly-summary';
+import { formatMoney, formatMoneyChange, formatPercentChange } from '../../lib/money';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () => {
+  const months = await getSummaryMonths(getDatabase());
+  return months.map((month, index) => ({
+    params: { month },
+    props: { previousMonth: months[index - 1] ?? null, nextMonth: months[index + 1] ?? null },
+  }));
+}) satisfies GetStaticPaths;
+
+interface Props {
+  previousMonth: string | null;
+  nextMonth: string | null;
+}
+
+const { month } = Astro.params;
+const { previousMonth, nextMonth } = Astro.props;
+const db = getDatabase();
+const summary = await getMonthlySummary(db, month);
+const previous = previousMonth ? await getMonthlySummary(db, previousMonth) : null;
+const comparison = compareMonthlySummaries(previous, summary);
+const monthName = formatMonth(month);
+const saving = summary.netCents >= 0;
+
+interface Change {
+  label: string;
+  testId: string;
+  cents: number;
+  percent?: number;
+}
+const changes: Change[] = comparison
+  ? [
+      { label: 'Ingresos', testId: 'income-change', cents: comparison.incomeDeltaCents, percent: comparison.incomePercent },
+      { label: 'Gastos', testId: 'expense-change', cents: comparison.expenseDeltaCents, percent: comparison.expensePercent },
+    ]
+  : [];
+
+const linkClass =
+  'inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-orange-500 hover:text-white focus:outline-none focus:ring-2 focus:ring-orange-500';
+---
+
+<Layout title={`BKT Bank - Resumen mensual de ${monthName}`}>
+  <div data-testid="monthly-summary">
+    <PageHero eyebrow="Resumen mensual" title={monthName} subtitle="Ingresos, gastos y ahorro del mes en todas tus cuentas, sin contar los traspasos entre ellas." />
+
+    <nav aria-label="Cambiar de mes" class="mb-6 flex flex-wrap gap-3">
+      {previousMonth && (
+        <a href={`/resumen/${previousMonth}`} rel="prev" class={linkClass} data-testid="previous-month-link">
+          <Icon name="back" class="h-4 w-4" /> {formatMonth(previousMonth)}
+        </a>
+      )}
+      {nextMonth && (
+        <a href={`/resumen/${nextMonth}`} rel="next" class:list={[linkClass, 'ml-auto']} data-testid="next-month-link">
+          {formatMonth(nextMonth)} <Icon name="chevron-right" class="h-4 w-4" />
+        </a>
+      )}
+    </nav>
+
+    <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="monthly-figures">
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300"><Icon name="arrow-down-left" class="h-4 w-4" /></span>
+          Ingresos (Abonos)
+        </dt>
+        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="monthly-income">{formatMoney(summary.incomeCents)}</dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="arrow-up-right" class="h-4 w-4" /></span>
+          Gastos (Cargos)
+        </dt>
+        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="monthly-expense">{formatMoney(summary.expenseCents)}</dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="flex items-center gap-2 text-sm text-slate-300">
+          <span class="flex h-8 w-8 items-center justify-center rounded-full bg-orange-500/10 text-orange-400"><Icon name="piggy" class="h-4 w-4" /></span>
+          Ahorro neto
+        </dt>
+        <dd class="mt-2">
+          <span class:list={['text-2xl font-semibold tabular-nums', saving ? 'text-white' : 'text-rose-300']} data-testid="monthly-net">{formatMoney(summary.netCents)}</span>
+          <span
+            class:list={[
+              'ml-2 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',
+              saving ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300',
+            ]}
+            data-testid="monthly-net-label"
+          >
+            <Icon name={saving ? 'trend-up' : 'trend-down'} class="h-3.5 w-3.5" />
+            {saving ? 'Ahorro' : 'Gastas más de lo que ingresas'}
+          </span>
+        </dd>
+      </div>
+    </dl>
+
+    <div class="mt-5 grid gap-5 lg:grid-cols-2">
+      <section class="surface rounded-[2rem] p-6" aria-labelledby="top-categories-heading">
+        <h2 id="top-categories-heading" class="text-lg font-semibold text-white">Categorías con más gasto</h2>
+        {summary.topCategories.length === 0 ? (
+          <p class="mt-4 text-sm text-slate-300" data-testid="top-categories-empty">Este mes no hay gastos.</p>
+        ) : (
+          <ol class="mt-4 divide-y divide-white/10" data-testid="top-categories">
+            {summary.topCategories.map((category, index) => (
+              <li class="flex items-center justify-between gap-4 py-3" data-testid={`top-category-${index + 1}`}>
+                <span class="flex items-center gap-3 text-slate-200">
+                  <span class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/10 text-xs font-bold text-orange-400" aria-hidden="true">{index + 1}</span>
+                  <span data-testid="top-category-name">{category.name}</span>
+                </span>
+                <span class="font-semibold tabular-nums text-white" data-testid="top-category-amount">{formatMoney(category.cents)}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+
+      <section class="surface rounded-[2rem] p-6" aria-labelledby="comparison-heading">
+        <h2 id="comparison-heading" class="text-lg font-semibold text-white">
+          {previousMonth ? `Frente a ${formatMonth(previousMonth)}` : 'Frente al mes anterior'}
+        </h2>
+        {comparison === null ? (
+          <p class="mt-4 text-sm text-slate-300" data-testid="no-previous-month">No hay mes anterior con el que comparar.</p>
+        ) : (
+          <dl class="mt-4 divide-y divide-white/10" data-testid="monthly-comparison">
+            {changes.map((change) => (
+              <div class="flex items-center justify-between gap-4 py-3">
+                <dt class="text-slate-200">{change.label}</dt>
+                <dd class="text-right tabular-nums" data-testid={change.testId}>
+                  <span class="font-semibold text-white" data-testid={`${change.testId}-amount`}>{formatMoneyChange(change.cents)}</span>
+                  {change.percent !== undefined && (
+                    <span class="ml-2 text-sm text-slate-300" data-testid={`${change.testId}-percent`}>({formatPercentChange(change.percent)})</span>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+    </div>
+  </div>
+</Layout>
