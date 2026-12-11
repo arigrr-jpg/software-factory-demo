@@ -1,5 +1,5 @@
 ---
-import { formatMoney } from '../lib/money';
+import { formatMoney, formatMoneyChange } from '../lib/money';
 
 interface Props {
   cents: number;
@@ -11,7 +11,7 @@ interface Props {
 
 const { cents, currency = 'EUR', signed = false, class: className = '' } = Astro.props;
 const color = !signed ? 'text-white' : cents < 0 ? 'text-rose-300' : 'text-emerald-300';
-const text = signed && cents > 0 ? `+${formatMoney(cents, currency)}` : formatMoney(cents, currency);
+const text = signed ? formatMoneyChange(cents, currency) : formatMoney(cents, currency);
 ---
 
 <span class:list={['font-semibold tabular-nums', color, className]}>{text}</span>

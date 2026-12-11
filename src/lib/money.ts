@@ -37,3 +37,19 @@ export function formatDayMonth(isoDate: string): string {
 export function formatMoneyRounded(cents: number, currency: string = 'EUR'): string {
     return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0, useGrouping: 'always' }).format(cents / 100);
 }
+
+/** Format a signed change in cents with an explicit sign, e.g. 25926 -> "+259,26 €", -100 -> "-1,00 €". */
+export function formatMoneyChange(cents: number, currency: string = 'EUR'): string {
+    return cents > 0 ? `+${formatMoney(cents, currency)}` : formatMoney(cents, currency);
+}
+
+const PERCENT_CHANGE = new Intl.NumberFormat('es-ES', {
+    style: 'percent',
+    maximumFractionDigits: 1,
+    signDisplay: 'exceptZero',
+});
+
+/** Format a change already in percent with an explicit sign and one decimal, e.g. 17.79 -> "+17,8 %". */
+export function formatPercentChange(percent: number): string {
+    return PERCENT_CHANGE.format(percent / 100);
+}

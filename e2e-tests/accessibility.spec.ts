@@ -6,6 +6,7 @@ const pages = [
     { name: 'account details', path: '/accounts/1', ready: 'account-details' },
     { name: 'cards', path: '/cards', ready: 'cards-grid' },
     { name: 'about', path: '/about', ready: 'about-section' },
+    { name: 'monthly summary', path: '/resumen/2026-11', ready: 'monthly-summary' },
 ];
 
 const themes = ['dark', 'light'] as const;
