@@ -101,6 +101,7 @@ const outcome = {
 <script>
     import type { AgentMetrics, FactoryMetrics, FactoryOverview, IssueSummary, IssueTrace, TraceJob, TraceRun } from '../lib/factory-trace';
     import { formatDuration } from '../lib/factory-format';
+    import { groupIssues, type IssueGroup } from '../lib/factory-groups';
     import { traceStory, type StepState, type StoryActor, type StoryItem, type Tone } from '../lib/factory-story';
 
     const REFRESH_MS = 15_000;
@@ -221,7 +222,7 @@ const outcome = {
         renderDurations(metrics.agents);
         renderStages(metrics.tickets.byStage);
 
-        issuesEl?.replaceChildren(...overview.issues.map(issueItem));
+        issuesEl?.replaceChildren(...groupIssues(overview.issues).map(groupItem));
         if (overview.issues.length === 0) issuesEl?.append(el('li', 'text-sm text-slate-300', 'Aún no hay tickets.'));
     }
 
@@ -316,8 +317,30 @@ const outcome = {
         if (stages.length === 0) stagesEl?.append(el('li', 'text-xs text-slate-300', 'Aún no hay tickets.'));
     }
 
+    /** A lone ticket, or a spec with its tickets nested under it behind an orange rail. */
+    function groupItem(group: IssueGroup): HTMLLIElement {
+        if (group.spec === null && group.issue) return issueItem(group.issue);
+        const li = el('li');
+        li.dataset.testid = `factory-spec-${group.spec}`;
+        const done = group.tickets.filter((ticket) => ticket.state === 'closed').length;
+        const progress = `${plural(group.tickets.length, 'ticket', 'tickets')} · ${done} ${done === 1 ? 'hecho' : 'hechos'}`;
+        if (group.issue) li.append(issueButton(group.issue, progress));
+        else li.append(el('p', 'px-3 pt-1 text-xs font-semibold text-orange-400', `Spec #${group.spec} · ${progress}`));
+        const nested = el('ul', 'mt-2 ml-3 space-y-2 border-l-2 border-orange-500/60 pl-3');
+        nested.setAttribute('aria-label', `Tickets de la spec #${group.spec}`);
+        nested.append(...group.tickets.map(issueItem));
+        li.append(nested);
+        return li;
+    }
+
     function issueItem(issue: IssueSummary): HTMLLIElement {
         const li = el('li');
+        li.append(issueButton(issue));
+        return li;
+    }
+
+    /** `progress` marks a spec: a chip with how many of its tickets are done. */
+    function issueButton(issue: IssueSummary, progress?: string): HTMLButtonElement {
         const button = el('button', 'w-full rounded-xl border border-white/10 p-3 text-left hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500');
         button.type = 'button';
         button.dataset.testid = `factory-issue-${issue.number}`;
@@ -325,12 +348,13 @@ const outcome = {
         if (issue.number === selected) button.classList.add('border-orange-500');
         const top = el('span', 'flex items-center justify-between gap-2');
         top.append(el('span', 'text-xs font-semibold text-orange-400', `#${issue.number}`), stageChip(issue));
-        button.append(top, el('span', 'mt-1 block text-sm font-semibold text-white', issue.title), el('span', 'mt-1 block text-xs text-slate-300', formatTime(issue.createdAt)));
+        button.append(top, el('span', 'mt-1 block text-sm font-semibold text-white', issue.title));
+        if (progress) button.append(el('span', 'mt-1 inline-block rounded-full bg-orange-500/20 px-2 py-0.5 text-xs font-semibold text-orange-300', `Spec · ${progress}`));
+        button.append(el('span', 'mt-1 block text-xs text-slate-300', formatTime(issue.createdAt)));
         button.addEventListener('click', () => {
             location.hash = String(issue.number);
         });
-        li.append(button);
-        return li;
+        return button;
     }
 
     /** The board's label chips: GitHub's colour as a solid border over a 40 % fill; a removed label is struck through. */

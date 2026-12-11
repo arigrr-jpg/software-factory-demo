@@ -96,6 +96,17 @@ test.describe('Factory trace', () => {
         await expect(page.getByTestId('factory-status')).toContainText('Actualizado');
     });
 
+    test('nests a spec’s tickets under the spec', async ({ page }) => {
+        const ticket = (number: number, state: string, labels: string[]): Record<string, unknown> => ({ ...overview.issues[1], number, title: `Paso ${number}`, url: `https://github.com/acme/bank/issues/${number}`, state, labels });
+        const issues = [ticket(38, 'open', ['spec:36', 'agent:queued']), ticket(37, 'closed', ['spec:36']), { ...ticket(36, 'open', ['agent:implement-spec']), title: 'Huchas de ahorro' }, overview.issues[1]];
+        await page.route('**/api/factory**', (route) => route.fulfill({ json: { ...overview, issues } }));
+        await page.goto('/factory-insights');
+        const spec = page.getByTestId('factory-spec-36');
+        await expect(spec.getByTestId('factory-issue-36')).toContainText('Spec · 2 tickets · 1 hecho');
+        await expect(spec.getByRole('list', { name: 'Tickets de la spec #36' }).getByRole('button')).toHaveText([/#37/, /#38/]);
+        await expect(page.getByTestId('factory-issues').locator(':scope > li')).toHaveCount(2);
+    });
+
     test('follows a ticket through its runs, jobs and logs', async ({ page }) => {
         await mockFactory(page);
         await page.goto('/factory-insights');
