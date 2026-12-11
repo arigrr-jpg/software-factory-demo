@@ -2,7 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
 import { accounts, categories, transactions } from '../../db/schema';
 import type { Database } from './db';
-import { formatMonth, getMonthlySummary } from './monthly-summary';
+import { compareMonthlySummaries, formatMonth, getMonthlySummary } from './monthly-summary';
+import type { MonthlySummary } from './monthly-summary';
 
 describe('formatMonth', () => {
     it.each([
@@ -175,5 +176,66 @@ describe('getMonthlySummary', () => {
         const summary = await getMonthlySummary(db, '2026-11');
 
         expect(summary.netCents).toBe(-1550);
+    });
+});
+
+// --- Comparison with the previous month ---
+
+function summary(month: string, incomeCents: number, expenseCents: number): MonthlySummary {
+    return { month, incomeCents, expenseCents, netCents: incomeCents - expenseCents, topCategories: [] };
+}
+
+describe('compareMonthlySummaries', () => {
+    it('reports higher spending as a positive delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 258112, 145707), summary('2026-11', 258138, 171629));
+        expect(comparison?.expenseDeltaCents).toBe(25922);
+        expect(comparison?.expensePercent).toBeCloseTo(17.7905, 3);
+    });
+
+    it('reports lower spending as a negative delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 100000, 80000), summary('2026-11', 100000, 60000));
+        expect(comparison?.expenseDeltaCents).toBe(-20000);
+        expect(comparison?.expensePercent).toBe(-25);
+    });
+
+    it('reports lower income as a negative delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 200000, 0), summary('2026-11', 150000, 0));
+        expect(comparison?.incomeDeltaCents).toBe(-50000);
+        expect(comparison?.incomePercent).toBe(-25);
+    });
+
+    it('reports higher income as a positive delta and percent', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 258112, 0), summary('2026-11', 258138, 0));
+        expect(comparison?.incomeDeltaCents).toBe(26);
+        expect(comparison?.incomePercent).toBeCloseTo(0.01007, 4);
+    });
+
+    it('reports no change as zero deltas and zero percent', () => {
+        expect(compareMonthlySummaries(summary('2026-10', 1000, 500), summary('2026-11', 1000, 500))).toEqual({
+            incomeDeltaCents: 0,
+            expenseDeltaCents: 0,
+            incomePercent: 0,
+            expensePercent: 0,
+        });
+    });
+
+    it('returns null when there is no previous month', () => {
+        expect(compareMonthlySummaries(null, summary('2026-10', 258112, 145707))).toBeNull();
+    });
+
+    it('leaves expensePercent out when the previous month had no spending', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 1000, 0), summary('2026-11', 1000, 4500));
+        expect(comparison?.expenseDeltaCents).toBe(4500);
+        expect(comparison?.expensePercent).toBeUndefined();
+        expect(comparison).not.toHaveProperty('expensePercent');
+        expect(comparison?.incomePercent).toBe(0);
+    });
+
+    it('leaves incomePercent out when the previous month had no income', () => {
+        const comparison = compareMonthlySummaries(summary('2026-10', 0, 2000), summary('2026-11', 7000, 2000));
+        expect(comparison?.incomeDeltaCents).toBe(7000);
+        expect(comparison?.incomePercent).toBeUndefined();
+        expect(comparison).not.toHaveProperty('incomePercent');
+        expect(comparison?.expensePercent).toBe(0);
     });
 });
