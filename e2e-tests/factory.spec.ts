@@ -1,0 +1,123 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+// The /api/factory function isn't part of `astro preview`: every test mocks it.
+const overview = {
+    issues: [
+        { number: 65, title: 'Los importes negativos se ven sin el signo menos', url: 'https://github.com/acme/bank/issues/65', state: 'open', author: 'lucia', createdAt: '2026-12-11T12:05:00Z', closedAt: null, labels: ['needs-a-human'], stage: 'Necesita una persona', stageLabel: { name: 'needs-a-human', color: 'D93F0B' } },
+        { number: 47, title: 'Mostrar las huchas', url: 'https://github.com/acme/bank/issues/47', state: 'closed', author: 'lucia', createdAt: '2026-12-09T10:57:54Z', closedAt: '2026-12-09T11:24:21Z', labels: [], stage: 'Hecho', stageLabel: null },
+    ],
+    metrics: {
+        tickets: { open: 1, closed: 1, byStage: [{ stage: 'Hecho', count: 1 }, { stage: 'Necesita una persona', count: 1 }] },
+        leadTime: { medianMs: 1_587_000, count: 1 },
+        agents: [
+            { agent: 'Triaje', total: 2, success: 2, failure: 0, running: 0, medianDurationMs: 166_000 },
+            { agent: 'Revisión', total: 3, success: 2, failure: 1, running: 0, medianDurationMs: 324_000 },
+        ],
+    },
+};
+
+const trace = {
+    issue: overview.issues[1],
+    pullRequests: [{ number: 59, title: 'Mostrar las huchas', url: 'https://github.com/acme/bank/pull/59', state: 'merged', branch: 'agent/spec-36-ticket-47-101', mergedAt: '2026-12-09T11:40:00Z' }],
+    summary: { leadTimeMs: 1_587_000, agentTimeMs: 730_000, runCount: 2, failedRuns: 0 },
+    runs: [
+        {
+            id: 101, agent: 'Implementación de spec', workflow: 'Agent — Implement A Spec', title: 'Implement spec #36 · agent:implement-spec', event: 'issues',
+            status: 'completed', conclusion: 'success', startedAt: '2026-12-09T11:17:37Z', durationMs: 415_000, url: 'https://github.com/acme/bank/actions/runs/101',
+            jobs: [{ id: 9001, name: 'implement', status: 'completed', conclusion: 'success', startedAt: '2026-12-09T11:18:00Z', durationMs: 360_000, url: 'https://github.com/acme/bank/actions/runs/101/job/9001', steps: [{ name: 'Run Claude', conclusion: 'success', durationMs: 300_000 }] }],
+        },
+        {
+            id: 102, agent: 'Revisión', workflow: 'Agent — Review A Pull Request', title: 'Review PR #59 · agent:review', event: 'pull_request',
+            status: 'completed', conclusion: 'success', startedAt: '2026-12-09T11:24:20Z', durationMs: 315_000, url: 'https://github.com/acme/bank/actions/runs/102', jobs: [],
+        },
+    ],
+    events: [
+        { at: '2026-12-09T10:57:54Z', kind: 'created', title: 'Mostrar las huchas', actor: 'lucia' },
+        { at: '2026-12-09T10:57:55Z', kind: 'label-added', title: 'agent:queued', color: 'FEF2C0' },
+        { at: '2026-12-09T11:18:23Z', kind: 'label-added', title: 'agent:in-progress', color: 'FBCA04' },
+        { at: '2026-12-09T11:24:00Z', kind: 'label-removed', title: 'agent:in-progress', color: 'FBCA04' },
+        { at: '2026-12-09T11:24:10Z', kind: 'label-added', title: 'needs-a-human', color: 'D93F0B' },
+        { at: '2026-12-09T11:17:37Z', kind: 'run', title: 'Implementación de spec', runId: 101, url: 'https://github.com/acme/bank/actions/runs/101' },
+        { at: '2026-12-09T11:24:16Z', kind: 'pr-linked', title: '#59 Mostrar las huchas', url: 'https://github.com/acme/bank/pull/59' },
+        { at: '2026-12-09T11:24:20Z', kind: 'run', title: 'Revisión', runId: 102, url: 'https://github.com/acme/bank/actions/runs/102' },
+        { at: '2026-12-09T11:29:27Z', kind: 'comment', title: 'Standards: PASS', pr: 59, url: 'https://github.com/acme/bank/pull/59#c' },
+        { at: '2026-12-09T11:40:00Z', kind: 'merged', title: 'Mergeado', pr: 59 },
+    ],
+};
+
+async function mockFactory(page: Page): Promise<void> {
+    await page.route('**/api/factory**', async (route) => {
+        const url = new URL(route.request().url());
+        if (url.searchParams.get('job') === '9001') return route.fulfill({ json: { text: 'Run Claude\nDone: PR opened', truncated: false } });
+        if (url.searchParams.get('issue') === '47') return route.fulfill({ json: trace });
+        return route.fulfill({ json: overview });
+    });
+}
+
+test.describe('Factory trace', () => {
+    test('shows the metrics and the tickets, and is linked from the board', async ({ page }) => {
+        await mockFactory(page);
+        await page.goto('/tablero');
+        await page.getByTestId('board-factory-link').click();
+        await expect(page.getByRole('heading', { level: 1, name: 'Software factory' })).toBeVisible();
+        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        await expect(page.getByTestId('metric-lead')).toHaveText('26 min 27 s');
+        await expect(page.getByTestId('metric-runs')).toHaveText('5');
+        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('2 (67 %)');
+        const stage = page.getByTestId('factory-issue-65').locator('code', { hasText: 'needs-a-human' });
+        await expect(stage).toHaveCSS('border-top-color', 'rgb(217, 63, 11)');
+        await expect(page.getByTestId('factory-issue-47')).toContainText('Hecho');
+        await expect(page.getByTestId('factory-status')).toContainText('Actualizado');
+    });
+
+    test('follows a ticket through its runs, jobs and logs', async ({ page }) => {
+        await mockFactory(page);
+        await page.goto('/factory-insights');
+        await page.getByTestId('factory-issue-47').click();
+        await expect(page).toHaveURL(/#47$/);
+
+        const panel = page.getByTestId('factory-trace');
+        await expect(panel.getByRole('heading', { name: '#47 Mostrar las huchas' })).toBeVisible();
+        await expect(panel.getByTestId('trace-summary')).toContainText('26 min 27 s');
+        await expect(panel.getByTestId('trace-timeline').locator('li[data-kind]')).toHaveCount(10);
+        const created = panel.locator('li[data-kind="created"]');
+        await expect(created.locator('span.font-semibold')).toHaveText('Ticket creado');
+        await expect(created).not.toContainText('lucia');
+        await expect(panel.getByTestId('trace-run-101')).toContainText('Éxito');
+        await expect(panel.locator('code', { hasText: 'needs-a-human' })).toHaveCSS('border-top-color', 'rgb(217, 63, 11)');
+
+        await panel.getByTestId('job-log-9001').click();
+        await expect(panel.getByTestId('job-log-output-9001')).toContainText('Done: PR opened');
+    });
+
+    test('opens a ticket straight from the link the feedback form gives', async ({ page }) => {
+        await mockFactory(page);
+        await page.goto('/factory-insights#47');
+        await expect(page.getByTestId('factory-issue-47')).toHaveAttribute('aria-current', 'true');
+        await expect(page.getByTestId('trace-run-102')).toContainText('Review A Pull Request');
+
+        // The tickets box hugs its scrolling list instead of stretching to the trace's height.
+        const box = await page.getByTestId('factory-issues-box').boundingBox();
+        const list = await page.getByTestId('factory-issues').boundingBox();
+        expect(box && list && box.y + box.height - (list.y + list.height)).toBeLessThan(24);
+    });
+
+    test('says so when the factory trace is not configured', async ({ page }) => {
+        await page.route('**/api/factory**', (route) => route.fulfill({ status: 503, json: { error: 'La traza de la software factory no está configurada.' } }));
+        await page.goto('/factory-insights');
+        await expect(page.getByTestId('factory-status')).toHaveText('La traza de la software factory no está configurada.');
+    });
+
+    for (const theme of ['dark', 'light'] as const) {
+        test(`has no WCAG A/AA violations with a trace open (${theme} theme)`, async ({ page }) => {
+            await mockFactory(page);
+            await page.addInitScript((value: string) => localStorage.setItem('theme', value), theme);
+            await page.goto('/factory-insights#47');
+            await page.getByTestId('job-log-9001').click();
+            await expect(page.getByTestId('job-log-output-9001')).toContainText('Done');
+            const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+            expect(results.violations).toEqual([]);
+        });
+    }
+});

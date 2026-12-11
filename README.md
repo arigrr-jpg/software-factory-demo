@@ -28,7 +28,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros.
 
-Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, y `/tablero`, el tablero de tickets.
+Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/about`, `/tablero`, el tablero de tickets, y `/factory-insights`, la traza de la software factory.
 
 ### Tablero de tickets
 
@@ -81,6 +81,11 @@ Para activarlo, una vez: en **Settings → General** marca *Allow auto-merge*, y
 - **En desarrollo** (`npm run dev`): crea el issue en el repo de `origin` con tu login de `gh` (necesita `gh auth login`). Es un middleware del servidor de Vite (`src/lib/feedback-dev-server.ts`): no forma parte de `npm run build`, solo acepta peticiones desde localhost y permite un issue cada 10 segundos.
 - **En el workshop, desplegado en Vercel**: los participantes no necesitan cuenta de GitHub. Escriben su nombre y el código del workshop, y la Vercel Function `api/feedback.ts` crea el issue con un token que solo vive en el servidor (lógica y límites en `src/lib/workshop-feedback.ts`).
 
+**Traza de la software factory (`/factory-insights`).** Muestra qué hizo la software factory con cada issue: sus etiquetas a lo largo del tiempo, los comentarios de los agentes, cada ejecución (run) con sus jobs, pasos, duración y el final de su log, y los pull requests con su review y su merge. Arriba, las métricas: tickets abiertos y cerrados, lead time mediano y, por agente, ejecuciones, éxitos, fallos y duración mediana de las últimas 100. Se refresca cada 15 s, y el diálogo de *Proponer cambio* enlaza a `/factory-insights#<n>` del issue recién creado. Un run se une a su ticket por su `run-name` (`Triage #<n> · …`), por el enlace a sus logs en un comentario del agente, por el sufijo de la rama `agent/…-<run_id>` o por la rama del PR del ticket (`src/lib/factory-trace.ts`). Funciona de dos formas:
+
+- **En desarrollo** (`npm run dev`): lee GitHub con `gh api` como tú, en el repo de `origin` (`src/lib/factory-dev-server.ts`, `/__factory`, solo desde localhost).
+- **En Vercel**: la Vercel Function `api/factory.ts` lee con un token de solo lectura que vive en el servidor; el CDN guarda cada respuesta 10 s. Sin `FACTORY_GITHUB_TOKEN` la página dice que no está configurada.
+
 **De un plan a una spec.** Arranca la sesión con el agente `planner` (`claude --agent planner`): planifica con la skill `to-plan` y, cuando el plan esté cerrado, responde `spec` o `implement`. En los dos casos el `planner` escribe la spec en español en `.scratch/<feature>/spec.md` con la skill `to-spec`. Con `implement`, además lanza el subagente `implementer`, que la construye en una rama, y después el `reviewer`, que la revisa, corrige lo que nadie tiene que decidir y te devuelve solo las decisiones. Arrastra ese fichero al formulario de *Proponer cambio* (o usa *Cargar .md*): el primer `# título` rellena el título y el resto, la descripción. Para que la cola de `agent:implement-spec` la trabaje, añade esa etiqueta al issue a mano.
 
 Para desplegarlo en Vercel:
@@ -91,6 +96,7 @@ Para desplegarlo en Vercel:
    - `FEEDBACK_GITHUB_TOKEN`: el token del paso 1.
    - `FEEDBACK_REPO`: `owner/repo` donde se crean los issues.
    - `WORKSHOP_CODE`: el código que das en la sala. Cámbialo al acabar y vuelve a desplegar para cerrar el formulario.
+   - `FACTORY_GITHUB_TOKEN`: para `/factory-insights`, otro token *fine-grained* de este repo, solo lectura: **Actions**, **Issues**, **Pull requests** y **Metadata**. `FACTORY_REPO` (`owner/repo`) es opcional; sin ella usa `FEEDBACK_REPO`.
 3. Comprueba que la etiqueta `agent:triage` existe en el repo.
 4. Activa el despliegue automático: ejecuta `npx vercel link` en local y, en **Settings → Secrets and variables → Actions**, crea `VERCEL_TOKEN` (un token de Vercel) y `VERCEL_ORG_ID` y `VERCEL_PROJECT_ID` (los valores de `.vercel/project.json`).
 
