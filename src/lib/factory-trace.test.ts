@@ -10,6 +10,7 @@ import {
     loadTrace,
     median,
     parseIssue,
+    pullRequestOutcomes,
     parseRun,
     pullRequestImplements,
     readFactoryConfig,
@@ -278,14 +279,48 @@ describe('computeMetrics', () => {
         expect(metrics.tickets).toEqual({ open: 1, closed: 2, byStage: [{ stage: 'Hecho', count: 2 }, { stage: 'Necesita una persona', count: 1 }] });
         expect(metrics.leadTime).toEqual({ medianMs: 2 * 3_600_000, count: 2 });
         expect(metrics.agents).toEqual([
-            { agent: 'Triaje', total: 2, success: 1, failure: 1, running: 0, medianDurationMs: 110_000 },
-            { agent: 'Implementación', total: 1, success: 0, failure: 0, running: 1, medianDurationMs: null },
+            { agent: 'Triaje', total: 2, success: 1, failure: 1, running: 0, medianDurationMs: 110_000, totalDurationMs: 220_000 },
+            { agent: 'Implementación', total: 1, success: 0, failure: 0, running: 1, medianDurationMs: null, totalDurationMs: 0 },
         ]);
     });
 
     it('is empty with no data', () => {
-        expect(computeMetrics([], [])).toEqual({ tickets: { open: 0, closed: 0, byStage: [] }, leadTime: { medianMs: null, count: 0 }, agents: [] });
+        expect(computeMetrics([], [])).toEqual({
+            tickets: { open: 0, closed: 0, byStage: [] },
+            leadTime: { medianMs: null, count: 0 },
+            agents: [],
+            pullRequests: { total: 0, merged: 0, closedUnmerged: 0, open: 0 },
+        });
         expect(median([])).toBeNull();
+    });
+});
+
+describe('pullRequestOutcomes', () => {
+    const pull = (number: number, branch: string, state: string, merged_at: string | null = null): Record<string, unknown> => ({ number, state, merged_at, head: { ref: branch } });
+
+    it('counts only agent PRs, by how they ended', () => {
+        const pulls = [
+            pull(1, 'agent/ticket-65-101', 'closed', '2026-12-11T13:00:00Z'),
+            pull(2, 'agent/ticket-66-102', 'closed'),
+            pull(3, 'agent/ticket-67-103', 'open'),
+            pull(4, 'spec/36', 'closed', '2026-12-11T14:00:00Z'),
+            pull(5, 'feat/manual', 'closed'),
+        ];
+        expect(pullRequestOutcomes(pulls)).toEqual({ total: 3, merged: 1, closedUnmerged: 1, open: 1 });
+    });
+
+    it('feeds the overview from the pulls endpoint', async () => {
+        // Each agent workflow's own runs; one that fails to load just counts nothing.
+        const client = fakeClient({
+            'issues?state=all&sort=created&direction=desc&per_page=50': [issue65, { number: 70, pull_request: {} }],
+            'pulls?state=all&sort=created&direction=desc&per_page=100': [pull(2, 'agent/ticket-65-101', 'closed')],
+        });
+        const response = await handleFactoryQuery(new URLSearchParams(), client);
+        expect(response.status).toBe(200);
+        const body = response.body as { issues: unknown[]; metrics: { pullRequests: unknown } };
+        expect(body.issues).toHaveLength(1);
+        expect(body.metrics.pullRequests).toEqual({ total: 1, merged: 0, closedUnmerged: 1, open: 0 });
+        expect(client.calls.some((path) => path.startsWith('actions/workflows/'))).toBe(true);
     });
 });
 

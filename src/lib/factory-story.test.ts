@@ -13,6 +13,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
         author: 'lucia',
         createdAt: '2026-12-11T14:14:27Z',
         closedAt: '2026-12-11T14:22:10Z',
+        stateReason: 'completed',
         labels: [],
         stage: 'Hecho',
         stageLabel: null,
@@ -108,9 +109,10 @@ describe('traceStory', () => {
                     { at: '2026-12-11T12:07:53Z', kind: 'comment', title: "needs-a-human: I couldn't reproduce it.", runId: 1 },
                     { at: '2026-12-11T12:07:56Z', kind: 'label-added', title: 'needs-a-human', color: 'D93F0B' },
                 ],
-                [run(1, 'Triaje')],
+                [run(1, 'Triaje', { startedAt: '2026-12-11T12:05:18Z' })],
                 { issue: issue({ state: 'open', closedAt: null, labels: ['needs-a-human'] }) },
             ),
+            Date.parse('2026-12-11T12:10:00Z'),
         );
         expect(story.headline).toEqual({ text: 'Hace falta una persona', tone: 'human' });
         expect(story.items.at(-1)).toMatchObject({ kind: 'gate', label: { name: 'agent:implement', color: '5319E7' }, url: `${REPO}/issues/67` });
@@ -134,5 +136,26 @@ describe('traceStory', () => {
             }),
         );
         expect(story.items.at(-1)).toMatchObject({ kind: 'gate', url: `${REPO}/pull/70` });
+    });
+
+    it('marks the stops of half an hour or more: on a person while needs-a-human is on, on nobody otherwise', () => {
+        const events: TraceEvent[] = [
+            { at: '2026-12-11T09:00:00Z', kind: 'created', title: 'x' },
+            { at: '2026-12-11T10:00:00Z', kind: 'run', title: 'Triaje', runId: 1 },
+            { at: '2026-12-11T10:02:00Z', kind: 'label-added', title: 'needs-a-human', color: 'D93F0B' },
+            { at: '2026-12-11T12:02:00Z', kind: 'label-removed', title: 'needs-a-human', color: 'D93F0B' },
+            { at: '2026-12-11T12:10:00Z', kind: 'run', title: 'Triaje', runId: 2 },
+        ];
+        const runs = [run(1, 'Triaje', { startedAt: '2026-12-11T10:00:00Z', durationMs: 120_000, conclusion: 'failure' }), run(2, 'Triaje', { startedAt: '2026-12-11T12:10:00Z', durationMs: 120_000 })];
+        const story = traceStory(trace(events, runs, { issue: issue({ state: 'open', closedAt: null, createdAt: '2026-12-11T09:00:00Z' }) }), Date.parse('2026-12-11T13:12:00Z'));
+
+        expect(kinds(story.items)).toEqual(['step', 'pause', 'step', 'labels', 'pause', 'labels', 'step', 'pause']);
+        expect(story.items[1]).toEqual({ kind: 'pause', at: '2026-12-11T09:00:00.000Z', durationMs: 3_600_000, onPerson: false });
+        expect(story.items[4]).toEqual({ kind: 'pause', at: '2026-12-11T10:02:00.000Z', durationMs: 7_200_000, onPerson: true });
+        // An open ticket's last stop runs until now, counted from the end of the last run.
+        expect(story.items[7]).toMatchObject({ kind: 'pause', at: '2026-12-11T12:12:00.000Z', durationMs: 3_600_000 });
+        // The second triage comes after a failed one.
+        expect(story.items[2]).not.toHaveProperty('retry');
+        expect(story.items[6]).toMatchObject({ kind: 'step', retry: true });
     });
 });

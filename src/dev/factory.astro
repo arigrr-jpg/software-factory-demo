@@ -53,15 +53,40 @@ const outcome = {
 
         <section aria-labelledby="factory-metrics-title" class="mb-6" data-testid="factory-metrics">
             <h2 id="factory-metrics-title" class="sr-only">Métricas</h2>
-            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div class={card}><dt class="text-xs text-slate-300">Tickets abiertos</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="open" data-testid="metric-open">–</dd></div>
-                <div class={card}><dt class="text-xs text-slate-300">Tickets cerrados</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="closed" data-testid="metric-closed">–</dd></div>
-                <div class={card}><dt class="text-xs text-slate-300">Lead time (mediana)</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="lead" data-testid="metric-lead">–</dd></div>
-                <div class={card}><dt class="text-xs text-slate-300">Ejecuciones de agentes</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="runs" data-testid="metric-runs">–</dd></div>
+            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                {/* Of the tickets decided, how many were delivered (closed as done) and not discarded (not planned, duplicate). */}
+                <div class={card}>
+                    <dt class="text-xs text-slate-300">Yield</dt>
+                    <dd class="mt-1 text-2xl font-bold text-white" data-metric="yield" data-testid="metric-yield">–</dd>
+                    <dd class="mt-1 text-xs text-slate-300" data-metric="yield-detail" data-testid="metric-yield-detail"></dd>
+                    <dd class="mt-2 flex h-2 overflow-hidden rounded" aria-hidden="true" data-yield-bar></dd>
+                </div>
+                <div class={card}>
+                    <dt class="text-xs text-slate-300">Piden una persona</dt>
+                    <dd class="mt-1 text-2xl font-bold text-white" data-metric="human" data-testid="metric-human">–</dd>
+                    <dd class="mt-1 text-xs text-slate-300" data-metric="human-detail" data-testid="metric-human-detail"></dd>
+                </div>
+                <div class={card}>
+                    <dt class="text-xs text-slate-300">Lead time (mediana)</dt>
+                    <dd class="mt-1 text-2xl font-bold text-white" data-metric="lead" data-testid="metric-lead">–</dd>
+                    <dd class="mt-1 text-xs text-slate-300" data-metric="lead-detail"></dd>
+                </div>
+                <div class={card}>
+                    <dt class="text-xs text-slate-300">Entregados · 7 días</dt>
+                    <dd class="mt-2 flex h-10 items-end gap-1" aria-hidden="true" data-week-bars></dd>
+                    <dd class="mt-1 flex gap-1 text-[10px] text-slate-300" aria-hidden="true" data-week-days></dd>
+                    <dd class="sr-only" data-metric="week" data-testid="metric-week"></dd>
+                </div>
+                {/* Agent PRs (`agent/*` branches) closed without merging: work the factory threw away. */}
+                <div class={card}>
+                    <dt class="text-xs text-slate-300">PRs cerrados sin mergear</dt>
+                    <dd class="mt-1 text-2xl font-bold text-white" data-metric="prs-discarded" data-testid="metric-prs-discarded">–</dd>
+                    <dd class="mt-1 text-xs text-slate-300" data-metric="prs-detail" data-testid="metric-prs-detail"></dd>
+                </div>
             </dl>
             <figure class={`${card} mt-3`} data-testid="metric-agents">
                 <figcaption class="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-white">
-                    Por agente (últimas 100 ejecuciones)
+                    Por agente (sus últimas 100 ejecuciones, sin las omitidas)
                     <span class="flex flex-wrap gap-3 text-xs font-normal text-slate-300" aria-hidden="true">
                         <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.success}`}></span>Éxito</span>
                         <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.failure}`}></span>Fallo</span>
@@ -70,7 +95,10 @@ const outcome = {
                     </span>
                 </figcaption>
                 {/* One card per agent: a ring of its runs by outcome, the success rate in the middle. */}
-                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-agents-body></ul>
+                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4" data-agents-body></ul>
+                {/* CI is not an agent: its runs go in a compact row of their own. */}
+                <h3 class="mt-4 mb-2 text-xs font-semibold uppercase tracking-wide text-slate-300">CI</h3>
+                <ul class="grid gap-3 sm:grid-cols-2" data-ci-body data-testid="metric-ci"></ul>
                 <div class="mt-3 grid gap-3 lg:grid-cols-2">
                     <section aria-labelledby="factory-durations-title" class="rounded-xl border border-white/10 p-3">
                         <h3 id="factory-durations-title" class="mb-2 text-sm font-semibold text-white">Duración mediana por agente</h3>
@@ -103,6 +131,7 @@ const outcome = {
     import { formatDuration } from '../lib/factory-format';
     import { groupIssues, type IssueGroup } from '../lib/factory-groups';
     import { traceStory, type StepState, type StoryActor, type StoryItem, type Tone } from '../lib/factory-story';
+    import { delivery, flowEfficiency, humanEvents, retriedRunIds, ticketFlow, type FlowHolder } from '../lib/factory-flow';
 
     const REFRESH_MS = 15_000;
     const root = document.querySelector<HTMLElement>('[data-factory]');
@@ -111,6 +140,9 @@ const outcome = {
     const issuesEl = root?.querySelector<HTMLUListElement>('[data-issues]');
     const traceEl = root?.querySelector<HTMLElement>('[data-trace]');
     const agentsBody = root?.querySelector<HTMLUListElement>('[data-agents-body]');
+    const ciBody = root?.querySelector<HTMLUListElement>('[data-ci-body]');
+    /** The pipeline's own workflows: shown apart from the agents. */
+    const CI = new Set(['Tests', 'Despliegue']);
     const durationsEl = root?.querySelector<HTMLUListElement>('[data-durations]');
     const stagesEl = root?.querySelector<HTMLUListElement>('[data-stages]');
 
@@ -120,6 +152,7 @@ const outcome = {
         failure: 'bg-[#B60205]/40 ring-1 ring-inset ring-[#B60205]',
         running: 'bg-orange-500/40 ring-1 ring-inset ring-orange-500',
         other: 'bg-slate-500/40 ring-1 ring-inset ring-slate-500',
+        human: 'bg-teal-500/40 ring-1 ring-inset ring-teal-500',
     };
     const stroke = { success: 'stroke-[#0E8A16]', failure: 'stroke-[#B60205]', running: 'stroke-orange-500', other: 'stroke-slate-500' };
     /** Done is green, waiting on a person red, the agents' own stages orange; the rest grey. */
@@ -162,6 +195,8 @@ const outcome = {
     let openLogs = new Set<number>();
     // A refresh redraws the trace: remember which jobs were unfolded so it doesn't fold them back.
     let openJobs = new Set<number>();
+    // Specs whose tickets are unfolded in the list; a refresh redraws the list and keeps them so.
+    const openSpecs = new Set<number>();
 
     function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
         const node = document.createElement(tag);
@@ -213,13 +248,45 @@ const outcome = {
             const node = root?.querySelector(`[data-metric="${key}"]`);
             if (node) node.textContent = value;
         };
-        set('open', String(metrics.tickets.open));
-        set('closed', String(metrics.tickets.closed));
+        const result = delivery(overview.issues, Date.now());
+        set('yield', result.yieldPercent === null ? '–' : `${result.yieldPercent} %`);
+        set('yield-detail', `${result.delivered} entregados · ${result.discarded} descartados · ${result.open} abiertos`);
+        const total = Math.max(1, overview.issues.length);
+        root?.querySelector('[data-yield-bar]')?.replaceChildren(
+            ...([[result.delivered, fill.success], [result.discarded, fill.other], [result.open, fill.running]] as const)
+                .filter(([count]) => count > 0)
+                .map(([count, cls]) => {
+                    const part = el('span', cls);
+                    part.style.width = `${(count / total) * 100}%`;
+                    return part;
+                }),
+        );
+        set('human', result.open ? `${Math.round((result.waitingOnPerson / result.open) * 100)} %` : '–');
+        set('human-detail', `${result.waitingOnPerson} de ${plural(result.open, 'abierto espera', 'abiertos esperan')} a una persona`);
         set('lead', metrics.leadTime.medianMs === null ? '–' : formatDuration(metrics.leadTime.medianMs));
-        set('runs', String(metrics.agents.reduce((total, agent) => total + agent.total, 0)));
+        set('lead-detail', `de ${plural(metrics.leadTime.count, 'ticket cerrado', 'tickets cerrados')}`);
+        const prs = metrics.pullRequests;
+        set('prs-discarded', String(prs.closedUnmerged));
+        set('prs-detail', `de ${plural(prs.total, 'PR de agente', 'PRs de agentes')} · ${prs.merged} ${prs.merged === 1 ? 'mergeado' : 'mergeados'} · ${prs.open} ${prs.open === 1 ? 'abierto' : 'abiertos'}`);
 
-        agentsBody?.replaceChildren(...metrics.agents.map(agentCard));
-        renderDurations(metrics.agents);
+        // Delivered per day, today last.
+        const most = Math.max(1, ...result.week.map((day) => day.count));
+        root?.querySelector('[data-week-bars]')?.replaceChildren(
+            ...result.week.map(({ count }) => {
+                const bar = el('span', `flex-1 rounded-t ${count ? fill.running : 'bg-slate-500/20'}`);
+                bar.style.height = `${count ? Math.max(12, (count / most) * 100) : 6}%`;
+                bar.title = String(count);
+                return bar;
+            }),
+        );
+        const letters = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
+        root?.querySelector('[data-week-days]')?.replaceChildren(...result.week.map(({ day }) => el('span', 'flex-1 text-center', letters[day.getDay()])));
+        set('week', `Entregados en los últimos 7 días, de hace seis días a hoy: ${result.week.map((day) => day.count).join(', ')}`);
+
+        const agents = metrics.agents.filter((agent) => !CI.has(agent.agent));
+        agentsBody?.replaceChildren(...agents.map(agentCard));
+        ciBody?.replaceChildren(...metrics.agents.filter((agent) => CI.has(agent.agent)).map(ciCard));
+        renderDurations(agents);
         renderStages(metrics.tickets.byStage);
 
         issuesEl?.replaceChildren(...groupIssues(overview.issues).map(groupItem));
@@ -276,7 +343,27 @@ const outcome = {
         const summary = [plural(agent.total, 'ejecución', 'ejecuciones'), `${agent.success} con éxito (${percent} %)`, plural(agent.failure, 'fallo', 'fallos')];
         if (agent.running) summary.push(`${agent.running} en curso`);
         if (other) summary.push(plural(other, 'otra', 'otras'));
-        card.append(el('span', 'font-semibold text-white', agent.agent), ring(agent, other, percent), line, el('span', 'sr-only', `: ${summary.join(', ')}.`));
+        const total = el('span', 'mt-2 rounded-full border border-orange-500 px-2 py-0.5 text-xs text-white');
+        total.append(el('b', '', formatDuration(agent.totalDurationMs)), ' en total');
+        card.append(el('span', 'font-semibold text-white', agent.agent), ring(agent, other, percent), line, total, el('span', 'sr-only', `: ${summary.join(', ')}.`));
+        return card;
+    }
+
+    /** CI is not an agent: a compact row with a small ring. */
+    function ciCard(agent: AgentMetrics): HTMLLIElement {
+        const other = Math.max(0, agent.total - agent.success - agent.failure - agent.running);
+        const percent = agent.total ? Math.round((agent.success / agent.total) * 100) : 0;
+        const card = el('li', 'flex items-center gap-3 rounded-xl border border-white/10 p-3');
+        card.dataset.testid = `metric-ci-${agent.agent}`;
+        const svg = ring(agent, other, percent);
+        svg.setAttribute('class', 'h-14 w-14 shrink-0');
+        const median = agent.medianDurationMs === null ? '–' : formatDuration(agent.medianDurationMs);
+        const text = el('span');
+        text.append(
+            el('span', 'block font-semibold text-white', agent.agent),
+            el('span', 'text-xs text-slate-300', `${plural(agent.total, 'ejecución', 'ejecuciones')}${agent.failure ? ` · ${plural(agent.failure, 'fallo', 'fallos')}` : ''} · mediana ${median} · ${formatDuration(agent.totalDurationMs)} en total`),
+        );
+        card.append(svg, text);
         return card;
     }
 
@@ -327,9 +414,26 @@ const outcome = {
         if (group.issue) li.append(issueButton(group.issue, progress));
         else li.append(el('p', 'px-3 pt-1 text-xs font-semibold text-orange-400', `Spec #${group.spec} · ${progress}`));
         const nested = el('ul', 'mt-2 ml-3 space-y-2 border-l-2 border-orange-500/60 pl-3');
+        nested.id = `factory-spec-${group.spec}-tickets`;
         nested.setAttribute('aria-label', `Tickets de la spec #${group.spec}`);
         nested.append(...group.tickets.map(issueItem));
-        li.append(nested);
+        // Folded by default: only the spec shows. It opens by hand, or when the trace open is one of its tickets.
+        const spec = group.spec ?? 0;
+        const toggle = el('button', 'mt-1 ml-3 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-orange-400 hover:text-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-500');
+        toggle.type = 'button';
+        toggle.dataset.testid = `factory-spec-${spec}-toggle`;
+        toggle.setAttribute('aria-controls', nested.id);
+        const count = plural(group.tickets.length, 'ticket', 'tickets');
+        const show = (open: boolean): void => {
+            nested.hidden = !open;
+            toggle.setAttribute('aria-expanded', String(open));
+            toggle.textContent = `${open ? '▾ Ocultar' : '▸ Ver'} ${count}`;
+            if (open) openSpecs.add(spec);
+            else openSpecs.delete(spec);
+        };
+        toggle.addEventListener('click', () => show(Boolean(nested.hidden)));
+        show(openSpecs.has(spec) || group.tickets.some((ticket) => ticket.number === selected));
+        li.append(toggle, nested);
         return li;
     }
 
@@ -507,6 +611,7 @@ const outcome = {
                     body.append(gate);
                 } else {
                     if (item.durationMs) sub.append(` · ${formatDuration(item.durationMs)}`);
+                    if (item.retry) sub.append(' · reintento, tras un fallo');
                     if (item.url && item.linkText) sub.append(' · ', anchor(item.url, item.linkText));
                     if (item.description) body.append(el('p', `mt-1 text-sm ${item.runId === undefined ? 'text-white' : 'text-slate-300'}`, item.description));
                     const run = item.runId === undefined ? undefined : runsById.get(item.runId);
@@ -545,6 +650,16 @@ const outcome = {
                 if (item.url) p.append(anchor(item.url, 'ver'));
                 p.append(timeEl(item.at, 'text-xs text-slate-300'));
                 li.append(col, p);
+                break;
+            }
+            case 'pause': {
+                // A stop on the rail: teal when it waited on a person, grey when it sat in the queue.
+                li.className = 'relative -mt-3 flex items-center gap-5 pb-7';
+                li.dataset.testid = 'trace-pause';
+                const col = el('span', 'flex w-10 shrink-0 justify-center');
+                col.append(el('span', `relative z-10 h-3 w-3 rounded-full ${item.onPerson ? fill.human : fill.other}`));
+                const pill = el('span', `inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold text-white ${item.onPerson ? fill.human : fill.other}`, `⏸ ${formatDuration(item.durationMs)} ${item.onPerson ? 'esperando a una persona' : 'en cola o sin actividad'}`);
+                li.append(col, pill);
                 break;
             }
             case 'labels': {
@@ -588,7 +703,51 @@ const outcome = {
         stat('Ejecuciones', String(summary.runCount));
         stat('Fallidas', String(summary.failedRuns));
 
-        const story = traceStory(trace);
+        const now = Date.now();
+        const flow = ticketFlow(trace, now);
+        const efficiency = flowEfficiency(flow);
+        const pctOf = (ms: number): number => Math.round((ms / efficiency.leadMs) * 100);
+        const extra = el('div', 'mt-3 grid gap-3 lg:grid-cols-[3fr_2fr]');
+        const effBox = el('div', 'rounded-xl border border-white/10 p-3');
+        effBox.dataset.testid = 'trace-efficiency';
+        // The bar follows time: each stretch of the lead time painted by who had the ticket.
+        const bar = el('div', 'mt-2 flex h-4 overflow-hidden rounded');
+        bar.setAttribute('aria-hidden', 'true');
+        const holderFill: Record<FlowHolder, string> = { agente: fill.running, persona: fill.human, nadie: fill.other };
+        for (const segment of efficiency.segments) {
+            const part = el('span', holderFill[segment.holder]);
+            part.style.width = `${segment.fraction * 100}%`;
+            bar.append(part);
+        }
+        const legendItem = (cls: string, text: string): HTMLSpanElement => {
+            const item = el('span', 'inline-flex items-center gap-1');
+            item.append(el('span', `h-2.5 w-2.5 rounded-sm ${cls}`), text);
+            return item;
+        };
+        const effLegend = el('p', 'mt-2 flex flex-wrap gap-3 text-xs text-slate-300');
+        effLegend.append(
+            legendItem(fill.running, `La factory trabajó ${pctOf(efficiency.agentMs)} %`),
+            legendItem(fill.human, `Esperando a una persona ${pctOf(efficiency.humanMs)} %`),
+            legendItem(fill.other, `En cola o sin actividad ${pctOf(efficiency.idleMs)} %`),
+        );
+        effBox.append(el('p', 'text-xs text-slate-300', 'Eficiencia del flujo'), bar, effLegend);
+
+        const retries = trace.runs.filter((run) => retriedRunIds(trace).has(run.id));
+        const small = (title: string, value: string, note: string): HTMLDivElement => {
+            const box = el('div', 'rounded-xl border border-white/10 p-3');
+            const body = el('p', 'mt-1 font-semibold text-white', `${value} `);
+            body.append(el('span', 'text-xs font-normal text-slate-300', note));
+            box.append(el('p', 'text-xs text-slate-300', title), body);
+            return box;
+        };
+        const side = el('div', 'grid grid-cols-2 gap-3');
+        side.append(
+            small('Intervenciones humanas', String(humanEvents(trace, flow).length), `de ${trace.events.length} eventos`),
+            small('Reintentos', String(retries.length), retries.length ? [...new Set(retries.map((run) => run.agent))].join(', ') : 'ninguno'),
+        );
+        extra.append(effBox, side);
+
+        const story = traceStory(trace, now);
         const intro = el('div', 'mt-8 mb-8');
         intro.append(el('h3', 'text-lg font-bold text-white', 'Recorrido por la software factory'));
         const headline = el('p', `mt-1 text-sm ${story.headline.tone === 'human' ? 'font-semibold text-teal-300' : 'text-slate-300'}`, story.headline.text);
@@ -610,7 +769,7 @@ const outcome = {
 
         const storyBox = el('div', 'relative');
         storyBox.append(rail, timeline);
-        traceEl.replaceChildren(header, stats, intro, storyBox, key);
+        traceEl.replaceChildren(header, stats, extra, intro, storyBox, key);
     }
 
     async function refreshOverview(): Promise<void> {
@@ -667,6 +826,9 @@ const outcome = {
             const current = button.dataset.testid === `factory-issue-${selected}`;
             button.setAttribute('aria-current', String(current));
             button.classList.toggle('border-orange-500', current);
+            // A ticket opened by its link unfolds its spec, so it shows as selected.
+            const folded = current ? button.closest<HTMLUListElement>('ul[hidden]') : null;
+            if (folded) folded.closest('li')?.querySelector<HTMLButtonElement>('[aria-controls]')?.click();
         });
         if (selected !== null && traceEl) {
             traceEl.replaceChildren(el('p', 'text-sm text-slate-300', `Cargando la traza de #${selected}…`));

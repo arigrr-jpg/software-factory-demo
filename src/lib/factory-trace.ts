@@ -92,6 +92,8 @@ export interface IssueSummary {
     author: string;
     createdAt: string;
     closedAt: string | null;
+    /** GitHub's `state_reason`: `completed`, `not_planned`, `duplicate`, `reopened` or null. */
+    stateReason: string | null;
     labels: string[];
     /** Where the factory has the ticket, in Spanish. */
     stage: string;
@@ -119,12 +121,24 @@ export interface AgentMetrics {
     failure: number;
     running: number;
     medianDurationMs: number | null;
+    /** Every run's duration added up. */
+    totalDurationMs: number;
+}
+
+/** How the agents' pull requests (`agent/*` branches) ended. */
+export interface PullRequestOutcomes {
+    total: number;
+    merged: number;
+    /** Closed without merging: agent work thrown away. */
+    closedUnmerged: number;
+    open: number;
 }
 
 export interface FactoryMetrics {
     tickets: { open: number; closed: number; byStage: { stage: string; count: number }[] };
     leadTime: { medianMs: number | null; count: number };
     agents: AgentMetrics[];
+    pullRequests: PullRequestOutcomes;
 }
 
 export interface FactoryOverview {
@@ -261,6 +275,7 @@ export function parseIssue(raw: unknown): IssueSummary {
         author: login(issue.user),
         createdAt: str(issue.created_at),
         closedAt: strOrNull(issue.closed_at),
+        stateReason: strOrNull(issue.state_reason),
         labels,
         stage: stageFor(state, labels),
         stageLabel: stageName ? { name: stageName, color: stageColor } : null,
@@ -486,7 +501,18 @@ export function buildTrace(input: {
     };
 }
 
-export function computeMetrics(issues: IssueSummary[], rawRuns: unknown[]): FactoryMetrics {
+/** Counts the outcomes of the pull requests an agent opened, told apart by their `agent/*` branch. */
+export function pullRequestOutcomes(rawPulls: unknown[]): PullRequestOutcomes {
+    const agentPulls = rawPulls.map(parsePullRequest).filter((pr) => pr.branch.startsWith('agent/'));
+    return {
+        total: agentPulls.length,
+        merged: agentPulls.filter((pr) => pr.state === 'merged').length,
+        closedUnmerged: agentPulls.filter((pr) => pr.state === 'closed').length,
+        open: agentPulls.filter((pr) => pr.state === 'open').length,
+    };
+}
+
+export function computeMetrics(issues: IssueSummary[], rawRuns: unknown[], rawPulls: unknown[] = []): FactoryMetrics {
     const stageCounts = new Map<string, number>();
     for (const issue of issues) stageCounts.set(issue.stage, (stageCounts.get(issue.stage) ?? 0) + 1);
 
@@ -504,6 +530,7 @@ export function computeMetrics(issues: IssueSummary[], rawRuns: unknown[]): Fact
             failure: mine.filter((run) => run.conclusion === 'failure' || run.conclusion === 'timed_out').length,
             running: mine.filter((run) => run.status !== 'completed').length,
             medianDurationMs: median(mine.map((run) => run.durationMs).filter((ms): ms is number => ms !== null)),
+            totalDurationMs: mine.reduce((total, run) => total + (run.durationMs ?? 0), 0),
         };
     }).filter((metrics) => metrics.total > 0);
 
@@ -515,6 +542,7 @@ export function computeMetrics(issues: IssueSummary[], rawRuns: unknown[]): Fact
         },
         leadTime: { medianMs: median(leadTimes), count: leadTimes.length },
         agents,
+        pullRequests: pullRequestOutcomes(rawPulls),
     };
 }
 
@@ -524,17 +552,21 @@ export function computeMetrics(issues: IssueSummary[], rawRuns: unknown[]): Fact
 /** Bounds the GitHub calls one trace makes. */
 const MAX_RUNS = 20;
 const MAX_PULL_REQUESTS = 5;
+/** Runs read per agent; most are skipped (every label change fires the workflows), so it reads deep. */
+export const RUNS_PER_AGENT = 100;
 
-/** The latest tickets and the metrics over them and over the last hundred runs. */
+/** The latest tickets and the metrics over them, over each agent's latest runs and over the last hundred pull requests. */
 export async function loadOverview(client: GitHubClient): Promise<FactoryOverview> {
-    const [rawIssues, rawRuns] = await Promise.all([
+    // Each agent's own latest runs: one busy agent would otherwise push the rest out of a shared window.
+    const [rawIssues, rawPulls, ...perWorkflow] = await Promise.all([
         client.getJson('issues?state=all&sort=created&direction=desc&per_page=50'),
-        client.getJson('actions/runs?per_page=100'),
+        client.getJson('pulls?state=all&sort=created&direction=desc&per_page=100'),
+        ...Object.keys(AGENT_BY_WORKFLOW).map((file) => client.getJson(`actions/workflows/${file}/runs?per_page=${RUNS_PER_AGENT}`).catch(() => null)),
     ]);
     const issues = arr(rawIssues)
         .filter((raw) => !obj(raw).pull_request)
         .map(parseIssue);
-    return { issues, metrics: computeMetrics(issues, arr(obj(rawRuns).workflow_runs)) };
+    return { issues, metrics: computeMetrics(issues, perWorkflow.flatMap((raw) => arr(obj(raw).workflow_runs)), arr(rawPulls)) };
 }
 
 async function loadRun(client: GitHubClient, raw: unknown): Promise<TraceRun | null> {
