@@ -39,7 +39,7 @@ La página `/tablero` que muestra los tickets de `exercises/` en las columnas de
 _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
 **Traza**:
-La página *Factory Insights* (`/factory-insights`) que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue: etiquetas, comentarios de los agentes, ejecuciones con sus logs, pull requests y merge, con las métricas de lead time y de cada agente.
+La página *Factory Insights* (`/factory-insights`) que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue como un recorrido: las ejecuciones de los agentes como pasos (con sus logs), la decisión de cada agente, las etiquetas, los pull requests y el merge, con las métricas de lead time y de cada agente.
 _Evitar_: dashboard, panel de observabilidad
 
 **Phase**:
@@ -85,9 +85,9 @@ _Provisional_
 _Evitar_: Reviewer
 
 **Human gate**:
-El punto en el que una persona aprueba y hace el merge. En una spec es el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**.
+El punto en el que la software factory se para hasta que una persona actúa. El principal es aprobar y hacer el merge: en una spec, el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**. También lo es un ticket que el triaje marca `needs-a-human` o un agente deja en `agent:blocked`; la **Traza** termina en él mientras espera.
 _Provisional_
-_Evitar_: compuerta humana, Release
+_Evitar_: compuerta humana, puerta humana, Release
 
 **Auto-merge**:
 El merge que hace GitHub sin una persona, cuando pasan los tests, en un pull request que la phase Review aprueba sin dejar decisiones y que no toca rutas de riesgo (workflows, migraciones, dependencias, API). Se decide por pull request, nunca por etiqueta.
