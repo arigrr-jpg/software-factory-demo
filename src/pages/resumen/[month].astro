@@ -115,7 +115,7 @@ const linkClass =
                   <span class="flex h-7 w-7 items-center justify-center rounded-full bg-orange-500/10 text-xs font-bold text-orange-400" aria-hidden="true">{index + 1}</span>
                   <span data-testid="top-category-name">{category.name}</span>
                 </span>
-                <span class="font-semibold tabular-nums text-white" data-testid="top-category-amount">{formatMoney(category.cents)}</span>
+                <span data-testid="top-category-amount"><Amount cents={category.cents} /></span>
               </li>
             ))}
           </ol>
