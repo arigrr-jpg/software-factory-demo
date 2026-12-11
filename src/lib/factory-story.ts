@@ -7,6 +7,7 @@
  * Pure: the page renders the items, the unit tests pin the folding.
  */
 import type { IssueTrace, TraceEvent, TraceRun } from './factory-trace';
+import { PAUSE_MIN_MS, pauseBetween, retriedRunIds, ticketFlow } from './factory-flow';
 
 /** Who acted. The page colours it; a label is never the actor, only the hand-off. */
 export type StoryActor = 'persona' | 'agente' | 'sistema';
@@ -34,11 +35,15 @@ export type StoryItem =
           durationMs?: number | null;
           url?: string;
           linkText?: string;
+          /** The agent failed before on this ticket and runs again. */
+          retry?: boolean;
       }
     | { kind: 'decision'; at: string; tone: Tone; by: string; title: string; detail?: string; url?: string }
     | { kind: 'comment'; at: string; by: string; pr?: number; text: string; url?: string }
     | { kind: 'note'; at: string; text: string; url?: string }
     | { kind: 'labels'; at: string; pr?: number; changes: LabelChange[] }
+    /** A stop of at least half an hour with no agent working: on a person (a `needs-a-human` or `agent:blocked` label) or on nobody. */
+    | { kind: 'pause'; at: string; durationMs: number; onPerson: boolean }
     | { kind: 'gate'; title: string; text: string; label?: LabelChange; url: string };
 
 export interface TraceStory {
@@ -139,7 +144,9 @@ function placeAutomergeVerdict(events: TraceEvent[], runsById: Map<number, Trace
     return [...rest.slice(0, review + 1), events[index], ...rest.slice(review + 1)];
 }
 
-export function traceStory(trace: IssueTrace): TraceStory {
+/** `now` closes an open ticket's last stop. */
+export function traceStory(trace: IssueTrace, now: number = Date.now()): TraceStory {
+    const retried = retriedRunIds(trace);
     const runsById = new Map(trace.runs.map((run) => [run.id, run]));
     const events = placeAutomergeVerdict(
         trace.events.filter((e) => !(isLabel(e) && NOISE_LABELS.has(e.title))),
@@ -153,10 +160,10 @@ export function traceStory(trace: IssueTrace): TraceStory {
         const where = event.pr ? `la PR #${event.pr}` : 'el ticket';
 
         if (isLabel(event)) {
-            // Consecutive changes on the same ticket or PR fold into one line.
+            // Consecutive changes on the same ticket or PR fold into one line, unless a stop splits them.
             const changes: LabelChange[] = [];
             let j = i;
-            for (; j < events.length && isLabel(events[j]) && events[j].pr === event.pr; j++) {
+            for (; j < events.length && isLabel(events[j]) && events[j].pr === event.pr && (j === i || Date.parse(events[j].at) - Date.parse(events[j - 1].at) < PAUSE_MIN_MS); j++) {
                 changes.push({ name: events[j].title, color: events[j].color ?? null, removed: events[j].kind === 'label-removed' });
             }
             items.push({ kind: 'labels', at: event.at, ...(event.pr === undefined ? {} : { pr: event.pr }), changes });
@@ -185,6 +192,7 @@ export function traceStory(trace: IssueTrace): TraceStory {
                     durationMs: run.durationMs,
                     url: run.url,
                     linkText: 'ver en GitHub',
+                    ...(retried.has(run.id) ? { retry: true } : {}),
                 });
                 break;
             }
@@ -234,8 +242,9 @@ export function traceStory(trace: IssueTrace): TraceStory {
         }
     }
 
+    const withPauses = addPauses(trace, items, now);
     const gate = openGate(trace, events);
-    if (gate) items.push(gate);
+    if (gate) withPauses.push(gate);
 
     const running = trace.runs.find((run) => run.status !== 'completed');
     const headline: TraceStory['headline'] =
@@ -246,7 +255,30 @@ export function traceStory(trace: IssueTrace): TraceStory {
               : gate
                 ? { text: 'Hace falta una persona', tone: 'human' }
                 : { text: 'Esperando el siguiente paso', tone: 'idle' };
-    return { headline, items };
+    return { headline, items: withPauses };
+}
+
+/** The stops between items, where the ticket sat with no agent on it; an open ticket's last one runs until `now`. */
+function addPauses(trace: IssueTrace, items: StoryItem[], now: number): StoryItem[] {
+    const flow = ticketFlow(trace, now);
+    const out: StoryItem[] = [];
+    let lastEnd: number | null = null;
+    const pauseUntil = (to: number): void => {
+        if (lastEnd === null) return;
+        const pause = pauseBetween(flow, lastEnd, to);
+        if (pause) out.push({ kind: 'pause', at: new Date(pause.from).toISOString(), durationMs: pause.to - pause.from, onPerson: pause.onPerson });
+    };
+    for (const item of items) {
+        if (item.kind === 'gate' || item.kind === 'pause') continue;
+        const at = Date.parse(item.at);
+        pauseUntil(at);
+        // A run ends after it starts: its own time is not a stop.
+        const end = item.kind === 'step' && item.durationMs ? at + item.durationMs : at;
+        lastEnd = Math.max(lastEnd ?? end, end);
+        out.push(item);
+    }
+    if (trace.issue.state === 'open') pauseUntil(now);
+    return out;
 }
 
 /** Where the factory stopped for a person, as the last item, or null when it hasn't. */

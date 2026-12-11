@@ -4,16 +4,18 @@ import AxeBuilder from '@axe-core/playwright';
 // The /api/factory function isn't part of `astro preview`: every test mocks it.
 const overview = {
     issues: [
-        { number: 65, title: 'Los importes negativos se ven sin el signo menos', url: 'https://github.com/acme/bank/issues/65', state: 'open', author: 'lucia', createdAt: '2026-12-11T12:05:00Z', closedAt: null, labels: ['needs-a-human'], stage: 'Necesita una persona', stageLabel: { name: 'needs-a-human', color: 'D93F0B' } },
-        { number: 47, title: 'Mostrar las huchas', url: 'https://github.com/acme/bank/issues/47', state: 'closed', author: 'lucia', createdAt: '2026-12-09T10:57:54Z', closedAt: '2026-12-09T11:24:21Z', labels: [], stage: 'Hecho', stageLabel: null },
+        { number: 65, title: 'Los importes negativos se ven sin el signo menos', url: 'https://github.com/acme/bank/issues/65', state: 'open', author: 'lucia', createdAt: '2026-12-11T12:05:00Z', closedAt: null, stateReason: null, labels: ['needs-a-human'], stage: 'Necesita una persona', stageLabel: { name: 'needs-a-human', color: 'D93F0B' } },
+        { number: 47, title: 'Mostrar las huchas', url: 'https://github.com/acme/bank/issues/47', state: 'closed', author: 'lucia', createdAt: '2026-12-09T10:57:54Z', closedAt: '2026-12-09T11:24:21Z', stateReason: 'completed', labels: [], stage: 'Hecho', stageLabel: null },
     ],
     metrics: {
         tickets: { open: 1, closed: 1, byStage: [{ stage: 'Hecho', count: 1 }, { stage: 'Necesita una persona', count: 1 }] },
         leadTime: { medianMs: 1_587_000, count: 1 },
         agents: [
-            { agent: 'Triaje', total: 2, success: 2, failure: 0, running: 0, medianDurationMs: 166_000 },
-            { agent: 'Revisión', total: 3, success: 2, failure: 1, running: 0, medianDurationMs: 324_000 },
+            { agent: 'Triaje', total: 2, success: 2, failure: 0, running: 0, medianDurationMs: 166_000, totalDurationMs: 332_000 },
+            { agent: 'Revisión', total: 3, success: 2, failure: 1, running: 0, medianDurationMs: 324_000, totalDurationMs: 972_000 },
+            { agent: 'Tests', total: 4, success: 3, failure: 1, running: 0, medianDurationMs: 240_000, totalDurationMs: 960_000 },
         ],
+        pullRequests: { total: 4, merged: 2, closedUnmerged: 1, open: 1 },
     },
 };
 
@@ -82,9 +84,16 @@ test.describe('Factory trace', () => {
         await page.goto('/tablero');
         await page.getByTestId('board-factory-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Factory Insights' })).toBeVisible();
-        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        await expect(page.getByTestId('metric-yield')).toHaveText('100 %');
+        await expect(page.getByTestId('metric-yield-detail')).toHaveText('1 entregados · 0 descartados · 1 abiertos');
+        await expect(page.getByTestId('metric-human')).toHaveText('100 %');
         await expect(page.getByTestId('metric-lead')).toHaveText('26 min 27 s');
-        await expect(page.getByTestId('metric-runs')).toHaveText('5');
+        await expect(page.getByTestId('metric-prs-discarded')).toHaveText('1');
+        await expect(page.getByTestId('metric-prs-detail')).toHaveText('de 4 PRs de agentes · 2 mergeados · 1 abierto');
+        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('16 min 12 s en total');
+        // CI goes apart from the agents.
+        await expect(page.getByTestId('metric-ci-Tests')).toContainText('4 ejecuciones · 1 fallo');
+        await expect(page.getByTestId('metric-agent-Tests')).toHaveCount(0);
         await expect(page.getByTestId('metric-agent-Revisión')).toContainText('67%');
         await expect(page.getByTestId('metric-agent-Revisión')).toContainText('3 ejecuciones · 1 fallo');
         await expect(page.getByTestId('metric-agent-Revisión')).toContainText('2 con éxito (67 %)');
@@ -103,8 +112,21 @@ test.describe('Factory trace', () => {
         await page.goto('/factory-insights');
         const spec = page.getByTestId('factory-spec-36');
         await expect(spec.getByTestId('factory-issue-36')).toContainText('Spec · 2 tickets · 1 hecho');
-        await expect(spec.getByRole('list', { name: 'Tickets de la spec #36' }).getByRole('button')).toHaveText([/#37/, /#38/]);
         await expect(page.getByTestId('factory-issues').locator(':scope > li')).toHaveCount(2);
+        // Folded: only the spec shows until it is unfolded.
+        const toggle = spec.getByTestId('factory-spec-36-toggle');
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(spec.getByTestId('factory-issue-37')).toBeHidden();
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(spec.getByRole('list', { name: 'Tickets de la spec #36' }).getByRole('button')).toHaveText([/#37/, /#38/]);
+        await toggle.click();
+        await expect(spec.getByTestId('factory-issue-37')).toBeHidden();
+
+        // A link to one of its tickets unfolds the spec.
+        await page.goto('/factory-insights#38');
+        await expect(page.getByTestId('factory-issue-38')).toBeVisible();
+        await expect(page.getByTestId('factory-issue-38')).toHaveAttribute('aria-current', 'true');
     });
 
     test('follows a ticket through its runs, jobs and logs', async ({ page }) => {
@@ -116,6 +138,7 @@ test.describe('Factory trace', () => {
         const panel = page.getByTestId('factory-trace');
         await expect(panel.getByRole('heading', { name: '#47 Mostrar las huchas' })).toBeVisible();
         await expect(panel.getByTestId('trace-summary')).toContainText('26 min 27 s');
+        await expect(panel.getByTestId('trace-efficiency')).toContainText('La factory trabajó');
         await expect(panel.getByTestId('trace-headline')).toHaveText('Terminado');
         // Steps, one line for the labels (agent:in-progress left out), the comment and the merge.
         const items = panel.getByTestId('trace-timeline').locator(':scope > li');
@@ -177,11 +200,11 @@ test.describe('Factory trace', () => {
         await page.getByTestId('factory-code').fill('naranja-42');
         await page.getByTestId('factory-code-submit').click();
         await expect(form).toBeHidden();
-        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        await expect(page.getByTestId('metric-yield')).toHaveText('100 %');
         expect(codes).toContain('naranja-42');
 
         await page.reload();
-        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        await expect(page.getByTestId('metric-yield')).toHaveText('100 %');
         await expect(form).toBeHidden();
     });
 

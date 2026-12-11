@@ -11,6 +11,7 @@ function issue(number: number, labels: string[] = []): IssueSummary {
         author: 'lucia',
         createdAt: '2026-12-11T12:00:00Z',
         closedAt: null,
+        stateReason: null,
         labels,
         stage: 'Sin triaje',
         stageLabel: null,
