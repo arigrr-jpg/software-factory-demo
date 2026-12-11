@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
 import { accounts, categories, transactions } from '../../db/schema';
 import type { Database } from './db';
-import { compareMonthlySummaries, formatMonth, getMonthlySummary } from './monthly-summary';
+import { compareMonthlySummaries, formatMonth, getMonthlySummary, getSummaryMonths } from './monthly-summary';
 import type { MonthlySummary } from './monthly-summary';
 
 describe('formatMonth', () => {
@@ -62,6 +62,39 @@ async function seedMovements(db: Database, movements: MovementFixture[]): Promis
         })),
     );
 }
+
+describe('getSummaryMonths', () => {
+    let db: Database;
+
+    beforeEach(async () => {
+        db = await createTestDatabase();
+    });
+
+    function movementOn(account: 'main' | 'savings', bookingDate: string): MovementFixture {
+        return { account, category: 'Ocio', bookingDate, amountCents: -100 };
+    }
+
+    it('returns no months on an empty database', async () => {
+        expect(await getSummaryMonths(db)).toEqual([]);
+    });
+
+    it('returns each month once, oldest first, across every Account', async () => {
+        await seedMovements(db, [
+            movementOn('main', '2026-11-15'),
+            movementOn('savings', '2026-09-02'),
+            movementOn('main', '2026-10-01'),
+            movementOn('savings', '2026-11-30'),
+            movementOn('savings', '2026-10-31'),
+            movementOn('main', '2026-09-20'),
+        ]);
+        expect(await getSummaryMonths(db)).toEqual(['2026-09', '2026-10', '2026-11']);
+    });
+
+    it('leaves out a month without Transactions', async () => {
+        await seedMovements(db, [movementOn('main', '2027-01-10'), movementOn('savings', '2026-11-05')]);
+        expect(await getSummaryMonths(db)).toEqual(['2026-11', '2027-01']);
+    });
+});
 
 describe('getMonthlySummary', () => {
     let db: Database;
