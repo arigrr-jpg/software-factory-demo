@@ -1,9 +1,11 @@
 name: "Run tests"
 
-# Run tests on pull requests to main and on pushes to main
+# Run tests on pull requests to main and to a spec branch (`spec/<n>`, where
+# the implement-spec chain merges its tickets), and on pushes to main. These
+# are the checks the factory's auto-merge waits for.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "spec/**"]
   push:
     branches: [main]
   workflow_dispatch:

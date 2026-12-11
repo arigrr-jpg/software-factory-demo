@@ -64,10 +64,17 @@ Cuatro workflows de GitHub Actions ejecutan Claude Code sobre issues y pull requ
 | --- | --- | --- |
 | `agent:triage` (issue) | `agent-triage.yml` | Lee en lote todos los issues abiertos con `agent:triage`, cierra duplicados, comenta lo que encuentra y pasa los casos claros a `agent:implement` |
 | `agent:implement` (issue) | `agent-implement.yml` | Construye el ticket en una rama y abre un PR en borrador con `agent:review` |
-| `agent:review` (PR) | `agent-review.yml` | Revisa contra `CODING_STANDARDS.md` y el ticket, hace commit de los arreglos y deja comentarios para las decisiones |
-| `agent:implement-spec` (issue) | `agent-implement-spec.yml` | Corta una spec en una cola de tickets y los construye uno a uno (también cada 15 minutos) |
+| `agent:review` (PR) | `agent-review.yml` | Revisa contra `CODING_STANDARDS.md` y el ticket, hace commit de los arreglos, deja comentarios para las decisiones y activa el auto-merge cuando no queda ninguna |
+| `agent:implement-spec` (issue) | `agent-implement-spec.yml` | Corta una spec en una cola de tickets y los construye uno a uno sobre la rama `spec/<n>` (también cada 15 minutos y tras cada merge) |
 
 Los agentes hacen commit a través de un hook de husky que ejecuta `npm run check`.
+
+**Auto-merge.** Se decide por pull request, sin etiquetas. Tras su veredicto, `agent-review.yml` activa el auto-merge de GitHub solo si Standards y Spec dan PASS, el revisor escribe `## Automerge: YES`, no deja hallazgos, la rama es `agent/*` y el diff no toca rutas de riesgo (`.github/`, `.sandcastle/`, `.agents/`, `.husky/`, `scripts/`, `api/`, `db/migrations/`, `package.json`, `package-lock.json`, `vercel.json`). GitHub mergea cuando pasa *Run tests*. Si no, el PR espera a una persona con un comentario que dice por qué.
+
+- Un ticket suelto (`agent:implement`) va a `main`, y `deploy.yml` lo despliega.
+- Una spec (`agent:implement-spec`) trabaja en la rama `spec/<n>`: cada ticket se construye sobre ella y su PR va contra ella. El ticket se cierra al mergear su PR, así que lo que depende de él se construye encima; un PR que espera a una persona solo frena a sus dependientes. Cuando todos están mergeados, el workflow abre el PR `spec/<n>` → `main`, que siempre mergea una persona.
+
+Para activarlo, una vez: en **Settings → General** marca *Allow auto-merge*, y en **Settings → Rules → Rulesets** crea un ruleset de ramas para `main` y `spec/*` que exija los checks de *Run tests*. Sin eso, GitHub rechaza el auto-merge y el PR espera a una persona.
 
 **Botón *Proponer cambio*.** Convierte lo que escribe alguien en un issue con la etiqueta `agent:triage`, que arranca la phase Triaje. Está apagado salvo con `PUBLIC_WORKSHOP_FEEDBACK=true` (en local, ponlo en `.env.local`). Funciona de dos formas:
 

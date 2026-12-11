@@ -81,6 +81,16 @@ _Provisional_
 _Evitar_: Reviewer
 
 **Human gate**:
-El punto en el que una persona aprueba y hace el merge; la software factory nunca lo salta.
+El punto en el que una persona aprueba y hace el merge. En una spec es el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**.
 _Provisional_
 _Evitar_: compuerta humana, Release
+
+**Auto-merge**:
+El merge que hace GitHub sin una persona, cuando pasan los tests, en un pull request que la phase Review aprueba sin dejar decisiones y que no toca rutas de riesgo (workflows, migraciones, dependencias, API). Se decide por pull request, nunca por etiqueta.
+_Provisional_
+_Evitar_: automerge, merge automático, fusión automática
+
+**Rama de spec**:
+La rama `spec/<n>` donde se mergean los pull requests de los tickets de una spec; cada ticket se construye sobre ella, y al final llega a `main` en un único pull request.
+_Provisional_
+_Evitar_: feature branch, rama de feature, rama de integración

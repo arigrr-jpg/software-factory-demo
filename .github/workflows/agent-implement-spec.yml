@@ -16,14 +16,26 @@ name: Agent — Implement A Spec
 #     a reviewer can check. Nothing is built. The output is tickets.
 #
 #   LOOP TWO — CHAIN.  Runs once per ticket. Take the frontier ticket — the
-#     lowest open position whose dependencies are all closed — build it, open
-#     a draft PR, then start this workflow again. Finishing one ticket is what
-#     triggers the next. That is the chain, and it is four lines at the bottom
-#     of this file.
+#     lowest open position whose dependencies are all closed — build it on
+#     the spec branch, open a draft PR against that branch, then start this
+#     workflow again. Finishing one ticket is what triggers the next. That is
+#     the chain, and it is four lines at the bottom of this file.
+#
+# THE SPEC BRANCH
+#
+#   A spec never touches `main` ticket by ticket. `survey` cuts `spec/<n>`
+#   from `main`, every ticket is built from it and opens its PR against it,
+#   and the reviewer (agent-review.yml) automerges the PRs it is sure of. A
+#   ticket closes when its PR merges, not when it opens, so a ticket that
+#   depends on another is built on top of it. A PR left for a person holds
+#   back only the tickets that depend on it.
+#
+#   When every ticket is merged, `survey` opens one last PR, `spec/<n>` →
+#   `main`: the whole feature, for a person. No workflow merges that one.
 #
 # THE SHAPE, AS A PICTURE
 #
-#   label / cron / self-dispatch
+#   label / cron / self-dispatch / PR merged
 #             │
 #             ▼
 #        ┌─────────┐   no queue yet    ┌───────────┐
@@ -32,8 +44,11 @@ name: Agent — Implement A Spec
 #             │ queue has a frontier ticket           │
 #             ▼                                       │
 #        ┌───────────┐                                │
-#        │ implement │ ──► draft PR ──► agent:review  │
-#        └─────┬─────┘                                │
+#        │ implement │ ──► draft PR into spec/<n>     │
+#        └─────┬─────┘       ──► agent:review         │
+#              │             ──► automerge, or a      │
+#              │                 person; the merge    │
+#              │                 starts survey again  │
 #              │                                      │
 #              ▼                                      ▼
 #        ┌───────────────────────────────────────────────┐
@@ -123,6 +138,14 @@ on:
         required: false
         type: string
 
+  # 4. A ticket's pull request closing on the spec branch. Merged, its ticket
+  #    closes and whatever depended on it becomes buildable; closed unmerged,
+  #    its ticket is parked for a person. GitHub closes `Closes #n` issues
+  #    only on merges into the default branch, so this workflow closes them.
+  pull_request:
+    types: [closed]
+    branches: ["spec/**"]
+
 # A ceiling on the GITHUB_TOKEN, which now only checks the code out. Pushing,
 # labelling, commenting and dispatching all go through FACTORY_PAT.
 permissions:
@@ -159,7 +182,7 @@ jobs:
     timeout-minutes: 5
 
     outputs:
-      # 'decompose' | 'implement' | 'drained' | 'no-spec'
+      # 'decompose' | 'implement' | 'waiting' | 'drained' | 'no-spec'
       mode: ${{ steps.survey.outputs.mode }}
       spec: ${{ steps.survey.outputs.spec }}
       ticket: ${{ steps.survey.outputs.ticket }}
@@ -170,14 +193,44 @@ jobs:
       # nothing else — no checkout, no agent.
       GH_TOKEN: ${{ secrets.FACTORY_PAT }}
       GH_REPO: ${{ github.repository }}
-      # Whichever of the three triggers fired, the spec number ends up here.
-      REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue }}
+      # Whichever trigger fired, the spec number ends up here. A pull request
+      # names it in its base, `spec/<n>`.
+      REQUESTED_SPEC: ${{ github.event.issue.number || inputs.spec_issue || github.event.pull_request.base.ref }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch || 'main' }}
 
     steps:
+      - name: Settle the ticket whose pull request closed
+        # Only on trigger 4. The PR body says which ticket it built
+        # (`Closes #n`), as every PR this workflow opens does.
+        if: github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          set -euo pipefail
+          ticket=$(gh pr view "$PR_NUMBER" --json body --jq .body \
+            | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)
+          if [ -z "$ticket" ]; then
+            echo "PR #$PR_NUMBER names no ticket. Nothing to settle."
+            exit 0
+          fi
+          gh issue edit "$ticket" --remove-label "agent:in-review" || true
+          if [ "$MERGED" = "true" ]; then
+            gh issue close "$ticket" --comment \
+              "Merged into the spec branch with #${PR_NUMBER}. <!-- factory:status -->"
+          else
+            gh label create "agent:blocked" --color B60205 \
+              --description "An agent run failed here. Its comment says how to retry" || true
+            gh issue edit "$ticket" --add-label "agent:blocked"
+            gh issue comment "$ticket" --body \
+              "#${PR_NUMBER} was closed without merging. Parked for a person: take \`agent:blocked\` off to build it again. <!-- factory:status -->"
+          fi
+
       - name: Find the spec and the frontier ticket
         id: survey
         run: |
           set -euo pipefail
+          REQUESTED_SPEC="${REQUESTED_SPEC#spec/}"
 
           # 1. Which spec are we working? The trigger may have named one. A
           #    cron tick did not, so find the open issue that is labelled as
@@ -194,6 +247,17 @@ jobs:
           fi
           echo "spec=$spec" >> "$GITHUB_OUTPUT"
           echo "Working spec #$spec"
+
+          # The spec branch. Every ticket of this spec is built from
+          # `spec/<n>` and merges back into it, so a ticket is built on top of
+          # the tickets it depends on. Cut from the default branch the first
+          # time; a spec decomposed before spec branches existed gets one too.
+          if ! gh api "repos/${GH_REPO}/branches/spec/${spec}" --silent 2>/dev/null; then
+            sha=$(gh api "repos/${GH_REPO}/git/ref/heads/${DEFAULT_BRANCH}" --jq .object.sha)
+            gh api --method POST "repos/${GH_REPO}/git/refs" \
+              -f ref="refs/heads/spec/${spec}" -f sha="$sha" --silent
+            echo "Cut spec/${spec} from ${DEFAULT_BRANCH} at ${sha}."
+          fi
 
           # 2. Does a queue exist for it yet? Every ticket this workflow
           #    writes is labelled `spec:<number>`. No such issues, open or
@@ -228,15 +292,21 @@ jobs:
           # must not drain silently out of the queue — so without this filter
           # every cron tick picks the same broken ticket, forever. Parked means
           # out of the frontier until a person takes the label off.
+          #
+          # `agent:in-review` is a ticket whose pull request is open on the
+          # spec branch. Built, so not buildable again; not merged, so not
+          # closed. What depends on it waits for the merge.
           ticket=$(jq -r --argjson closed "$closed_positions" '
             [ .[]
               | select(.state=="OPEN")
               | select(.labels | index("agent:blocked") | not)
+              | select(.labels | index("agent:in-review") | not)
               | select(all(.depends[]; . as $d | $closed | index($d) != null))
             ] | .[0].number // empty
           ' /tmp/queue-sorted.json)
 
           parked_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked")) ] | length' /tmp/queue-sorted.json)
+          review_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:in-review")) ] | length' /tmp/queue-sorted.json)
           open_count=$(jq '[ .[] | select(.state=="OPEN") | select(.labels | index("agent:blocked") | not) ] | length' /tmp/queue-sorted.json)
           echo "remaining=$open_count" >> "$GITHUB_OUTPUT"
           if [ "$parked_count" -gt 0 ]; then
@@ -244,8 +314,33 @@ jobs:
           fi
 
           if [ -z "$ticket" ]; then
-            if [ "$open_count" -eq 0 ]; then
+            if [ "$open_count" -eq 0 ] && [ "$parked_count" -eq 0 ]; then
+              # Every ticket is merged into spec/<n>. The feature goes to the
+              # person in one pull request, which no workflow ever merges.
               echo "Queue for spec #$spec is drained."
+              echo "mode=drained" >> "$GITHUB_OUTPUT"
+              open_pr=$(gh pr list --head "spec/${spec}" --base "$DEFAULT_BRANCH" --state open \
+                --json number --jq '.[0].number // empty')
+              ahead=$(gh api "repos/${GH_REPO}/compare/${DEFAULT_BRANCH}...spec/${spec}" --jq .ahead_by)
+              if [ -z "$open_pr" ] && [ "$ahead" -gt 0 ]; then
+                title=$(gh issue view "$spec" --json title --jq .title)
+                {
+                  echo "Every ticket of spec #${spec} is merged into \`spec/${spec}\`. This is the whole feature, for a person to review and merge."
+                  echo ""
+                  echo "Closes #${spec}."
+                } > /tmp/spec-pr-body.md
+                url=$(gh pr create --base "$DEFAULT_BRANCH" --head "spec/${spec}" \
+                  --title "$title" --body-file /tmp/spec-pr-body.md)
+                gh issue comment "$spec" --body \
+                  "All tickets merged. The feature is ready for review: ${url} <!-- factory:status -->"
+              fi
+            elif [ "$review_count" -gt 0 ]; then
+              # Nothing buildable until a pull request merges, and a merge
+              # starts this workflow again (trigger 4).
+              echo "Spec #$spec is waiting on $review_count pull request(s) under review."
+              echo "mode=waiting" >> "$GITHUB_OUTPUT"
+            elif [ "$open_count" -eq 0 ]; then
+              echo "Spec #$spec has only parked tickets left."
               echo "mode=drained" >> "$GITHUB_OUTPUT"
             else
               # Open tickets exist but every one is blocked. That is a cycle
@@ -381,9 +476,12 @@ jobs:
             "Decomposed into ${total} tickets, labelled \`spec:${SPEC}\`. The chain takes it from here. <!-- factory:status -->"
 
   # ── LOOP TWO: implement one ticket ────────────────────────────────────────
-  # Identical in spirit to agent-implement.yml, with one difference that makes
-  # it a queue rather than a one-off: it closes the ticket it finished, which
-  # is what lets the next run's `survey` step move the frontier forward.
+  # Identical in spirit to agent-implement.yml, with two differences that make
+  # it a queue rather than a one-off. It builds on the spec branch,
+  # `spec/<n>`, and opens its PR against it, so each ticket starts from the
+  # tickets already merged. And it marks the ticket `agent:in-review`, which
+  # takes it out of the frontier; the merge closes it (trigger 4), and that is
+  # what moves the frontier forward for whatever depended on it.
   #
   # Like agent-implement.yml, every run pushes to a branch of its own: the run
   # id is in the name. A parked ticket that a person puts back in the queue is
@@ -401,9 +499,12 @@ jobs:
       RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
     steps:
-      - name: Checkout
+      - name: Checkout the spec branch
         uses: actions/checkout@v4
         with:
+          # `survey` cut it, so it exists. The ticket starts from every ticket
+          # of this spec merged so far.
+          ref: spec/${{ needs.survey.outputs.spec }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -557,7 +658,7 @@ jobs:
 
           url="$(gh pr create \
             --draft \
-            --base "${{ github.event.repository.default_branch || 'main' }}" \
+            --base "spec/${SPEC}" \
             --head "$BRANCH" \
             --title "$title" \
             --body-file /tmp/pr-body.md \
@@ -587,7 +688,7 @@ jobs:
           # a chain that ended is worse than a red one.
           gh pr edit "$BRANCH" --add-label "agent:review"
 
-      - name: Close the ticket and move the queue on
+      - name: Mark the ticket in review and move the queue on
         if: always()
         env:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
@@ -597,11 +698,14 @@ jobs:
           gh issue edit "$TICKET" --remove-label "agent:in-progress" || true
 
           if [ "${{ steps.ship.outputs.shipped }}" = "true" ]; then
-            # Closing it is what advances the frontier: the next run's survey
-            # sees this position as satisfied, and whatever depended on it
-            # becomes buildable.
-            gh issue close "$TICKET" \
-              --comment "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` — [logs](${RUN_URL}). Closing so the queue moves on; the pull request is where the review happens. <!-- factory:status -->"
+            # Built, not merged. `agent:in-review` keeps it out of the
+            # frontier, and the ticket stays open until its PR merges into the
+            # spec branch: only then is whatever depended on it buildable.
+            gh label create "agent:in-review" --color 0E8A16 \
+              --description "Its pull request is open on the spec branch" || true
+            gh issue edit "$TICKET" --add-label "agent:in-review"
+            gh issue comment "$TICKET" --body \
+              "Built and opened as a draft PR, ${PR_URL}, from \`${BRANCH}\` into \`spec/${SPEC}\` — [logs](${RUN_URL}). The ticket closes when the PR merges. <!-- factory:status -->"
           else
             # Left open on purpose. A failed ticket must not silently drain
             # out of the queue, and it must not be retried forever either — so
@@ -623,8 +727,9 @@ jobs:
   # It runs after either loop: after `decompose`, to start building what was
   # just written; after `implement`, to take the next ticket.
   #
-  # It stops when `survey` reports `drained` or `no-spec` — that is, when a run
-  # looks at the queue and finds nothing to do. The chain has no counter and no
+  # It stops when `survey` reports `waiting`, `drained` or `no-spec` — that
+  # is, when a run looks at the queue and finds nothing to do. `waiting`
+  # resumes on its own: the merge of a ticket's PR starts this workflow. The chain has no counter and no
   # limit, so an empty queue is genuinely the only brake on it. That is worth
   # sitting with before you point this at your own repository.
   #
@@ -656,7 +761,9 @@ jobs:
           GH_TOKEN: ${{ secrets.FACTORY_PAT }}
           GH_REPO: ${{ github.repository }}
           SPEC: ${{ needs.survey.outputs.spec }}
-          REF: ${{ github.ref_name }}
+          # A merge (trigger 4) runs on the PR's merge ref, which is no place
+          # to dispatch to: the chain goes on from the default branch then.
+          REF: ${{ github.event_name == 'pull_request' && github.event.repository.default_branch || github.ref_name }}
         run: |
           set -euo pipefail
           echo "Spec #${SPEC}: asking for the next ticket on ${REF}."

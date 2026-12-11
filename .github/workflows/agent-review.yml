@@ -43,8 +43,15 @@ name: Agent — Review A Pull Request
 #   The implementer opens every PR as a draft, and the draft means "nobody
 #   has read this yet". Once the verdict is posted, somebody has. So the last
 #   step marks the PR ready for review — on a fail as well as a pass. Ready is
-#   not approved. A failing verdict is for a human to read, and the merge is
-#   still a human's.
+#   not approved. A failing verdict is for a human to read.
+#
+# AND THEN, MAYBE, IT MERGES
+#   Per pull request, with no label: when the reviewer says
+#   `## Automerge: YES`, both axes PASS, nothing was left for a person and the
+#   diff stays out of the risky paths, the PR gets GitHub's auto-merge and
+#   merges once *Run tests* passes. Anything else waits for a person, with a
+#   comment that says why. A spec's tickets merge into `spec/<n>`, never into
+#   `main`: the person still merges the whole feature, once.
 #
 # WHAT IT NEEDS
 #   secrets.CLAUDE_CODE_OAUTH_TOKEN — the agent's auth token.
@@ -326,6 +333,67 @@ jobs:
             gh pr ready "$PR_NUMBER"
           else
             echo "No verdict, so the PR stays a draft."
+          fi
+
+      - name: Automerge or leave it for a person
+        # The decision is per pull request, and nobody labels anything for it.
+        # The reviewer proposes (`## Automerge: YES`) and this step disposes:
+        # every rule below must hold, or the PR waits for a person exactly as
+        # before. Like the step above, it reads the verdict as text and runs
+        # nothing the agent or the PR wrote.
+        #
+        # `--auto` hands the merge to GitHub, which merges once the required
+        # checks ("Run tests") pass on the PR's latest commit, the review's
+        # fixes included. It needs "Allow auto-merge" in the repo settings and
+        # a ruleset on `main` and `spec/*` that requires those checks; without
+        # them `gh` refuses, and the PR waits for a person.
+        #
+        # A spec's tickets merge into `spec/<n>`, and the person reviews the
+        # whole feature once, in the `spec/<n>` → `main` PR. A single ticket
+        # merges into `main`, and `deploy.yml` ships it.
+        if: steps.push.outputs.fallback != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PAT }}
+        run: |
+          set -euo pipefail
+          verdict=/tmp/review-verdict.md
+          reasons=()
+
+          # Only the factory's own PRs. A person's PR labelled `agent:review`
+          # gets a review, never a merge. The `spec/<n>` → `main` PR is the
+          # person's checkpoint, and its head is not `agent/` either.
+          [[ "$BRANCH" == agent/* ]] || reasons+=("the branch \`$BRANCH\` was not built by the factory")
+          [[ "$BASE_REF" == main || "$BASE_REF" == spec/* ]] || reasons+=("it targets \`$BASE_REF\`")
+
+          grep -qE '^## Standards: PASS' "$verdict" || reasons+=("Standards is not PASS")
+          grep -qE '^## Spec: PASS' "$verdict" || reasons+=("Spec is not PASS")
+          grep -qE '^## Automerge: YES' "$verdict" || reasons+=("the reviewer said NO")
+          # review.ts lists every finding left, inline or not, under `**Left**`.
+          ! grep -q '^\*\*Left\*\*' "$verdict" || reasons+=("the review left findings")
+
+          # Paths a person always reads: what runs the factory and CI, the
+          # database's history, the public API, and the dependencies.
+          risky=$(git diff --name-only "origin/${BASE_REF}...HEAD" | grep -E \
+            '^(\.github/|\.sandcastle/|\.agents/|\.husky/|scripts/|api/|db/migrations/|package\.json$|package-lock\.json$|vercel\.json$)' \
+            || true)
+          # shellcheck disable=SC2016 # the backticks are Markdown, not a command
+          [ -z "$risky" ] || reasons+=("it touches $(echo "$risky" | sed 's/.*/`&`/' | paste -sd, - | sed 's/,/, /g')")
+
+          if [ "${#reasons[@]}" -gt 0 ]; then
+            why=$(printf '%s; ' "${reasons[@]}"); why=${why%; }
+            echo "Not automerged: $why."
+            gh pr comment "$PR_NUMBER" --body \
+              "Not automerged: ${why}. This one waits for a person. <!-- factory:status -->"
+            exit 0
+          fi
+
+          if gh pr merge "$PR_NUMBER" --auto --squash --delete-branch; then
+            gh pr comment "$PR_NUMBER" --body \
+              "Automerge on: this merges into \`${BASE_REF}\` once *Run tests* passes. <!-- factory:status -->"
+          else
+            echo "::warning::GitHub refused auto-merge. Check 'Allow auto-merge' and the ruleset on ${BASE_REF}."
+            gh pr comment "$PR_NUMBER" --body \
+              "The review allowed an automerge, but GitHub refused it (is *Allow auto-merge* on, with a ruleset on \`${BASE_REF}\`?). This one waits for a person. <!-- factory:status -->"
           fi
 
       - name: Mark blocked on failure or a rejected push
