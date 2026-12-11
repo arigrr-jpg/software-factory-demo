@@ -55,12 +55,12 @@ const linkClass =
 
     <nav aria-label="Cambiar de mes" class="mb-6 flex flex-wrap gap-3">
       {previousMonth && (
-        <a href={`/resumen/${previousMonth}`} rel="prev" class={linkClass} data-testid="previous-month-link">
+        <a href={`/resumen/${previousMonth}`} rel="prev" aria-label={`Mes anterior: ${formatMonth(previousMonth)}`} class={linkClass} data-testid="previous-month-link">
           <Icon name="back" class="h-4 w-4" /> {formatMonth(previousMonth)}
         </a>
       )}
       {nextMonth && (
-        <a href={`/resumen/${nextMonth}`} rel="next" class:list={[linkClass, 'ml-auto']} data-testid="next-month-link">
+        <a href={`/resumen/${nextMonth}`} rel="next" aria-label={`Mes siguiente: ${formatMonth(nextMonth)}`} class:list={[linkClass, 'ml-auto']} data-testid="next-month-link">
           {formatMonth(nextMonth)} <Icon name="chevron-right" class="h-4 w-4" />
         </a>
       )}
