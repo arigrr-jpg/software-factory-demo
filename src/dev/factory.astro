@@ -1,0 +1,373 @@
+---
+/**
+ * /factory-insights: what the software factory did with each ticket. The page is
+ * static; a scoped script reads the trace from GitHub through
+ * `/__factory` (`astro dev`, `gh api` as you) or `/api/factory` (the Vercel
+ * function, with a read-only server token) and refreshes it every 15 s.
+ */
+import BoardLayout from '../layouts/BoardLayout.astro';
+import BrandMark from '../components/BrandMark.astro';
+
+const endpoint = import.meta.env.DEV ? '/__factory' : '/api/factory';
+const card = 'surface rounded-2xl p-4';
+---
+
+<BoardLayout title="Software factory · BKT Bank">
+    <div data-factory data-endpoint={endpoint} data-testid="factory-page">
+        <header class="mb-6 flex flex-wrap items-center gap-4">
+            <a href="/" class="flex items-center gap-3 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="factory-home-link">
+                <BrandMark />
+                <span class="text-xl font-bold tracking-tight text-white">BKT <span class="text-orange-400">Bank</span></span>
+            </a>
+            <span class="h-6 w-px bg-white/20" aria-hidden="true"></span>
+            <h1 class="text-xl font-semibold tracking-tight text-white">Software factory</h1>
+            <a href="/tablero" class="text-sm text-slate-300 underline hover:text-orange-400" data-testid="factory-board-link">Tablero</a>
+            <p class="ml-auto text-xs text-slate-300" role="status" aria-live="polite" data-factory-status data-testid="factory-status">Cargando…</p>
+        </header>
+
+        <section aria-labelledby="factory-metrics-title" class="mb-6" data-testid="factory-metrics">
+            <h2 id="factory-metrics-title" class="sr-only">Métricas</h2>
+            <dl class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div class={card}><dt class="text-xs text-slate-300">Tickets abiertos</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="open" data-testid="metric-open">–</dd></div>
+                <div class={card}><dt class="text-xs text-slate-300">Tickets cerrados</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="closed" data-testid="metric-closed">–</dd></div>
+                <div class={card}><dt class="text-xs text-slate-300">Lead time (mediana)</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="lead" data-testid="metric-lead">–</dd></div>
+                <div class={card}><dt class="text-xs text-slate-300">Ejecuciones de agentes</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="runs" data-testid="metric-runs">–</dd></div>
+            </dl>
+            <div class={`${card} mt-3 overflow-x-auto`}>
+                <table class="w-full text-left text-sm" data-testid="metric-agents">
+                    <caption class="mb-2 text-left text-sm font-semibold text-white">Por agente (últimas 100 ejecuciones)</caption>
+                    <thead class="text-xs text-slate-300">
+                        <tr><th scope="col" class="py-1 pr-4">Agente</th><th scope="col" class="py-1 pr-4">Ejecuciones</th><th scope="col" class="py-1 pr-4">Éxito</th><th scope="col" class="py-1 pr-4">Fallos</th><th scope="col" class="py-1 pr-4">En curso</th><th scope="col" class="py-1">Duración (mediana)</th></tr>
+                    </thead>
+                    <tbody class="text-slate-100" data-agents-body></tbody>
+                </table>
+            </div>
+        </section>
+
+        <div class="grid gap-4 lg:grid-cols-[22rem_1fr]">
+            {/* On wide screens the list stays in view while the trace scrolls, and its own scroll fills the box. */}
+            <section aria-labelledby="factory-issues-title" class={`${card} flex max-h-[70vh] flex-col lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:self-start`} data-testid="factory-issues-box">
+                <h2 id="factory-issues-title" class="mb-3 text-sm font-semibold text-white">Tickets</h2>
+                <ul class="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1" tabindex="0" aria-labelledby="factory-issues-title" data-issues data-testid="factory-issues"></ul>
+            </section>
+            <section aria-labelledby="factory-trace-title" class={card} data-trace data-testid="factory-trace">
+                <h2 id="factory-trace-title" class="text-sm font-semibold text-white">Traza</h2>
+                <p class="mt-2 text-sm text-slate-300">Elige un ticket para ver qué hizo la software factory con él.</p>
+            </section>
+        </div>
+    </div>
+</BoardLayout>
+
+<script>
+    import type { FactoryOverview, IssueSummary, IssueTrace, TraceEvent, TraceJob, TraceRun } from '../lib/factory-trace';
+    import { formatDuration } from '../lib/factory-format';
+
+    const REFRESH_MS = 15_000;
+    const root = document.querySelector<HTMLElement>('[data-factory]');
+    const endpoint = root?.dataset.endpoint ?? '/api/factory';
+    const statusEl = root?.querySelector<HTMLElement>('[data-factory-status]');
+    const issuesEl = root?.querySelector<HTMLUListElement>('[data-issues]');
+    const traceEl = root?.querySelector<HTMLElement>('[data-trace]');
+    const agentsBody = root?.querySelector<HTMLTableSectionElement>('[data-agents-body]');
+
+    const chip = 'inline-block rounded-full border px-2 py-0.5 text-xs font-semibold text-white';
+    const okChip = `${chip} border-[#0E8A16] bg-[#0E8A16]/40`;
+    const failChip = `${chip} border-[#B60205] bg-[#B60205]/50`;
+    const neutralChip = `${chip} border-white/20`;
+    const link = 'text-orange-400 underline hover:no-underline';
+
+    let selected: number | null = null;
+    let openLogs = new Set<number>();
+    // A refresh redraws the trace: remember which jobs were unfolded so it doesn't fold them back.
+    let openJobs = new Set<number>();
+
+    function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined) node.textContent = text;
+        return node;
+    }
+
+    function anchor(href: string, text: string, testId?: string): HTMLAnchorElement {
+        const a = el('a', link, text);
+        a.href = href;
+        a.target = '_blank';
+        a.rel = 'noreferrer';
+        if (testId) a.dataset.testid = testId;
+        return a;
+    }
+
+    const time = new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'medium' });
+    const formatTime = (iso: string): string => (iso ? time.format(new Date(iso)) : '');
+
+    function setStatus(text: string): void {
+        if (statusEl) statusEl.textContent = text;
+    }
+
+    async function get<T>(query: string): Promise<T> {
+        const response = await fetch(`${endpoint}${query}`, { headers: { Accept: 'application/json' } });
+        const body: unknown = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error((body as { error?: string }).error ?? `Error ${response.status}`);
+        return body as T;
+    }
+
+    function runChip(run: Pick<TraceRun, 'status' | 'conclusion'>): HTMLSpanElement {
+        if (run.status !== 'completed') return el('span', `${neutralChip} animate-pulse`, 'En curso');
+        if (run.conclusion === 'success') return el('span', okChip, 'Éxito');
+        if (run.conclusion === 'failure' || run.conclusion === 'timed_out') return el('span', failChip, 'Fallo');
+        const other: Record<string, string> = { skipped: 'Omitido', cancelled: 'Cancelado', neutral: 'Neutro', action_required: 'Pendiente' };
+        return el('span', neutralChip, other[run.conclusion ?? ''] ?? run.conclusion ?? run.status);
+    }
+
+    function renderOverview(overview: FactoryOverview): void {
+        const { metrics } = overview;
+        const set = (key: string, value: string): void => {
+            const node = root?.querySelector(`[data-metric="${key}"]`);
+            if (node) node.textContent = value;
+        };
+        set('open', String(metrics.tickets.open));
+        set('closed', String(metrics.tickets.closed));
+        set('lead', metrics.leadTime.medianMs === null ? '–' : formatDuration(metrics.leadTime.medianMs));
+        set('runs', String(metrics.agents.reduce((total, agent) => total + agent.total, 0)));
+
+        agentsBody?.replaceChildren(
+            ...metrics.agents.map((agent) => {
+                const row = el('tr', 'border-t border-white/10');
+                row.dataset.testid = `metric-agent-${agent.agent}`;
+                row.append(
+                    el('th', 'py-1 pr-4 font-medium text-white', agent.agent),
+                    el('td', 'py-1 pr-4', String(agent.total)),
+                    el('td', 'py-1 pr-4', `${agent.success} (${agent.total ? Math.round((agent.success / agent.total) * 100) : 0} %)`),
+                    el('td', 'py-1 pr-4', String(agent.failure)),
+                    el('td', 'py-1 pr-4', String(agent.running)),
+                    el('td', 'py-1', agent.medianDurationMs === null ? '–' : formatDuration(agent.medianDurationMs)),
+                );
+                (row.firstChild as HTMLElement).setAttribute('scope', 'row');
+                return row;
+            }),
+        );
+
+        issuesEl?.replaceChildren(...overview.issues.map(issueItem));
+        if (overview.issues.length === 0) issuesEl?.append(el('li', 'text-sm text-slate-300', 'Aún no hay tickets.'));
+    }
+
+    function issueItem(issue: IssueSummary): HTMLLIElement {
+        const li = el('li');
+        const button = el('button', 'w-full rounded-xl border border-white/10 p-3 text-left hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500');
+        button.type = 'button';
+        button.dataset.testid = `factory-issue-${issue.number}`;
+        button.setAttribute('aria-current', String(issue.number === selected));
+        if (issue.number === selected) button.classList.add('border-orange-500');
+        const top = el('span', 'flex items-center justify-between gap-2');
+        top.append(el('span', 'text-xs font-semibold text-orange-400', `#${issue.number}`), stageChip(issue));
+        button.append(top, el('span', 'mt-1 block text-sm font-semibold text-white', issue.title), el('span', 'mt-1 block text-xs text-slate-300', formatTime(issue.createdAt)));
+        button.addEventListener('click', () => {
+            location.hash = String(issue.number);
+        });
+        li.append(button);
+        return li;
+    }
+
+    const EVENT_LABEL: Record<TraceEvent['kind'], string> = {
+        created: 'Ticket creado',
+        'label-added': 'Etiqueta añadida',
+        'label-removed': 'Etiqueta quitada',
+        comment: 'Comentario',
+        run: 'Ejecución',
+        'pr-linked': 'Pull request',
+        review: 'Review',
+        ready: 'Pull request',
+        'auto-merge': 'Pull request',
+        merged: 'Pull request',
+        closed: 'Ticket',
+        reopened: 'Ticket',
+    };
+
+    /** The board's label chips: GitHub's colour as a solid border over a 40 % fill; a removed label is struck through. */
+    function labelChip(name: string, color?: string | null, removed = false): HTMLElement {
+        const code = el('code', color ? chip : neutralChip, name);
+        if (color) {
+            code.style.borderColor = `#${color}`;
+            code.style.backgroundColor = `#${color}66`;
+        }
+        if (removed) code.classList.add('line-through');
+        return code;
+    }
+
+    /** A ticket's stage: the label that sets it, as on GitHub and the board; plain text when no label does (Hecho, Sin triaje). */
+    function stageChip(issue: IssueSummary): HTMLElement {
+        if (!issue.stageLabel) return el('span', neutralChip, issue.stage);
+        const code = labelChip(issue.stageLabel.name, issue.stageLabel.color);
+        code.title = issue.stage;
+        return code;
+    }
+
+    function jobBlock(job: TraceJob): HTMLLIElement {
+        const li = el('li', 'rounded-xl border border-white/10 p-3');
+        const details = el('details');
+        const summary = el('summary', 'flex cursor-pointer flex-wrap items-center gap-2 text-sm text-white');
+        summary.append(el('span', 'font-medium', job.name), runChip(job), el('span', 'text-xs text-slate-300', job.durationMs === null ? '' : formatDuration(job.durationMs)));
+        const steps = el('ol', 'mt-2 space-y-1 text-xs text-slate-300');
+        for (const step of job.steps) {
+            const row = el('li', 'flex justify-between gap-3');
+            row.append(el('span', '', `${step.conclusion === 'failure' ? '✗ ' : step.conclusion === 'skipped' ? '– ' : '✓ '}${step.name}`), el('span', '', step.durationMs === null ? '' : formatDuration(step.durationMs)));
+            steps.append(row);
+        }
+        details.append(summary, steps);
+        details.open = openJobs.has(job.id);
+        details.addEventListener('toggle', () => {
+            if (details.open) openJobs.add(job.id);
+            else openJobs.delete(job.id);
+        });
+
+        const actions = el('div', 'mt-2 flex flex-wrap items-center gap-3 text-xs');
+        const logButton = el('button', 'rounded-xl border border-white/20 px-3 py-1 text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500', 'Ver log');
+        logButton.type = 'button';
+        logButton.dataset.testid = `job-log-${job.id}`;
+        const output = el('pre', 'mt-2 hidden max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-mono text-xs text-white');
+        output.dataset.testid = `job-log-output-${job.id}`;
+        output.tabIndex = 0;
+        output.setAttribute('aria-label', `Log de ${job.name}`);
+        const loadLog = async (): Promise<void> => {
+            output.classList.remove('hidden');
+            output.textContent = 'Cargando log…';
+            try {
+                const log = await get<{ text: string; truncated: boolean }>(`?job=${job.id}`);
+                output.textContent = `${log.truncated ? '… (solo el final del log)\n' : ''}${log.text}`;
+                output.scrollTop = output.scrollHeight;
+            } catch (error) {
+                output.textContent = error instanceof Error ? error.message : String(error);
+            }
+        };
+        logButton.addEventListener('click', () => {
+            if (openLogs.has(job.id)) {
+                openLogs.delete(job.id);
+                output.classList.add('hidden');
+                logButton.textContent = 'Ver log';
+            } else {
+                openLogs.add(job.id);
+                logButton.textContent = 'Ocultar log';
+                void loadLog();
+            }
+        });
+        if (openLogs.has(job.id)) {
+            logButton.textContent = 'Ocultar log';
+            void loadLog();
+        }
+        actions.append(logButton, anchor(job.url, 'Ver detalle'));
+        li.append(details, actions, output);
+        return li;
+    }
+
+    function runBlock(run: TraceRun): HTMLDivElement {
+        const box = el('div', 'mt-2 rounded-xl border border-white/10 p-3');
+        box.dataset.testid = `trace-run-${run.id}`;
+        const head = el('p', 'flex flex-wrap items-center gap-2 text-sm');
+        head.append(el('span', 'font-semibold text-white', run.workflow), runChip(run));
+        if (run.durationMs !== null) head.append(el('span', 'text-xs text-slate-300', formatDuration(run.durationMs)));
+        const jobs = el('ul', 'mt-2 space-y-2');
+        jobs.append(...run.jobs.map(jobBlock));
+        box.append(head, jobs);
+        return box;
+    }
+
+    function renderTrace(trace: IssueTrace): void {
+        if (!traceEl) return;
+        const { issue, summary } = trace;
+        const header = el('div', 'flex flex-wrap items-start justify-between gap-3');
+        const titleBox = el('div');
+        const h = el('h2', 'text-lg font-bold text-white');
+        h.id = 'factory-trace-title';
+        h.append(anchor(issue.url, `#${issue.number}`), document.createTextNode(` ${issue.title}`));
+        titleBox.append(h, el('p', 'mt-1 text-xs text-slate-300', `Abierto el ${formatTime(issue.createdAt)}`));
+        header.append(titleBox, stageChip(issue));
+
+        const stats = el('dl', 'mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4');
+        stats.dataset.testid = 'trace-summary';
+        const stat = (label: string, value: string): void => {
+            const box = el('div', 'rounded-xl border border-white/10 p-3');
+            box.append(el('dt', 'text-xs text-slate-300', label), el('dd', 'mt-1 font-semibold text-white', value));
+            stats.append(box);
+        };
+        stat('Lead time', summary.leadTimeMs === null ? 'Abierto' : formatDuration(summary.leadTimeMs));
+        stat('Tiempo de agentes', formatDuration(summary.agentTimeMs));
+        stat('Ejecuciones', String(summary.runCount));
+        stat('Fallidas', String(summary.failedRuns));
+
+        const runsById = new Map(trace.runs.map((run) => [run.id, run]));
+        const timeline = el('ol', 'mt-6 space-y-4 border-l border-white/20 pl-5');
+        timeline.dataset.testid = 'trace-timeline';
+        for (const event of trace.events) {
+            const item = el('li', 'relative');
+            item.dataset.kind = event.kind;
+            const dot = el('span', `absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ${event.kind === 'run' ? 'bg-orange-500' : 'bg-slate-400'}`);
+            dot.setAttribute('aria-hidden', 'true');
+            // What happened leads; the date follows, smaller. The actor is left out: it is nearly always the factory's own account.
+            const meta = el('p', 'flex flex-wrap items-baseline gap-x-2');
+            const when = el('time', 'text-xs text-slate-300', formatTime(event.at));
+            when.dateTime = event.at;
+            meta.append(el('span', 'text-sm font-semibold text-white', `${event.pr ? `PR #${event.pr} · ` : ''}${EVENT_LABEL[event.kind]}`), when);
+            const body = el('p', 'mt-0.5 text-sm text-white');
+            if (event.kind === 'label-added' || event.kind === 'label-removed') body.append(labelChip(event.title, event.color, event.kind === 'label-removed'));
+            else body.textContent = event.title;
+            item.append(dot, meta, body);
+            if (event.detail) item.append(el('p', 'text-xs text-slate-300', event.detail));
+            const run = event.kind === 'run' && event.runId ? runsById.get(event.runId) : undefined;
+            if (run) item.append(runBlock(run));
+            else if (event.url) {
+                const more = el('p', 'text-sm');
+                more.append(anchor(event.url, 'Ver detalle'));
+                item.append(more);
+            }
+            timeline.append(item);
+        }
+        traceEl.replaceChildren(header, stats, timeline);
+    }
+
+    async function refreshOverview(): Promise<void> {
+        renderOverview(await get<FactoryOverview>(''));
+    }
+
+    async function refreshTrace(): Promise<void> {
+        if (selected === null || !traceEl) return;
+        renderTrace(await get<IssueTrace>(`?issue=${selected}`));
+    }
+
+    async function refresh(): Promise<void> {
+        try {
+            await Promise.all([refreshOverview(), refreshTrace()]);
+            setStatus(`Actualizado a las ${new Date().toLocaleTimeString('es-ES')}`);
+        } catch (error) {
+            setStatus(error instanceof Error ? error.message : String(error));
+        }
+    }
+
+    function selectFromHash(): void {
+        const number = Number(location.hash.slice(1));
+        const next = Number.isInteger(number) && number > 0 ? number : null;
+        if (next === selected) return;
+        selected = next;
+        openLogs = new Set();
+        openJobs = new Set();
+        issuesEl?.querySelectorAll<HTMLButtonElement>('[data-testid^="factory-issue-"]').forEach((button) => {
+            const current = button.dataset.testid === `factory-issue-${selected}`;
+            button.setAttribute('aria-current', String(current));
+            button.classList.toggle('border-orange-500', current);
+        });
+        if (selected !== null && traceEl) {
+            traceEl.replaceChildren(el('p', 'text-sm text-slate-300', `Cargando la traza de #${selected}…`));
+            refreshTrace().catch((error: unknown) => {
+                traceEl.replaceChildren(el('p', 'text-sm text-white', error instanceof Error ? error.message : String(error)));
+            });
+        }
+    }
+
+    if (root) {
+        window.addEventListener('hashchange', selectFromHash);
+        selectFromHash();
+        void refresh();
+        setInterval(() => {
+            if (document.visibilityState === 'visible') void refresh();
+        }, REFRESH_MS);
+    }
+</script>

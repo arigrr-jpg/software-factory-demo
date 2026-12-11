@@ -30,6 +30,7 @@ test.describe('Workshop feedback', () => {
         await expect(page.getByTestId('feedback-done')).toBeVisible();
         await expect(page.getByTestId('feedback-link')).toHaveText('#42');
         await expect(page.getByTestId('feedback-link')).toHaveAttribute('href', 'https://github.com/acme/toys/issues/42');
+        await expect(page.getByTestId('feedback-trace-link')).toHaveAttribute('href', '/factory-insights#42');
         expect(sent).toMatchObject({ author: 'Lucía Pérez', code: 'naranja-42', title: 'Exportar movimientos', page: '/cards' });
     });
 

@@ -1,4 +1,7 @@
 name: Agent — Review A Pull Request
+# The run's title names the pull request and the label that started it; the
+# /factory-insights page links it to the ticket through the PR's branch.
+run-name: "Review PR #${{ github.event.pull_request.number }} · ${{ github.event.label.name }}"
 
 # The second workflow in the software factory. It reviews what the first one
 # built.

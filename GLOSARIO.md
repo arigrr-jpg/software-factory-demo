@@ -38,6 +38,10 @@ _Evitar_: comando, plantilla de prompt
 La página `/tablero` que muestra los tickets de `exercises/` en las columnas de un Kanban board de Jira (Backlog, To Do, In Progress, In Review, Done); las etiquetas de la software factory van en cada ticket y no deciden la columna.
 _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
+**Traza**:
+La página `/factory-insights` que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue: etiquetas, comentarios de los agentes, ejecuciones con sus logs, pull requests y merge, con las métricas de lead time y de cada agente.
+_Evitar_: dashboard, panel de observabilidad
+
 **Phase**:
 Un paso de la software factory con una sola responsabilidad; en la práctica la ejecuta un agente local (`planner`, `implementer` o `reviewer`) y en la demo la dispara una etiqueta.
 _Provisional_

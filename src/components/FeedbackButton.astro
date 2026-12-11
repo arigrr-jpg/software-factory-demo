@@ -221,6 +221,9 @@ const field =
                 Es el issue <a data-feedback-link data-testid="feedback-link" class="font-semibold text-orange-400 underline hover:no-underline" target="_blank" rel="noreferrer"></a>.
                 La software factory lo recogerá en unos minutos.
             </p>
+            <p class="mt-2 text-sm text-slate-400">
+                <a data-feedback-trace data-testid="feedback-trace-link" class="font-semibold text-orange-400 underline hover:no-underline" href="/factory-insights">Sigue su traza en la software factory</a>
+            </p>
             <div class="mt-6 flex justify-center gap-2">
                 <button type="button" data-feedback-again class="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Proponer otra</button>
                 <button type="button" data-feedback-close class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 transition hover:bg-orange-600">Cerrar</button>
@@ -246,6 +249,7 @@ const field =
     const done = root?.querySelector<HTMLElement>('[data-feedback-done]');
     const errorEl = root?.querySelector<HTMLElement>('[data-feedback-error]');
     const link = root?.querySelector<HTMLAnchorElement>('[data-feedback-link]');
+    const traceLink = root?.querySelector<HTMLAnchorElement>('[data-feedback-trace]');
 
     if (root && dialog && form && compose && done && errorEl && link) {
         const endpoint = root.dataset.endpoint ?? '/__feedback';
@@ -456,6 +460,7 @@ const field =
                 const number = result.issueNumber ?? Number(result.issueUrl.match(/\/issues\/(\d+)/)?.[1]);
                 link.href = result.issueUrl;
                 link.textContent = Number.isFinite(number) ? `#${number}` : result.issueUrl;
+                if (traceLink) traceLink.href = Number.isFinite(number) ? `/factory-insights#${number}` : '/factory-insights';
                 input('title')!.value = '';
                 input('description')!.value = '';
                 compose.classList.add('hidden');
