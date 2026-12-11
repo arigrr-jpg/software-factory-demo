@@ -1,3 +1,7 @@
+import { asc, sql } from 'drizzle-orm';
+import type { Database } from './db';
+import { transactions } from '../../db/schema';
+
 const MONTH_NAMES: readonly string[] = [
     'enero',
     'febrero',
@@ -23,4 +27,13 @@ export function formatMonth(month: string): string {
         throw new Error(`Invalid month key: ${month}`);
     }
     return `${MONTH_NAMES[monthIndex]} de ${match[1]}`;
+}
+
+// --- Months with Transactions ---
+
+/** Every distinct `YYYY-MM` month with at least one Transaction, across all Accounts, oldest first. */
+export async function getSummaryMonths(db: Database): Promise<string[]> {
+    const month = sql<string>`substr(${transactions.bookingDate}, 1, 7)`;
+    const rows = await db.selectDistinct({ month }).from(transactions).orderBy(asc(month));
+    return rows.map((row) => row.month);
 }
