@@ -26,7 +26,7 @@ if (!account) {
 }
 const movements = await getTransactionsByAccount(db, account.id);
 const flow = summarizeCashFlow(movements);
-const months = monthlySummaries(movements);
+const summaries = monthlySummaries(movements);
 const movementsCents = movements.reduce((sum, movement) => sum + movement.amountCents, 0);
 const daily = dailyBalances(account.balanceCents - movementsCents, movements);
 const savings = account.type === 'Ahorro';
@@ -87,7 +87,7 @@ const savings = account.type === 'Ahorro';
       </div>
     </dl>
 
-    {months.length > 0 && (
+    {summaries.length > 0 && (
       <section data-testid="monthly-summary">
         <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Resumen mensual</h2>
         <div class="surface overflow-x-auto rounded-[2rem]">
@@ -103,13 +103,13 @@ const savings = account.type === 'Ahorro';
               </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
-              {months.map((month) => (
-                <tr data-testid={`monthly-summary-${month.month}`}>
-                  <th scope="row" class="whitespace-nowrap px-5 py-3.5 font-medium text-white">{formatMonth(month.month)}</th>
-                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.incomeCents} currency={account.currency} /></td>
-                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.expenseCents} currency={account.currency} /></td>
-                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={month.netSavingsCents} currency={account.currency} signed /></td>
-                  <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-slate-300">{formatChangePct(month.expenseChangePct)}</td>
+              {summaries.map((summary) => (
+                <tr data-testid={`monthly-summary-${summary.month}`}>
+                  <th scope="row" class="whitespace-nowrap px-5 py-3.5 font-medium text-white">{formatMonth(summary.month)}</th>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={summary.incomeCents} currency={account.currency} /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={summary.expenseCents} currency={account.currency} /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={summary.netSavingsCents} currency={account.currency} signed /></td>
+                  <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-slate-300">{formatChangePct(summary.expenseChangePct)}</td>
                 </tr>
               ))}
             </tbody>
