@@ -10,6 +10,13 @@ import BrandMark from '../components/BrandMark.astro';
 
 const endpoint = import.meta.env.DEV ? '/__factory' : '/api/factory';
 const card = 'surface rounded-2xl p-4';
+// The status chips' look: the colour at 40 % with a solid edge. Mirrored in the script below.
+const outcome = {
+    success: 'bg-[#0E8A16]/40 ring-1 ring-inset ring-[#0E8A16]',
+    failure: 'bg-[#B60205]/40 ring-1 ring-inset ring-[#B60205]',
+    running: 'bg-orange-500/40 ring-1 ring-inset ring-orange-500',
+    other: 'bg-slate-500/40 ring-1 ring-inset ring-slate-500',
+};
 ---
 
 <BoardLayout title="Factory Insights · BKT Bank">
@@ -52,15 +59,29 @@ const card = 'surface rounded-2xl p-4';
                 <div class={card}><dt class="text-xs text-slate-300">Lead time (mediana)</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="lead" data-testid="metric-lead">–</dd></div>
                 <div class={card}><dt class="text-xs text-slate-300">Ejecuciones de agentes</dt><dd class="mt-1 text-2xl font-bold text-white" data-metric="runs" data-testid="metric-runs">–</dd></div>
             </dl>
-            <div class={`${card} mt-3 overflow-x-auto`}>
-                <table class="w-full text-left text-sm" data-testid="metric-agents">
-                    <caption class="mb-2 text-left text-sm font-semibold text-white">Por agente (últimas 100 ejecuciones)</caption>
-                    <thead class="text-xs text-slate-300">
-                        <tr><th scope="col" class="py-1 pr-4">Agente</th><th scope="col" class="py-1 pr-4">Ejecuciones</th><th scope="col" class="py-1 pr-4">Éxito</th><th scope="col" class="py-1 pr-4">Fallos</th><th scope="col" class="py-1 pr-4">En curso</th><th scope="col" class="py-1">Duración (mediana)</th></tr>
-                    </thead>
-                    <tbody class="text-slate-100" data-agents-body></tbody>
-                </table>
-            </div>
+            <figure class={`${card} mt-3`} data-testid="metric-agents">
+                <figcaption class="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm font-semibold text-white">
+                    Por agente (últimas 100 ejecuciones)
+                    <span class="flex flex-wrap gap-3 text-xs font-normal text-slate-300" aria-hidden="true">
+                        <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.success}`}></span>Éxito</span>
+                        <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.failure}`}></span>Fallo</span>
+                        <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.running}`}></span>En curso</span>
+                        <span class="inline-flex items-center gap-1"><span class={`h-2.5 w-2.5 rounded-sm ${outcome.other}`}></span>Otros</span>
+                    </span>
+                </figcaption>
+                {/* One card per agent: a ring of its runs by outcome, the success rate in the middle. */}
+                <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-agents-body></ul>
+                <div class="mt-3 grid gap-3 lg:grid-cols-2">
+                    <section aria-labelledby="factory-durations-title" class="rounded-xl border border-white/10 p-3">
+                        <h3 id="factory-durations-title" class="mb-2 text-sm font-semibold text-white">Duración mediana por agente</h3>
+                        <ul class="flex flex-wrap items-start" data-durations data-testid="metric-durations"></ul>
+                    </section>
+                    <section aria-labelledby="factory-stages-title" class="rounded-xl border border-white/10 p-3">
+                        <h3 id="factory-stages-title" class="mb-2 text-sm font-semibold text-white">Tickets por etapa</h3>
+                        <ul class="space-y-1.5" data-stages data-testid="metric-stages"></ul>
+                    </section>
+                </div>
+            </figure>
         </section>
 
         <div class="grid gap-4 lg:grid-cols-[22rem_1fr]">
@@ -78,7 +99,7 @@ const card = 'surface rounded-2xl p-4';
 </BoardLayout>
 
 <script>
-    import type { FactoryOverview, IssueSummary, IssueTrace, TraceEvent, TraceJob, TraceRun } from '../lib/factory-trace';
+    import type { AgentMetrics, FactoryMetrics, FactoryOverview, IssueSummary, IssueTrace, TraceEvent, TraceJob, TraceRun } from '../lib/factory-trace';
     import { formatDuration } from '../lib/factory-format';
 
     const REFRESH_MS = 15_000;
@@ -87,7 +108,29 @@ const card = 'surface rounded-2xl p-4';
     const statusEl = root?.querySelector<HTMLElement>('[data-factory-status]');
     const issuesEl = root?.querySelector<HTMLUListElement>('[data-issues]');
     const traceEl = root?.querySelector<HTMLElement>('[data-trace]');
-    const agentsBody = root?.querySelector<HTMLTableSectionElement>('[data-agents-body]');
+    const agentsBody = root?.querySelector<HTMLUListElement>('[data-agents-body]');
+    const durationsEl = root?.querySelector<HTMLUListElement>('[data-durations]');
+    const stagesEl = root?.querySelector<HTMLUListElement>('[data-stages]');
+
+    // Same classes as `outcome` in the frontmatter; the ring draws them as SVG strokes.
+    const fill = {
+        success: 'bg-[#0E8A16]/40 ring-1 ring-inset ring-[#0E8A16]',
+        failure: 'bg-[#B60205]/40 ring-1 ring-inset ring-[#B60205]',
+        running: 'bg-orange-500/40 ring-1 ring-inset ring-orange-500',
+        other: 'bg-slate-500/40 ring-1 ring-inset ring-slate-500',
+    };
+    const stroke = { success: 'stroke-[#0E8A16]', failure: 'stroke-[#B60205]', running: 'stroke-orange-500', other: 'stroke-slate-500' };
+    /** Done is green, waiting on a person red, the agents' own stages orange; the rest grey. */
+    const stageFill: Record<string, string> = {
+        Hecho: fill.success,
+        'Necesita una persona': fill.failure,
+        Bloqueado: fill.failure,
+        'Agente trabajando': fill.running,
+        'En revisión': fill.running,
+        'En cola': fill.running,
+        'Para implementar': fill.running,
+    };
+    const SVG_NS = 'http://www.w3.org/2000/svg';
 
     const chip = 'inline-block rounded-full border px-2 py-0.5 text-xs font-semibold text-white';
     const okChip = `${chip} border-[#0E8A16] bg-[#0E8A16]/40`;
@@ -173,25 +216,103 @@ const card = 'surface rounded-2xl p-4';
         set('lead', metrics.leadTime.medianMs === null ? '–' : formatDuration(metrics.leadTime.medianMs));
         set('runs', String(metrics.agents.reduce((total, agent) => total + agent.total, 0)));
 
-        agentsBody?.replaceChildren(
-            ...metrics.agents.map((agent) => {
-                const row = el('tr', 'border-t border-white/10');
-                row.dataset.testid = `metric-agent-${agent.agent}`;
-                row.append(
-                    el('th', 'py-1 pr-4 font-medium text-white', agent.agent),
-                    el('td', 'py-1 pr-4', String(agent.total)),
-                    el('td', 'py-1 pr-4', `${agent.success} (${agent.total ? Math.round((agent.success / agent.total) * 100) : 0} %)`),
-                    el('td', 'py-1 pr-4', String(agent.failure)),
-                    el('td', 'py-1 pr-4', String(agent.running)),
-                    el('td', 'py-1', agent.medianDurationMs === null ? '–' : formatDuration(agent.medianDurationMs)),
-                );
-                (row.firstChild as HTMLElement).setAttribute('scope', 'row');
-                return row;
-            }),
-        );
+        agentsBody?.replaceChildren(...metrics.agents.map(agentCard));
+        renderDurations(metrics.agents);
+        renderStages(metrics.tickets.byStage);
 
         issuesEl?.replaceChildren(...overview.issues.map(issueItem));
         if (overview.issues.length === 0) issuesEl?.append(el('li', 'text-sm text-slate-300', 'Aún no hay tickets.'));
+    }
+
+    const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+    function ring(agent: AgentMetrics, other: number, percent: number): SVGSVGElement {
+        const svg = document.createElementNS(SVG_NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 80 80');
+        svg.setAttribute('class', 'my-2 h-24 w-24');
+        svg.setAttribute('aria-hidden', 'true');
+        const radius = 34;
+        const circumference = 2 * Math.PI * radius;
+        const circle = (className: string, length = circumference, offset = 0): SVGCircleElement => {
+            const node = document.createElementNS(SVG_NS, 'circle');
+            for (const [name, value] of Object.entries({ r: radius, cx: 40, cy: 40, fill: 'none', 'stroke-width': 10, transform: 'rotate(-90 40 40)' })) node.setAttribute(name, String(value));
+            node.setAttribute('class', className);
+            node.setAttribute('stroke-dasharray', `${length} ${circumference - length}`);
+            node.setAttribute('stroke-dashoffset', String(-offset));
+            return node;
+        };
+        svg.append(circle('stroke-current opacity-10'));
+        let offset = 0;
+        for (const [key, count] of [['success', agent.success], ['failure', agent.failure], ['running', agent.running], ['other', other]] as const) {
+            if (count === 0 || agent.total === 0) continue;
+            const length = (count / agent.total) * circumference;
+            const arc = circle(`${stroke[key]}${key === 'running' ? ' animate-pulse' : ''}`, length, offset);
+            arc.setAttribute('stroke-opacity', '0.45');
+            svg.append(arc);
+            offset += length;
+        }
+        const label = document.createElementNS(SVG_NS, 'text');
+        for (const [name, value] of Object.entries({ x: 40, y: 46, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700 })) label.setAttribute(name, String(value));
+        label.setAttribute('class', 'fill-current text-white');
+        label.textContent = `${percent}%`;
+        svg.append(label);
+        return svg;
+    }
+
+    function agentCard(agent: AgentMetrics): HTMLLIElement {
+        const other = Math.max(0, agent.total - agent.success - agent.failure - agent.running);
+        const percent = agent.total ? Math.round((agent.success / agent.total) * 100) : 0;
+        const card = el('li', 'flex flex-col items-center rounded-xl border border-white/10 p-3 text-center');
+        card.dataset.testid = `metric-agent-${agent.agent}`;
+
+        const line = el('span', 'text-xs text-slate-300');
+        line.setAttribute('aria-hidden', 'true');
+        line.append(plural(agent.total, 'ejecución', 'ejecuciones'));
+        if (agent.failure) line.append(' · ', el('span', 'text-[#B60205] dark:text-red-400', plural(agent.failure, 'fallo', 'fallos')));
+        if (agent.running) line.append(` · ${agent.running} en curso`);
+
+        const summary = [plural(agent.total, 'ejecución', 'ejecuciones'), `${agent.success} con éxito (${percent} %)`, plural(agent.failure, 'fallo', 'fallos')];
+        if (agent.running) summary.push(`${agent.running} en curso`);
+        if (other) summary.push(plural(other, 'otra', 'otras'));
+        card.append(el('span', 'font-semibold text-white', agent.agent), ring(agent, other, percent), line, el('span', 'sr-only', `: ${summary.join(', ')}.`));
+        return card;
+    }
+
+    /** Narrow columns packed together on one scale: the value on top, the agent's name below. */
+    function renderDurations(agents: AgentMetrics[]): void {
+        const slowest = Math.max(1, ...agents.map((agent) => agent.medianDurationMs ?? 0));
+        durationsEl?.replaceChildren(
+            ...agents.map((agent) => {
+                const median = agent.medianDurationMs === null ? '–' : formatDuration(agent.medianDurationMs);
+                const item = el('li', 'flex w-24 flex-col items-center');
+                item.dataset.testid = `metric-duration-${agent.agent}`;
+                const plot = el('span', 'flex h-20 w-full flex-col items-center justify-end border-b border-white/20');
+                const column = el('span', `w-8 rounded-t ${fill.running}`);
+                column.style.height = `${agent.medianDurationMs === null ? 0 : Math.max(3, Math.round((agent.medianDurationMs / slowest) * 64))}px`;
+                column.setAttribute('aria-hidden', 'true');
+                plot.append(el('span', 'mb-0.5 text-[11px] font-semibold text-white', median), column);
+                item.append(plot, el('span', 'mt-1 line-clamp-2 px-1 text-center text-[11px] leading-tight text-slate-300', agent.agent));
+                return item;
+            }),
+        );
+        if (agents.length === 0) durationsEl?.append(el('li', 'text-xs text-slate-300', 'Aún no hay ejecuciones.'));
+    }
+
+    /** One bar per stage, longest first (the server sorts them), with its count at the end. */
+    function renderStages(stages: FactoryMetrics['tickets']['byStage']): void {
+        const most = Math.max(1, ...stages.map((stage) => stage.count));
+        stagesEl?.replaceChildren(
+            ...stages.map((stage) => {
+                const item = el('li', 'grid grid-cols-[9rem_1fr_2rem] items-center gap-2');
+                item.dataset.testid = `metric-stage-${stage.stage}`;
+                const bar = el('span', `h-3 rounded ${stageFill[stage.stage] ?? fill.other}`);
+                bar.style.width = `${Math.max(4, (stage.count / most) * 100)}%`;
+                bar.setAttribute('aria-hidden', 'true');
+                item.append(el('span', 'truncate text-xs text-white', stage.stage), bar, el('span', 'text-right text-xs font-semibold text-white', String(stage.count)));
+                return item;
+            }),
+        );
+        if (stages.length === 0) stagesEl?.append(el('li', 'text-xs text-slate-300', 'Aún no hay tickets.'));
     }
 
     function issueItem(issue: IssueSummary): HTMLLIElement {

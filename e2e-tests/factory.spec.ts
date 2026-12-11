@@ -64,7 +64,11 @@ test.describe('Factory trace', () => {
         await expect(page.getByTestId('metric-open')).toHaveText('1');
         await expect(page.getByTestId('metric-lead')).toHaveText('26 min 27 s');
         await expect(page.getByTestId('metric-runs')).toHaveText('5');
-        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('2 (67 %)');
+        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('67%');
+        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('3 ejecuciones · 1 fallo');
+        await expect(page.getByTestId('metric-agent-Revisión')).toContainText('2 con éxito (67 %)');
+        await expect(page.getByTestId('metric-duration-Revisión')).toContainText('5 min 24 s');
+        await expect(page.getByTestId('metric-stage-Necesita una persona')).toContainText('1');
         const stage = page.getByTestId('factory-issue-65').locator('code', { hasText: 'needs-a-human' });
         await expect(stage).toHaveCSS('border-top-color', 'rgb(217, 63, 11)');
         await expect(page.getByTestId('factory-issue-47')).toContainText('Hecho');
