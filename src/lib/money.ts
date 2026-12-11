@@ -1,6 +1,10 @@
-/** Format an amount in cents as localized currency, e.g. 123456 -> "1.234,56 €". */
+/**
+ * Format an amount in cents as localized currency, e.g. 123456 -> "1.234,56 €".
+ * `useGrouping: 'always'` groups four-digit amounts too; the `es` locale's default
+ * ('min2') only groups from five digits, which mixed "1234,56 €" with "12.345,67 €".
+ */
 export function formatMoney(cents: number, currency: string = 'EUR'): string {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency }).format(cents / 100);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, useGrouping: 'always' }).format(cents / 100);
 }
 
 /**
@@ -31,5 +35,5 @@ export function formatDayMonth(isoDate: string): string {
 
 /** Format cents as whole currency units for chart axes, e.g. 1050000 -> "10.500 €". */
 export function formatMoneyRounded(cents: number, currency: string = 'EUR'): string {
-    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0 }).format(cents / 100);
+    return new Intl.NumberFormat('es-ES', { style: 'currency', currency, maximumFractionDigits: 0, useGrouping: 'always' }).format(cents / 100);
 }
