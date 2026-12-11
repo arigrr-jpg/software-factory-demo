@@ -31,7 +31,7 @@ describe('getSummaryMonths', () => {
         db = await createTestDatabase();
     });
 
-    async function seedTransactions(bookingDates: { account: 'Nómina' | 'Ahorro'; date: string }[]): Promise<void> {
+    async function seedTransactions(fixtures: { account: 'Nómina' | 'Ahorro'; date: string }[]): Promise<void> {
         const [category] = await db
             .insert(categories)
             .values({ name: 'Ocio', description: 'cat' })
@@ -45,7 +45,7 @@ describe('getSummaryMonths', () => {
             .returning({ id: accounts.id, name: accounts.name });
         const accountIds = new Map(inserted.map((row) => [row.name, row.id]));
         await db.insert(transactions).values(
-            bookingDates.map(({ account, date }, index) => ({
+            fixtures.map(({ account, date }, index) => ({
                 accountId: accountIds.get(account) ?? 0,
                 categoryId: category.id,
                 bookingDate: date,
