@@ -39,7 +39,7 @@ La página `/tablero` que muestra los tickets de `exercises/` en las columnas de
 _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 
 **Traza**:
-La página `/factory-insights` que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue: etiquetas, comentarios de los agentes, ejecuciones con sus logs, pull requests y merge, con las métricas de lead time y de cada agente.
+La página *Factory Insights* (`/factory-insights`) que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue: etiquetas, comentarios de los agentes, ejecuciones con sus logs, pull requests y merge, con las métricas de lead time y de cada agente.
 _Evitar_: dashboard, panel de observabilidad
 
 **Phase**:

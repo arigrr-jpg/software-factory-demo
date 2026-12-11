@@ -60,7 +60,7 @@ test.describe('Factory trace', () => {
         await mockFactory(page);
         await page.goto('/tablero');
         await page.getByTestId('board-factory-link').click();
-        await expect(page.getByRole('heading', { level: 1, name: 'Software factory' })).toBeVisible();
+        await expect(page.getByRole('heading', { level: 1, name: 'Factory Insights' })).toBeVisible();
         await expect(page.getByTestId('metric-open')).toHaveText('1');
         await expect(page.getByTestId('metric-lead')).toHaveText('26 min 27 s');
         await expect(page.getByTestId('metric-runs')).toHaveText('5');
@@ -101,6 +101,37 @@ test.describe('Factory trace', () => {
         const box = await page.getByTestId('factory-issues-box').boundingBox();
         const list = await page.getByTestId('factory-issues').boundingBox();
         expect(box && list && box.y + box.height - (list.y + list.height)).toBeLessThan(24);
+    });
+
+    test('asks for the workshop code, then sends it and remembers it', async ({ page }) => {
+        const codes: (string | undefined)[] = [];
+        await page.route('**/api/factory**', async (route) => {
+            const code = route.request().headers()['x-workshop-code'];
+            codes.push(code);
+            if (code !== 'naranja-42') return route.fulfill({ status: 401, json: { error: 'Escribe el código del workshop para ver Factory Insights.', needsCode: true } });
+            return route.fulfill({ json: overview });
+        });
+        await page.goto('/factory-insights');
+        const form = page.getByTestId('factory-code-form');
+        await expect(form).toBeVisible();
+        await expect(page.getByTestId('factory-code')).toBeFocused();
+
+        await page.getByTestId('factory-code').fill('naranja-42');
+        await page.getByTestId('factory-code-submit').click();
+        await expect(form).toBeHidden();
+        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        expect(codes).toContain('naranja-42');
+
+        await page.reload();
+        await expect(page.getByTestId('metric-open')).toHaveText('1');
+        await expect(form).toBeHidden();
+    });
+
+    test('says when the stored code is wrong', async ({ page }) => {
+        await page.addInitScript(() => localStorage.setItem('bkt-workshop-feedback', JSON.stringify({ author: 'Lucía', code: 'viejo' })));
+        await page.route('**/api/factory**', (route) => route.fulfill({ status: 401, json: { error: 'El código del workshop no es correcto.', needsCode: true } }));
+        await page.goto('/factory-insights');
+        await expect(page.getByTestId('factory-code-error')).toHaveText('El código del workshop no es correcto.');
     });
 
     test('says so when the factory trace is not configured', async ({ page }) => {
