@@ -26,6 +26,10 @@ _Avoid_: expense / income as a sign of the amount
 The spending group a transaction belongs to, such as Vivienda or Supermercado (`categories` table).
 _Avoid_: tag, type
 
+**Monthly summary** (Resumen mensual):
+The external credits, debits and net saving of one month across all accounts, with its top three spending categories and the difference with the previous month. A month is the `YYYY-MM` of the transactions' booking date.
+_Avoid_: extracto, informe
+
 **Card** (Tarjeta):
 A debit or credit card linked to an account, shown by its network, last four digits, expiry and status (`cards` table).
 _Avoid_: payment method
