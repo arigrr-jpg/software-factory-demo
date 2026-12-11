@@ -46,11 +46,32 @@ const trace = {
     ],
 };
 
+// A ticket the triage stopped: the trace ends on the human gate.
+const stopped = {
+    issue: overview.issues[0],
+    pullRequests: [],
+    summary: { leadTimeMs: null, agentTimeMs: 170_000, runCount: 1, failedRuns: 0 },
+    runs: [
+        {
+            id: 201, agent: 'Triaje', workflow: 'Agent — Triage The Tickets', title: 'Triage #65 · agent:triage', event: 'issues',
+            status: 'completed', conclusion: 'success', startedAt: '2026-12-11T12:05:18Z', durationMs: 170_000, url: 'https://github.com/acme/bank/actions/runs/201', jobs: [],
+        },
+    ],
+    events: [
+        { at: '2026-12-11T12:05:00Z', kind: 'created', title: 'Los importes negativos se ven sin el signo menos' },
+        { at: '2026-12-11T12:05:16Z', kind: 'label-added', title: 'agent:triage', color: '5319E7' },
+        { at: '2026-12-11T12:05:18Z', kind: 'run', title: 'Triaje', runId: 201 },
+        { at: '2026-12-11T12:07:53Z', kind: 'comment', title: "needs-a-human: I couldn't reproduce it.", runId: 201, url: 'https://github.com/acme/bank/issues/65#c' },
+        { at: '2026-12-11T12:07:56Z', kind: 'label-added', title: 'needs-a-human', color: 'D93F0B' },
+    ],
+};
+
 async function mockFactory(page: Page): Promise<void> {
     await page.route('**/api/factory**', async (route) => {
         const url = new URL(route.request().url());
         if (url.searchParams.get('job') === '9001') return route.fulfill({ json: { text: 'Run Claude\nDone: PR opened', truncated: false } });
         if (url.searchParams.get('issue') === '47') return route.fulfill({ json: trace });
+        if (url.searchParams.get('issue') === '65') return route.fulfill({ json: stopped });
         return route.fulfill({ json: overview });
     });
 }
@@ -84,13 +105,22 @@ test.describe('Factory trace', () => {
         const panel = page.getByTestId('factory-trace');
         await expect(panel.getByRole('heading', { name: '#47 Mostrar las huchas' })).toBeVisible();
         await expect(panel.getByTestId('trace-summary')).toContainText('26 min 27 s');
-        await expect(panel.getByTestId('trace-timeline').locator('li[data-kind]')).toHaveCount(10);
-        const created = panel.locator('li[data-kind="created"]');
-        await expect(created.locator('span.font-semibold')).toHaveText('Ticket creado');
-        await expect(created).not.toContainText('lucia');
-        await expect(panel.getByTestId('trace-run-101')).toContainText('Éxito');
+        await expect(panel.getByTestId('trace-headline')).toHaveText('Terminado');
+        // Steps, one line for the labels (agent:in-progress left out), the comment and the merge.
+        const items = panel.getByTestId('trace-timeline').locator(':scope > li');
+        await expect(items).toHaveCount(7);
+        await expect(items.nth(0)).toContainText('Ticket abierto');
+        await expect(items.nth(0)).not.toContainText('lucia');
+        await expect(items.nth(1)).toHaveAttribute('data-kind', 'labels');
+        await expect(panel.getByTestId('trace-timeline')).not.toContainText('agent:in-progress');
         await expect(panel.locator('code', { hasText: 'needs-a-human' })).toHaveCSS('border-top-color', 'rgb(217, 63, 11)');
+        await expect(panel.getByTestId('trace-run-101')).toContainText('Agente implementer (spec)');
+        await expect(panel.getByTestId('trace-run-101')).toContainText('Hecho');
+        await expect(items.nth(3)).toContainText('Pull request #59');
+        await expect(panel.locator('li[data-kind="comment"]')).toContainText('Standards: PASS');
+        await expect(items.nth(6)).toContainText('PR #59 mergeada');
 
+        await panel.getByTestId('trace-run-101').getByText('Jobs y logs (1)').click();
         await panel.getByTestId('job-log-9001').click();
         await expect(panel.getByTestId('job-log-output-9001')).toContainText('Done: PR opened');
     });
@@ -99,12 +129,25 @@ test.describe('Factory trace', () => {
         await mockFactory(page);
         await page.goto('/factory-insights#47');
         await expect(page.getByTestId('factory-issue-47')).toHaveAttribute('aria-current', 'true');
-        await expect(page.getByTestId('trace-run-102')).toContainText('Review A Pull Request');
+        await expect(page.getByTestId('trace-run-102')).toContainText('Agente reviewer');
 
         // The tickets box hugs its scrolling list instead of stretching to the trace's height.
         const box = await page.getByTestId('factory-issues-box').boundingBox();
         const list = await page.getByTestId('factory-issues').boundingBox();
         expect(box && list && box.y + box.height - (list.y + list.height)).toBeLessThan(24);
+    });
+
+    test('marks where a person has to act, and what the agent decided', async ({ page }) => {
+        await mockFactory(page);
+        await page.goto('/factory-insights#65');
+        const panel = page.getByTestId('factory-trace');
+        await expect(panel.getByTestId('trace-headline')).toHaveText('Hace falta una persona');
+        await expect(panel.locator('li[data-kind="decision"]')).toContainText('Necesita a una persona antes de seguir');
+        await expect(panel.locator('li[data-kind="decision"]')).toContainText("I couldn't reproduce it.");
+        const gate = panel.getByTestId('trace-gate');
+        await expect(gate).toContainText('Human gate');
+        await expect(gate.locator('code', { hasText: 'agent:implement' })).toHaveCSS('border-top-color', 'rgb(83, 25, 231)');
+        await expect(gate.getByRole('link', { name: 'Ir al ticket' })).toHaveAttribute('href', 'https://github.com/acme/bank/issues/65');
     });
 
     test('asks for the workshop code, then sends it and remembers it', async ({ page }) => {
@@ -149,6 +192,7 @@ test.describe('Factory trace', () => {
             await mockFactory(page);
             await page.addInitScript((value: string) => localStorage.setItem('theme', value), theme);
             await page.goto('/factory-insights#47');
+            await page.getByTestId('trace-run-101').getByText('Jobs y logs (1)').click();
             await page.getByTestId('job-log-9001').click();
             await expect(page.getByTestId('job-log-output-9001')).toContainText('Done');
             const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();

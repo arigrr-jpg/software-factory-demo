@@ -99,8 +99,9 @@ const outcome = {
 </BoardLayout>
 
 <script>
-    import type { AgentMetrics, FactoryMetrics, FactoryOverview, IssueSummary, IssueTrace, TraceEvent, TraceJob, TraceRun } from '../lib/factory-trace';
+    import type { AgentMetrics, FactoryMetrics, FactoryOverview, IssueSummary, IssueTrace, TraceJob, TraceRun } from '../lib/factory-trace';
     import { formatDuration } from '../lib/factory-format';
+    import { traceStory, type StepState, type StoryActor, type StoryItem, type Tone } from '../lib/factory-story';
 
     const REFRESH_MS = 15_000;
     const root = document.querySelector<HTMLElement>('[data-factory]');
@@ -332,21 +333,6 @@ const outcome = {
         return li;
     }
 
-    const EVENT_LABEL: Record<TraceEvent['kind'], string> = {
-        created: 'Ticket creado',
-        'label-added': 'Etiqueta añadida',
-        'label-removed': 'Etiqueta quitada',
-        comment: 'Comentario',
-        run: 'Ejecución',
-        'pr-linked': 'Pull request',
-        review: 'Review',
-        ready: 'Pull request',
-        'auto-merge': 'Pull request',
-        merged: 'Pull request',
-        closed: 'Ticket',
-        reopened: 'Ticket',
-    };
-
     /** The board's label chips: GitHub's colour as a solid border over a 40 % fill; a removed label is struck through. */
     function labelChip(name: string, color?: string | null, removed = false): HTMLElement {
         const code = el('code', color ? chip : neutralChip, name);
@@ -423,16 +409,136 @@ const outcome = {
         return li;
     }
 
-    function runBlock(run: TraceRun): HTMLDivElement {
-        const box = el('div', 'mt-2 rounded-xl border border-white/10 p-3');
-        box.dataset.testid = `trace-run-${run.id}`;
-        const head = el('p', 'flex flex-wrap items-center gap-2 text-sm');
-        head.append(el('span', 'font-semibold text-white', run.workflow), runChip(run));
-        if (run.durationMs !== null) head.append(el('span', 'text-xs text-slate-300', formatDuration(run.durationMs)));
-        const jobs = el('ul', 'mt-2 space-y-2');
-        jobs.append(...run.jobs.map(jobBlock));
-        box.append(head, jobs);
+    // The Traza's four weights, most to least visible: steps, cards (decisions and comments), notes, label lines.
+    // Colour says who acted: a person, an agent or the system (GitHub).
+    const ACTOR: Record<StoryActor, { label: string; text: string }> = {
+        persona: { label: 'Persona', text: 'text-teal-300' },
+        agente: { label: 'Agente', text: 'text-orange-400' },
+        sistema: { label: 'Sistema', text: 'text-slate-300' },
+    };
+    const STEP_DOT: Record<StepState, string> = {
+        done: 'bg-[#0E8A16]/20 text-emerald-300 ring-[#0E8A16]',
+        running: 'bg-orange-500/20 text-orange-300 ring-orange-500 animate-pulse',
+        failed: 'bg-[#B60205]/25 text-rose-300 ring-[#B60205]',
+        other: 'text-slate-300 ring-slate-400',
+        waiting: 'bg-teal-500/15 ring-teal-500 animate-pulse',
+    };
+    const STEP_ICON: Record<StepState, string> = { done: '✓', running: '…', failed: '✗', other: '–', waiting: '' };
+    const STEP_STATE: Record<StepState, string> = { done: 'Hecho', running: 'En curso', failed: 'Fallo', other: 'Sin terminar', waiting: 'Esperando' };
+    // A faint tint and a soft edge: the card reads under its step, not over it.
+    const DECISION_BOX: Record<Tone, string> = {
+        go: 'border-[#0E8A16]/30 bg-[#0E8A16]/[0.04]',
+        human: 'border-teal-500/40 bg-teal-500/[0.05]',
+        stop: 'border-[#B60205]/35 bg-[#B60205]/[0.05]',
+    };
+    const DECISION_TEXT: Record<Tone, string> = { go: 'text-emerald-300', human: 'text-teal-300', stop: 'text-rose-300' };
+
+    const shortTime = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+    function timeEl(iso: string, className: string): HTMLTimeElement {
+        const node = el('time', className, iso ? shortTime.format(new Date(iso)) : '');
+        node.dateTime = iso;
+        return node;
+    }
+
+    /** A card under a step (a decision or a comment): an uppercase caption, then its text. */
+    function card(className: string, caption: string, at: string | null, children: Node[], url?: string): HTMLDivElement {
+        const box = el('div', `rounded-2xl border px-5 py-3.5 ${className}`);
+        const head = el('p', 'mb-1 flex flex-wrap items-baseline gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-slate-300', caption);
+        if (at) head.append(timeEl(at, 'font-normal normal-case tracking-normal'));
+        box.append(head, ...children);
+        if (url) {
+            const more = el('p', 'mt-1.5 text-xs');
+            more.append(anchor(url, 'Leer el comentario completo'));
+            box.append(more);
+        }
         return box;
+    }
+
+    function storyItem(item: StoryItem, runsById: Map<number, TraceRun>): HTMLLIElement {
+        const li = el('li');
+        li.dataset.kind = item.kind;
+        switch (item.kind) {
+            case 'step':
+            case 'gate': {
+                const state: StepState = item.kind === 'gate' ? 'waiting' : item.state;
+                li.className = 'relative flex gap-5 pb-8';
+                const dot = el('span', `relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--surface)] text-base font-bold ring-2 ${STEP_DOT[state]}`, STEP_ICON[state]);
+                dot.setAttribute('aria-hidden', 'true');
+                const body = el('div', 'min-w-0 flex-1 pt-1');
+                const head = el('p', 'flex flex-wrap items-baseline gap-x-3');
+                head.append(el('span', 'text-base font-semibold text-white', item.title), el('span', 'sr-only', `: ${STEP_STATE[state]}.`));
+                if (item.kind === 'step') head.append(timeEl(item.at, 'text-xs text-slate-300'));
+                const sub = el('p', 'mt-0.5 text-sm text-slate-300');
+                const actor: StoryActor = item.kind === 'gate' ? 'persona' : item.actor;
+                sub.append(el('span', ACTOR[actor].text, item.kind === 'gate' ? 'Persona' : item.who));
+                body.append(head, sub);
+                if (item.kind === 'gate') {
+                    const gate = el('div', 'mt-3 rounded-2xl border border-teal-500 bg-teal-500/10 px-5 py-4');
+                    gate.dataset.testid = 'trace-gate';
+                    const p = el('p', 'mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-white', item.text);
+                    if (item.label) p.append(labelChip(item.label.name, item.label.color), 'para que siga.');
+                    p.append(anchor(item.url, item.url.includes('/pull/') ? 'Ir a la PR' : 'Ir al ticket'));
+                    gate.append(el('p', 'text-sm font-semibold text-teal-300', 'Human gate'), p);
+                    body.append(gate);
+                } else {
+                    if (item.durationMs) sub.append(` · ${formatDuration(item.durationMs)}`);
+                    if (item.url && item.linkText) sub.append(' · ', anchor(item.url, item.linkText));
+                    if (item.description) body.append(el('p', `mt-1 text-sm ${item.runId === undefined ? 'text-white' : 'text-slate-300'}`, item.description));
+                    const run = item.runId === undefined ? undefined : runsById.get(item.runId);
+                    if (run) {
+                        li.dataset.testid = `trace-run-${run.id}`;
+                        if (run.jobs.length) {
+                            const details = el('details', 'mt-3');
+                            details.append(el('summary', 'cursor-pointer text-xs text-slate-300 hover:text-white', `Jobs y logs (${run.jobs.length})`));
+                            const jobs = el('ul', 'mt-2 space-y-2');
+                            jobs.append(...run.jobs.map(jobBlock));
+                            details.append(jobs);
+                            // A refresh redraws the trace: keep it open if a job in it is.
+                            details.open = run.jobs.some((job) => openJobs.has(job.id) || openLogs.has(job.id));
+                            body.append(details);
+                        }
+                    }
+                }
+                li.append(dot, body);
+                break;
+            }
+            case 'decision':
+                li.className = 'relative -mt-4 pb-7 pl-[3.75rem]';
+                li.append(
+                    card(DECISION_BOX[item.tone], `Decisión · ${item.by}`, null, [el('p', `text-sm font-semibold ${DECISION_TEXT[item.tone]}`, item.title), ...(item.detail ? [el('p', 'mt-1.5 text-sm text-slate-200', item.detail)] : [])], item.url),
+                );
+                break;
+            case 'comment':
+                li.className = 'relative -mt-4 pb-7 pl-[3.75rem]';
+                li.append(card('border-white/15', `Comentario${item.pr ? ` en la PR #${item.pr}` : ''} · ${item.by}`, item.at, [el('p', 'break-words text-sm text-slate-200', item.text)], item.url));
+                break;
+            case 'note': {
+                li.className = 'relative -mt-3 flex items-center gap-5 pb-7';
+                const col = el('span', 'flex w-10 shrink-0 justify-center');
+                col.append(el('span', 'relative z-10 h-3 w-3 rounded-full bg-[var(--surface)] ring-2 ring-slate-400'));
+                const p = el('p', 'flex min-w-0 flex-wrap items-baseline gap-x-3 text-sm text-slate-200', item.text);
+                if (item.url) p.append(anchor(item.url, 'ver'));
+                p.append(timeEl(item.at, 'text-xs text-slate-300'));
+                li.append(col, p);
+                break;
+            }
+            case 'labels': {
+                li.className = 'relative -mt-4 flex items-center gap-5 pb-6';
+                const col = el('span', 'flex w-10 shrink-0 justify-center');
+                col.append(el('span', 'relative z-10 h-2 w-2 rounded-full bg-slate-400'));
+                const p = el('p', 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-300', `Etiquetas en ${item.pr ? `la PR #${item.pr}` : 'el ticket'}`);
+                for (const change of item.changes) {
+                    const chipEl = labelChip(change.name, change.color, change.removed);
+                    if (change.removed) chipEl.setAttribute('aria-label', `${change.name} (quitada)`);
+                    p.append(chipEl);
+                }
+                p.append(timeEl(item.at, 'text-[11px] text-slate-300'));
+                li.append(col, p);
+                break;
+            }
+        }
+        return li;
     }
 
     function renderTrace(trace: IssueTrace): void {
@@ -458,34 +564,29 @@ const outcome = {
         stat('Ejecuciones', String(summary.runCount));
         stat('Fallidas', String(summary.failedRuns));
 
+        const story = traceStory(trace);
+        const intro = el('div', 'mt-8 mb-8');
+        intro.append(el('h3', 'text-lg font-bold text-white', 'Recorrido por la software factory'));
+        const headline = el('p', `mt-1 text-sm ${story.headline.tone === 'human' ? 'font-semibold text-teal-300' : 'text-slate-300'}`, story.headline.text);
+        headline.dataset.testid = 'trace-headline';
+        intro.append(headline);
+
         const runsById = new Map(trace.runs.map((run) => [run.id, run]));
-        const timeline = el('ol', 'mt-6 space-y-4 border-l border-white/20 pl-5');
+        const timeline = el('ol', 'relative');
         timeline.dataset.testid = 'trace-timeline';
-        for (const event of trace.events) {
-            const item = el('li', 'relative');
-            item.dataset.kind = event.kind;
-            const dot = el('span', `absolute -left-[1.6rem] top-1.5 h-2.5 w-2.5 rounded-full ${event.kind === 'run' ? 'bg-orange-500' : 'bg-slate-400'}`);
-            dot.setAttribute('aria-hidden', 'true');
-            // What happened leads; the date follows, smaller. The actor is left out: it is nearly always the factory's own account.
-            const meta = el('p', 'flex flex-wrap items-baseline gap-x-2');
-            const when = el('time', 'text-xs text-slate-300', formatTime(event.at));
-            when.dateTime = event.at;
-            meta.append(el('span', 'text-sm font-semibold text-white', `${event.pr ? `PR #${event.pr} · ` : ''}${EVENT_LABEL[event.kind]}`), when);
-            const body = el('p', 'mt-0.5 text-sm text-white');
-            if (event.kind === 'label-added' || event.kind === 'label-removed') body.append(labelChip(event.title, event.color, event.kind === 'label-removed'));
-            else body.textContent = event.title;
-            item.append(dot, meta, body);
-            if (event.detail) item.append(el('p', 'text-xs text-slate-300', event.detail));
-            const run = event.kind === 'run' && event.runId ? runsById.get(event.runId) : undefined;
-            if (run) item.append(runBlock(run));
-            else if (event.url) {
-                const more = el('p', 'text-sm');
-                more.append(anchor(event.url, 'Ver detalle'));
-                item.append(more);
-            }
-            timeline.append(item);
-        }
-        traceEl.replaceChildren(header, stats, timeline);
+        timeline.setAttribute('aria-label', 'Recorrido del ticket');
+        // The rail behind the dots.
+        const rail = el('span', 'pointer-events-none absolute bottom-6 left-[1.2rem] top-6 w-px bg-white/15');
+        rail.setAttribute('aria-hidden', 'true');
+        timeline.append(...story.items.map((item) => storyItem(item, runsById)));
+
+        const key = el('p', 'mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs');
+        key.setAttribute('aria-hidden', 'true');
+        for (const actor of ['persona', 'agente', 'sistema'] as const) key.append(el('span', ACTOR[actor].text, ACTOR[actor].label));
+
+        const storyBox = el('div', 'relative');
+        storyBox.append(rail, timeline);
+        traceEl.replaceChildren(header, stats, intro, storyBox, key);
     }
 
     async function refreshOverview(): Promise<void> {
