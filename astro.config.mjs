@@ -1,7 +1,6 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
-import { feedbackDevServer } from './src/lib/feedback-dev-server.ts';
 import { factoryDevServer } from './src/lib/factory-dev-server.ts';
 import { ticketBoard } from './src/lib/ticket-board.ts';
 
@@ -13,8 +12,8 @@ export default defineConfig({
   integrations: [ticketBoard()],
 
   vite: {
-    // feedbackDevServer and factoryDevServer apply to `astro dev` only, never to the static build.
-    plugins: [tailwindcss(), feedbackDevServer(), factoryDevServer()],
+    // factoryDevServer applies to `astro dev` only, never to the static build.
+    plugins: [tailwindcss(), factoryDevServer()],
   },
 
   server: {

@@ -28,13 +28,9 @@ const links: NavLink[] = [
   { href: '/about', label: 'Acerca de', testId: 'nav-about', icon: 'info' },
 ];
 
-// Off unless PUBLIC_WORKSHOP_FEEDBACK=true (the workshop repo never sets it).
-// Dev: files issues with your gh login. Build: posts to the /api/feedback function.
-const feedbackMode = import.meta.env.PUBLIC_WORKSHOP_FEEDBACK !== 'true'
-  ? null
-  : import.meta.env.DEV
-    ? 'dev'
-    : 'workshop';
+// Only in a static build with PUBLIC_WORKSHOP_FEEDBACK=true (the Vercel deploy;
+// the workshop repo never sets it). Never in `astro dev`.
+const showFeedback = import.meta.env.PUBLIC_WORKSHOP_FEEDBACK === 'true' && !import.meta.env.DEV;
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
@@ -83,7 +79,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
           </li>
         );
       })}
-      {feedbackMode && <FeedbackButton mode={feedbackMode} />}
+      {showFeedback && <FeedbackButton />}
     </ul>
   </nav>
 

@@ -11,7 +11,7 @@ prompt: Usa el agente triager para hacer el triaje del Backlog
 Antes de implementar nada, hay que hacer triaje del Backlog: leer cada ticket, comprobar en el código lo que dice, juntar los duplicados y decidir si está listo para implementarse. Es lo que hace la phase Triaje de la software factory cuando un issue recibe `agent:triage`.
 
 **Cómo**
-1. Pide al agente `triager`: «haz el triaje de los tickets» para todo el Backlog, o «haz el triaje del ticket BKT-103» para uno.
+1. Pide al agente `triager`: «haz el triaje de los tickets» para todo el Backlog, o «haz el triaje del ticket BKT-102» para uno.
 2. Revisa en el tablero lo que ha decidido y lee el triaje de cada ticket.
 
 **Criterios**

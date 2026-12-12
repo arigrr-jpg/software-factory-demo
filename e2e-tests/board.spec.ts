@@ -7,7 +7,7 @@ test.describe('Ticket board', () => {
         await page.getByTestId('footer-board-link').click();
         await expect(page.getByRole('heading', { level: 1, name: 'Kanban board' })).toBeVisible();
         await expect(page.getByTestId('column-todo').getByTestId('ticket-BKT-101')).toBeVisible();
-        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-102')).toBeVisible();
+        await expect(page.getByTestId('column-backlog').getByTestId('ticket-BKT-103')).toBeVisible();
         await expect(page.getByTestId('column-in-review')).toBeVisible();
         await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
     });
@@ -27,19 +27,19 @@ test.describe('Ticket board', () => {
 
     test('shows no prompt for a Backlog ticket, which waits for the triage', async ({ page }) => {
         await page.goto('/tablero');
-        await page.getByTestId('ticket-BKT-103').click();
-        const dialog = page.getByTestId('dialog-BKT-103');
+        await page.getByTestId('ticket-BKT-102').click();
+        const dialog = page.getByTestId('dialog-BKT-102');
         await expect(dialog.getByRole('heading', { name: 'El IBAN se muestra en bloques de tres caracteres' })).toBeVisible();
-        await expect(dialog.getByTestId('prompt-BKT-103')).toHaveCount(0);
-        await expect(dialog.getByTestId('copy-BKT-103')).toHaveCount(0);
+        await expect(dialog.getByTestId('prompt-BKT-102')).toHaveCount(0);
+        await expect(dialog.getByTestId('copy-BKT-102')).toHaveCount(0);
     });
 
     for (const theme of ['dark', 'light'] as const) {
         test(`has no WCAG A/AA violations, dialog open (${theme} theme)`, async ({ page }) => {
             await page.addInitScript((value: string) => localStorage.setItem('theme', value), theme);
             await page.goto('/tablero');
-            await page.getByTestId('ticket-BKT-103').click();
-            await expect(page.getByTestId('dialog-BKT-103')).toBeVisible();
+            await page.getByTestId('ticket-BKT-102').click();
+            await expect(page.getByTestId('dialog-BKT-102')).toBeVisible();
             const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
             expect(results.violations).toEqual([]);
         });

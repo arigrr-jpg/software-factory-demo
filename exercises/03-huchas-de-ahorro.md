@@ -1,5 +1,5 @@
 ---
-id: BKT-102
+id: BKT-103
 tipo: feature
 temas: [ahorro, plan]
 estado: backlog

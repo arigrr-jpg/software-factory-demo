@@ -57,6 +57,11 @@ describe('hasOpenQuestions', () => {
         expect(hasOpenQuestions('# T\n\n## Triaje\n\n### Preguntas abiertas\n\n### Respuestas\n\n1. Sí')).toBe(false);
         expect(hasOpenQuestions('# T\n\n## Triaje\n\n### Preguntas abiertas\n\n1. Ninguna: el formato es el estándar.')).toBe(false);
     });
+
+    it('is false once every question has its answer under Respuestas', () => {
+        expect(hasOpenQuestions(`${withQuestions}\n### Respuestas\n\n1. ISO 8601.\n`)).toBe(false);
+        expect(hasOpenQuestions(`${withQuestions}2. ¿Dónde?\n\n### Respuestas\n\n1. ISO 8601.\n`)).toBe(true);
+    });
 });
 
 describe('ticketPrompt', () => {
@@ -73,6 +78,12 @@ describe('ticketPrompt', () => {
 
     it('sends a ticket with open questions to the planner', () => {
         expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', prompt: '  ', body: withQuestions })).toBe('Usa el agente planner para planificar el ticket BKT-103');
+    });
+
+    it('sends a ticket whose questions were answered to the implementer', () => {
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'in-progress', body: `${withQuestions}\n### Respuestas\n\n1. ISO 8601.\n` })).toBe(
+            'Usa el agente implementer para implementar el ticket BKT-103',
+        );
     });
 
     it('sends a ticket without questions to the implementer', () => {

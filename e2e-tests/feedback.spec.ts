@@ -44,7 +44,7 @@ test.describe('Workshop feedback', () => {
         await expect(preview).toContainText('Exportar los movimientos de una cuenta a CSV');
 
         await page.getByRole('button', { name: 'Rellenar con un bug de ejemplo' }).click();
-        await expect(page.getByTestId('feedback-title')).toHaveValue('Los importes negativos se ven sin el signo menos');
+        await expect(page.getByTestId('feedback-title')).toHaveValue('Los importes de cuatro cifras salen sin punto de millares');
         await expect(page.getByTestId('feedback-description')).not.toHaveValue('');
     });
 

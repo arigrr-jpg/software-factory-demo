@@ -212,21 +212,39 @@ jobs:
           MERGED: ${{ github.event.pull_request.merged }}
         run: |
           set -euo pipefail
-          ticket=$(gh pr view "$PR_NUMBER" --json body --jq .body \
+          # GitHub's API fails now and then ("GraphQL: Something went wrong").
+          # A failed call here fails `survey`, and then nothing runs again
+          # until a person dispatches it: the last ticket's merge is the only
+          # trigger left to open the spec/<n> -> main PR. So retry each call.
+          retry() {
+            local attempt
+            for attempt in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "::warning::Attempt ${attempt} failed: $*"
+              sleep $((attempt * 5))
+            done
+            return 1
+          }
+          body=$(retry gh pr view "$PR_NUMBER" --json body --jq .body)
+          ticket=$(printf '%s' "$body" \
             | grep -oiE '(closes|fixes|resolves) #[0-9]+' | head -n1 | grep -oE '[0-9]+' || true)
           if [ -z "$ticket" ]; then
             echo "PR #$PR_NUMBER names no ticket. Nothing to settle."
             exit 0
           fi
-          gh issue edit "$ticket" --remove-label "agent:in-review" || true
+          retry gh issue edit "$ticket" --remove-label "agent:in-review" || true
           if [ "$MERGED" = "true" ]; then
-            gh issue close "$ticket" --comment \
-              "Merged into the spec branch with #${PR_NUMBER}. <!-- factory:status -->"
+            # A person may have closed it already; that is settled too.
+            state=$(retry gh issue view "$ticket" --json state --jq .state)
+            if [ "$state" != "CLOSED" ]; then
+              retry gh issue close "$ticket" --comment \
+                "Merged into the spec branch with #${PR_NUMBER}. <!-- factory:status -->"
+            fi
           else
             gh label create "agent:blocked" --color B60205 \
               --description "An agent run failed here. Its comment says how to retry" || true
-            gh issue edit "$ticket" --add-label "agent:blocked"
-            gh issue comment "$ticket" --body \
+            retry gh issue edit "$ticket" --add-label "agent:blocked"
+            retry gh issue comment "$ticket" --body \
               "#${PR_NUMBER} was closed without merging. Parked for a person: take \`agent:blocked\` off to build it again. <!-- factory:status -->"
           fi
 

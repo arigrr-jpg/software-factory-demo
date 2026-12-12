@@ -47,24 +47,32 @@ export function splitRenderedTicket(html: string): { description: string; triage
     return { description: withoutTitle.slice(0, match.index).trim(), triage: triage || undefined };
 }
 
+/** The list items under a `### <heading>` of the triage, up to the next heading. */
+function triageListItems(triage: string, heading: string): string[] {
+    const section = triage.split(new RegExp(`^###\\s+${heading}\\s*$`, 'm'))[1];
+    if (section === undefined) return [];
+    const list = section.split(/^#{1,3}\s/m)[0];
+    return list.match(/^\s*(?:\d+\.|[-*])\s+\S.*$/gm) ?? [];
+}
+
 /**
- * True when the ticket's triage lists questions under `### Preguntas abiertas`.
+ * True when the ticket's triage lists questions under `### Preguntas abiertas`
+ * that no `### Respuestas` answers yet (the planner writes them there).
  * A lone item that starts with "Ninguna" is the triager saying there are none.
  */
 export function hasOpenQuestions(body: string): boolean {
     const triage = body.split(new RegExp(`^##\\s+${TRIAGE_HEADING}\\s*$`, 'm'))[1];
-    const questions = triage?.split(/^###\s+Preguntas abiertas\s*$/m)[1];
-    if (questions === undefined) return false;
-    const list = questions.split(/^#{1,3}\s/m)[0];
-    const items = list.match(/^\s*(?:\d+\.|[-*])\s+\S.*$/gm) ?? [];
-    return items.some((item) => !/^\s*(?:\d+\.|[-*])\s+Ninguna\b/i.test(item));
+    if (triage === undefined) return false;
+    const questions = triageListItems(triage, 'Preguntas abiertas').filter((item) => !/^\s*(?:\d+\.|[-*])\s+Ninguna\b/i.test(item));
+    return questions.length > triageListItems(triage, 'Respuestas').length;
 }
 
 /**
  * The prompt a participant runs in the agent for a ticket. A Backlog ticket
  * has none: it waits for the triage. After that, the ticket's own `prompt`
  * from the frontmatter wins; otherwise a ticket with open questions goes to
- * the planner, which asks them, and one without goes straight to the implementer.
+ * the planner, which asks them, and one without (or whose questions the planner
+ * already answered) goes straight to the implementer.
  */
 export function ticketPrompt(ticket: { id: string; estado: TicketStatus; prompt?: string; body: string }): string | undefined {
     if (ticket.estado === 'backlog') return undefined;

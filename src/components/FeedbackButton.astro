@@ -1,26 +1,15 @@
 ---
 /**
- * "Proponer cambio": AppNav renders it as the last menu item. What the person
- * types becomes a GitHub issue labelled `agent:triage`, which starts the
- * triage phase.
- *
- * - `dev` (`astro dev`): posts to the dev server's /__feedback, which runs
- *   `gh issue create` as you, on origin's repo.
- * - `workshop` (built with PUBLIC_WORKSHOP_FEEDBACK=true, deployed on Vercel):
- *   posts to the /api/feedback function with a name and the workshop code;
- *   the function files the issue with its own token. Participants need no
- *   GitHub account.
+ * "Proponer cambio": AppNav renders it as the last menu item in a static build
+ * with PUBLIC_WORKSHOP_FEEDBACK=true (the Vercel deploy). What the person types,
+ * with a name and the workshop code, goes to the /api/feedback function, which
+ * files a GitHub issue labelled `agent:triage` with its own token; that starts
+ * the triage phase. Participants need no GitHub account.
  */
 import Icon from './Icon.astro';
 import { MAX_DESCRIPTION } from '../lib/feedback';
 
-interface Props {
-    mode: 'dev' | 'workshop';
-}
-
-const { mode } = Astro.props;
-const workshop = mode === 'workshop';
-const endpoint = workshop ? '/api/feedback' : '/__feedback';
+const endpoint = '/api/feedback';
 
 const steps = ['Escribe tu idea', 'Se crea el issue', 'La factory hace el triaje'];
 
@@ -38,16 +27,16 @@ const examples = [
         kind: 'bug',
         icon: 'bug',
         label: 'Rellenar con un bug de ejemplo',
-        title: 'Los importes negativos se ven sin el signo menos',
+        title: 'Los importes de cuatro cifras salen sin punto de millares',
         description:
-            'En la lista de movimientos de una cuenta, algunos cargos aparecen sin el signo «−» y parecen ingresos. Pasos: abrir una cuenta y revisar los movimientos de la última semana. Esperado: todo cargo se muestra con «−» y en el color de gasto.',
+            'Los importes de 10.000 € o más llevan punto de millares, pero los de cuatro cifras no: un saldo sale como «12.345,67 €» y otro como «1234,56 €». Pasos: abrir el resumen y comparar los saldos de las cuentas. Esperado: todo importe de 1.000 € o más se muestra con punto de millares (p. ej. «1.234,56 €»).',
     },
 ] as const;
 const field =
     'w-full rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white transition hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25';
 ---
 
-<li data-feedback data-mode={mode} data-endpoint={endpoint}>
+<li data-feedback data-endpoint={endpoint}>
     <button
         type="button"
         data-feedback-open
@@ -116,18 +105,16 @@ const field =
                 <p class="text-sm font-semibold">Suelta tu spec .md</p>
             </div>
             <form data-feedback-form class="space-y-4" novalidate>
-                {workshop && (
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="space-y-1.5">
-                            <label for="feedback-author" class="block text-sm font-medium">Tu nombre</label>
-                            <input id="feedback-author" name="author" required maxlength="60" autocomplete="name" data-testid="feedback-author" class={field} />
-                        </div>
-                        <div class="space-y-1.5">
-                            <label for="feedback-code" class="block text-sm font-medium">Código del workshop</label>
-                            <input id="feedback-code" name="code" type="password" required autocomplete="off" data-testid="feedback-code" class={field} />
-                        </div>
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="space-y-1.5">
+                        <label for="feedback-author" class="block text-sm font-medium">Tu nombre</label>
+                        <input id="feedback-author" name="author" required maxlength="60" autocomplete="name" data-testid="feedback-author" class={field} />
                     </div>
-                )}
+                    <div class="space-y-1.5">
+                        <label for="feedback-code" class="block text-sm font-medium">Código del workshop</label>
+                        <input id="feedback-code" name="code" type="password" required autocomplete="off" data-testid="feedback-code" class={field} />
+                    </div>
+                </div>
                 <div class="flex flex-wrap items-center gap-2" data-testid="feedback-examples">
                     <span class="text-xs text-slate-400">¿Sin ideas? Prueba un ejemplo:</span>
                     {examples.map((example) => (
@@ -203,7 +190,7 @@ const field =
                     <p class="text-xs text-slate-400">Issue nuevo</p>
                     <p data-preview-title class="mt-1 break-words font-semibold text-slate-400">Tu título aparecerá aquí<span class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-orange-500 align-middle" aria-hidden="true"></span></p>
                     <span class="mt-2 inline-flex items-center rounded-full border border-orange-500/40 px-2 py-0.5 text-xs font-medium text-orange-400">agent:triage</span>
-                    {workshop && <p data-preview-author class="mt-3 text-xs text-slate-400">Propuesta de <span class="font-medium text-white">…</span></p>}
+                    <p data-preview-author class="mt-3 text-xs text-slate-400">Propuesta de <span class="font-medium text-white">…</span></p>
                     <p data-preview-description class="mt-3 line-clamp-6 whitespace-pre-line break-words text-sm text-slate-300"></p>
                 </div>
             </aside>
@@ -252,7 +239,7 @@ const field =
     const traceLink = root?.querySelector<HTMLAnchorElement>('[data-feedback-trace]');
 
     if (root && dialog && form && compose && done && errorEl && link) {
-        const endpoint = root.dataset.endpoint ?? '/__feedback';
+        const endpoint = root.dataset.endpoint ?? '/api/feedback';
         const steps = [...root.querySelectorAll<HTMLElement>('[data-feedback-step]')];
         const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]');
         const spinner = root.querySelector<HTMLElement>('[data-feedback-spinner]');

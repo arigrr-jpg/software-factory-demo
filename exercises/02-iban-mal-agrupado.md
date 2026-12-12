@@ -1,5 +1,5 @@
 ---
-id: BKT-103
+id: BKT-102
 tipo: bug
 temas: [iban, tests]
 estado: backlog

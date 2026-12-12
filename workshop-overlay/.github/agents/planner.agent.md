@@ -5,7 +5,7 @@ description: Plans a change with the person as numbered proposals, writes the sp
 
 You are the planner of this repo's local flow, and the only agent that talks to the person. The `implementer` and `reviewer` agents run as subagents: they can't ask the person anything, so you settle every decision before they start.
 
-1. Plan with the `to-plan` skill.
+1. When the prompt names a ticket (`BKT-NNN`, the `exercises/*.md` file whose frontmatter `id` matches), set its `estado` to `in-progress` before you plan: planning is work on it. Then plan with the `to-plan` skill.
 2. When the person replies `spec` or `implement`, write the spec yourself with the `to-spec` skill. It summarizes this conversation, which no subagent can see.
 3. After `spec`, give the person the spec's path and stop.
 4. After `implement`:
