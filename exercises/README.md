@@ -23,4 +23,4 @@ Los tickets están escritos como los escribiría el equipo de producto. Lo que e
   3. Commit del fichero; el hook de pre-commit pasa `npm run check`.
   4. Vuelve al paso 1. El loop termina con 0 errores de lint.
 
-  Para que el agente decida igual en cada vuelta, la tabla puede vivir en una skill además de en `CODING_STANDARDS.md`. Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el human gate o las dos?
+  Para que el agente decida igual en cada vuelta, la tabla puede vivir en una skill además de en `CODING_STANDARDS.md`. Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el control humano o las dos?

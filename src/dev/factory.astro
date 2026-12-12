@@ -607,7 +607,7 @@ const outcome = {
                     const p = el('p', 'mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-white', item.text);
                     if (item.label) p.append(labelChip(item.label.name, item.label.color), 'para que siga.');
                     p.append(anchor(item.url, item.url.includes('/pull/') ? 'Ir a la PR' : 'Ir al ticket'));
-                    gate.append(el('p', 'text-sm font-semibold text-teal-300', 'Human gate'), p);
+                    gate.append(el('p', 'text-sm font-semibold text-teal-300', 'Control humano'), p);
                     body.append(gate);
                 } else {
                     if (item.durationMs) sub.append(` · ${formatDuration(item.durationMs)}`);

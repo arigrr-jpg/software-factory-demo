@@ -42,6 +42,18 @@ _Evitar_: Jira, backlog (la cabecera dice *Kanban board*)
 La página *Factory Insights* (`/factory-insights`) que reconstruye, desde la API de GitHub, lo que hizo la software factory con cada issue como un recorrido: las ejecuciones de los agentes como pasos (con sus logs), la decisión de cada agente, las etiquetas, los pull requests y el merge, con las métricas de lead time y de cada agente.
 _Evitar_: dashboard, panel de observabilidad
 
+**Contexto**:
+Todo lo que el modelo ve cada vez que decide el siguiente paso: instrucciones, definiciones de herramientas, conversación, ficheros leídos y resultados. Es limitado (se mide en tokens) y lo que no está dentro, el agente no lo sabe.
+_Evitar_: memoria, prompt (el prompt es solo una parte)
+
+**Context engineering**:
+Diseñar qué entra en el contexto del agente, cuándo y cuánto: guías del proyecto, skills, MCP y subagentes.
+_Evitar_: prompt engineering (es más estrecho)
+
+**MCP**:
+Model Context Protocol: un estándar abierto para conectar un agente con herramientas y datos externos; cada servidor MCP añade sus definiciones al contexto.
+_Evitar_: plugin, conector
+
 **Phase**:
 Un paso de la software factory con una sola responsabilidad; en la práctica la ejecuta un agente local (`planner`, `implementer` o `reviewer`) y en la demo la dispara una etiqueta.
 _Provisional_
@@ -84,10 +96,15 @@ La phase que revisa un pull request, corrige lo que nadie tiene que decidir y de
 _Provisional_
 _Evitar_: Reviewer
 
-**Human gate**:
+**Control**:
+La comprobación que decide si una tarea está hecha. Hay tres: duro (tests, tipos, lint y e2e: pasa o falla, sin opinión), blando (otro modelo revisa) y humano.
+_Provisional_
+_Evitar_: compuerta, gate, quality gate
+
+**Control humano**:
 El punto en el que la software factory se para hasta que una persona actúa. El principal es aprobar y hacer el merge: en una spec, el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**. También lo es un ticket que el triaje marca `needs-a-human` o un agente deja en `agent:blocked`; la **Traza** termina en él mientras espera.
 _Provisional_
-_Evitar_: compuerta humana, puerta humana, Release
+_Evitar_: human gate, compuerta humana, puerta humana, Release
 
 **Auto-merge**:
 El merge que hace GitHub sin una persona, cuando pasan los tests, en un pull request que la phase Review aprueba sin dejar decisiones y que no toca rutas de riesgo (workflows, migraciones, dependencias, API). Se decide por pull request, nunca por etiqueta.

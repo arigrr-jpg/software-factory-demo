@@ -48,7 +48,7 @@ const trace = {
     ],
 };
 
-// A ticket the triage stopped: the trace ends on the human gate.
+// A ticket the triage stopped: the trace ends on the Control humano.
 const stopped = {
     issue: overview.issues[0],
     pullRequests: [],
@@ -179,7 +179,7 @@ test.describe('Factory trace', () => {
         await expect(panel.locator('li[data-kind="decision"]')).toContainText('Necesita a una persona antes de seguir');
         await expect(panel.locator('li[data-kind="decision"]')).toContainText("I couldn't reproduce it.");
         const gate = panel.getByTestId('trace-gate');
-        await expect(gate).toContainText('Human gate');
+        await expect(gate).toContainText('Control humano');
         await expect(gate.locator('code', { hasText: 'agent:implement' })).toHaveCSS('border-top-color', 'rgb(83, 25, 231)');
         await expect(gate.getByRole('link', { name: 'Ir al ticket' })).toHaveAttribute('href', 'https://github.com/acme/bank/issues/65');
     });
