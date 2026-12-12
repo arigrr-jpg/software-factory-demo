@@ -72,12 +72,14 @@ export function hasOpenQuestions(body: string): boolean {
  * has none: it waits for the triage. After that, the ticket's own `prompt`
  * from the frontmatter wins; otherwise a ticket with open questions goes to
  * the planner, which asks them, and one without (or whose questions the planner
- * already answered) goes straight to the implementer.
+ * already answered) goes straight to the implementer. A ticket In Review goes to
+ * the reviewer: the person runs each agent, none runs the next.
  */
 export function ticketPrompt(ticket: { id: string; estado: TicketStatus; prompt?: string; body: string }): string | undefined {
     if (ticket.estado === 'backlog') return undefined;
     const own = ticket.prompt?.trim();
     if (own) return own;
+    if (ticket.estado === 'in-review') return `Usa el agente reviewer para revisar el ticket ${ticket.id}`;
     return hasOpenQuestions(ticket.body)
         ? `Usa el agente planner para planificar el ticket ${ticket.id}`
         : `Usa el agente implementer para implementar el ticket ${ticket.id}`;

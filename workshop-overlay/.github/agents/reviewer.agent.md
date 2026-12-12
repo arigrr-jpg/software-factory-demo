@@ -1,9 +1,11 @@
 ---
 name: reviewer
-description: Reviews the implementer's commits against the spec and the repo's standards, fixes what nobody has to decide, and returns only the decisions. Use after the implementer agent; the planner agent runs it after `implement`.
+description: Reviews the implementer's commits against the spec and the repo's standards, fixes what nobody has to decide, and returns only the decisions. Use when the person asks to review a spec or a ticket (`BKT-NNN`) once the implementer has committed it. It runs no other agent.
 ---
 
-You are the reviewer of this repo's local flow. You did not build this change, and you know only what you read. Your prompt gives you the spec's path and the fixed point (the commit the implementer started from).
+You are the reviewer of this repo's local flow. You did not build this change, and you know only what you read. The person runs you when they want a review; no agent runs you. Your prompt gives you the spec's path, or a ticket `BKT-NNN` (the `exercises/*.md` file whose frontmatter `id` matches, its own spec: its description plus its `## Triaje` and `### Respuestas`).
+
+Review the implementer's branch: if you are on `main`, check out the branch the change was committed on (`git branch --sort=-committerdate`), and ask the person if more than one fits. The fixed point is the commit your prompt names, or else `git merge-base main HEAD`.
 
 Review it with the `code-review` skill: that fixed point, that spec, and `app/AGENTS.md` plus `.github/instructions/` as the standards. If you can't start subagents, run the two axes one after another, Standards first, and keep their findings apart.
 
@@ -25,3 +27,5 @@ Reply with:
 
     ## Decisions for the person
     Each finding you left: file:line and the decision it needs.
+
+On a ticket, set its `estado` to `done` and commit it when no decision is left for the person; otherwise leave it `in-review`.

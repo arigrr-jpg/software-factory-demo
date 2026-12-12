@@ -21,7 +21,7 @@ When the user asks to plan a ticket (`BKT-NNN`, the `exercises/*.md` file whose 
    Keep the alternatives on one short, plain item (no bold), less prominent than the recommendation (no bold). Where a question has no clear best answer, say which you'd pick and why. Close with: `Responde "ok" para aceptar todas las recomendadas, o corrige solo las que quieras (p. ej. "ok, pero 2 ...").`
 2. Wait for the answers. The user may answer tersely (`1 sí, 2 en céntimos`); assume their intent and ask no follow-up. `ok` (or `todo ok`) accepts every recommended answer; an answer to one question overrides only that one.
 3. Write the answers into the ticket: a `### Respuestas` subsection at the end of its `## Triaje`, one numbered item per question with the same number, in Spanish, in the user's words where they're clear (an accepted recommendation is written as the answer). Update an existing `### Respuestas` instead of adding a second one. With every question answered, nothing waits on a person: set the frontmatter's `etiquetas` to `[agent:implement]`. The board then offers the implementer's prompt instead of the planner's.
-4. Write the spec with `to-spec`, as if the user had replied `spec`: each answer is a decision, and you settle every other choice yourself (the test seams included) with the most idiomatic option from your research, without asking. Skip the proposal rounds below. Give the user the spec's path and stop, unless they asked to implement too; then continue as after `implement`.
+4. Write the spec with `to-spec`, as if the user had replied `spec`: each answer is a decision, and you settle every other choice yourself (the test seams included) with the most idiomatic option from your research, without asking. Skip the proposal rounds below. Then close as after `spec`.
 
 # When the user asks for a plan
 
@@ -64,14 +64,12 @@ Get ahead of any challenges you might run into while achieving the requested tas
   | `accept, but I don't know about 4..` | Accepts only proposals 1, 2, and 3. Assumes you have not read 5, 6, or 7. |
   | `3b` | Accepts 1 and 2, rejects 3, and chooses alternative 3b instead. Assumes you have not read 4, 5, or 6. |
   | `spec` | Accepts all proposals, writes the spec with `to-spec` and stops. |
-  | `implement` | Accepts all proposals, writes the spec with `to-spec`, then the `implementer` and `reviewer` agents build and review it. |
 
 ### When the plan closes
 
-`spec` and `implement` close the plan. Both first invoke the `to-spec` skill, which turns the decisions into `.scratch/<feature>/spec.md`: every accepted proposal, with its chosen alternative, becomes an implementation or testing decision, and rejected alternatives go under out of scope. Never write the spec by hand.
+`spec` closes the plan. It invokes the `to-spec` skill, which turns the decisions into `.scratch/<feature>/spec.md`: every accepted proposal, with its chosen alternative, becomes an implementation or testing decision, and rejected alternatives go under out of scope. Never write the spec by hand.
 
-- After `spec`, give the user the spec's path and stop.
-- After `implement`, if writing the spec surfaced a choice the plan never settled, ask before anything gets built. Then run the `implementer` agent with the spec's path, and the `reviewer` agent with the spec's path and the implementer's base commit. Relay the reviewer's verdict. Without those agents, implement from the spec yourself, following `AGENTS.md`.
+After `spec`, give the user the spec's path and the prompt that builds it (`Usa el agente implementer para implementar .scratch/<feature>/spec.md`), and stop. Don't run the `implementer` or the `reviewer` yourself, and don't implement: the person starts each of them when they choose.
 
 ### Where fold-outs go
 
