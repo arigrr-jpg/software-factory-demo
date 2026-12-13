@@ -13,7 +13,7 @@ const tickets = defineCollection({
         estado: z.enum(TICKET_STATUSES).default('backlog'),
         etiquetas: z.array(z.enum(TICKET_LABELS)).default([]),
         duplicado_de: z.string().regex(/^BKT-\d+$/).optional(),
-        prompt: z.string().optional(),
+        prompt: z.union([z.string(), z.array(z.string())]).optional(),
     }),
 });
 

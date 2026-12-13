@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BOARD_COLUMNS, hasOpenQuestions, resolveExercisesDir, splitRenderedTicket, ticketPrompt, ticketTitle } from './tickets';
+import { BOARD_COLUMNS, hasOpenQuestions, resolveExercisesDir, splitRenderedTicket, ticketPrompts, ticketTitle } from './tickets';
 
 describe('BOARD_COLUMNS', () => {
     it('follows the Jira Kanban board', () => {
@@ -64,37 +64,41 @@ describe('hasOpenQuestions', () => {
     });
 });
 
-describe('ticketPrompt', () => {
+describe('ticketPrompts', () => {
     it('has none in the Backlog, which waits for the triage', () => {
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'backlog', body: withQuestions })).toBeUndefined();
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'backlog', prompt: 'Algo', body: '' })).toBeUndefined();
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'backlog', body: withQuestions })).toEqual([]);
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'backlog', prompt: 'Algo', body: '' })).toEqual([]);
     });
 
     it('uses the ticket\'s own prompt', () => {
-        expect(ticketPrompt({ id: 'BKT-101', estado: 'todo', prompt: '  Usa el agente triager para hacer el triaje del Backlog \n', body: '' })).toBe(
+        expect(ticketPrompts({ id: 'BKT-101', estado: 'todo', prompt: '  Usa el agente triager para hacer el triaje del Backlog \n', body: '' })).toEqual([
             'Usa el agente triager para hacer el triaje del Backlog',
-        );
+        ]);
+    });
+
+    it('keeps every prompt of a list, in order, as alternatives', () => {
+        expect(ticketPrompts({ id: 'BKT-104', estado: 'todo', prompt: [' Uno ', '', 'Dos'], body: withQuestions })).toEqual(['Uno', 'Dos']);
     });
 
     it('sends a ticket with open questions to the planner', () => {
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', prompt: '  ', body: withQuestions })).toBe('Usa el agente planner para planificar el ticket BKT-103');
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'todo', prompt: '  ', body: withQuestions })).toEqual(['Usa el agente planner para planificar el ticket BKT-103']);
     });
 
     it('sends a ticket whose questions were answered to the implementer', () => {
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'in-progress', body: `${withQuestions}\n### Respuestas\n\n1. ISO 8601.\n` })).toBe(
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'in-progress', body: `${withQuestions}\n### Respuestas\n\n1. ISO 8601.\n` })).toEqual([
             'Usa el agente implementer para implementar el ticket BKT-103',
-        );
+        ]);
     });
 
     it('sends a ticket In Review to the reviewer', () => {
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'in-review', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toBe(
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'in-review', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toEqual([
             'Usa el agente reviewer para revisar el ticket BKT-103',
-        );
+        ]);
     });
 
     it('sends a ticket without questions to the implementer', () => {
-        expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toBe(
+        expect(ticketPrompts({ id: 'BKT-103', estado: 'todo', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toEqual([
             'Usa el agente implementer para implementar el ticket BKT-103',
-        );
+        ]);
     });
 });
