@@ -3,6 +3,7 @@ id: BKT-104
 tipo: chore
 temas: [lint, outer-loop]
 estado: backlog
+prompt: En un worktree nuevo, ../bkt-104-implementer, usa el agente implementer para implementar el ticket BKT-104
 ---
 
 # Quitar los comentarios del código
