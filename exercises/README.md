@@ -17,10 +17,9 @@ Los tickets están escritos como los escribiría el equipo de producto. Lo que e
 
 - **BKT-102**: pide al agente que escriba primero un test de regresión que falle, y que el arreglo sea el mínimo: sin tocar más ficheros que la función y su test.
 - **BKT-103**: la descripción deja abiertas varias decisiones (**Por decidir**). Cierra cada una en un plan con el agente `planner` antes de que se escriba código.
-- **BKT-104**: hazlo en un outer loop.
-  1. `npm run lint` lista los comentarios que quedan, con fichero y línea.
-  2. El agente toma un fichero y decide qué hace con cada comentario según la tabla del ticket.
-  3. Commit del fichero; el hook de pre-commit pasa `npm run check`.
-  4. Vuelve al paso 1. El loop termina con 0 errores de lint.
+- **BKT-104**: lánzalo de dos maneras, cada una en su propio worktree, y compáralas. Los dos prompts tocan los mismos ficheros: en la misma carpeta se pisan.
+  1. **A · un solo prompt**: «En un worktree nuevo, `../bkt-104-implementer`, usa el agente implementer para implementar el ticket BKT-104». El agente decide cuándo ha terminado.
+  2. **B · un outer loop con `/goal`**: «/goal en un worktree nuevo, `../bkt-104-goal`, implementa el ticket BKT-104». Tras cada vuelta se comprueba si el ticket se cumple y, si no, el agente sigue.
+  3. **Comparad**: `/workshop-compare` mide los dos worktrees contra los criterios del ticket y los pone lado a lado.
 
-  Para que el agente decida igual en cada vuelta, la tabla puede vivir en una skill además de en `CODING_STANDARDS.md`. Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el control humano o las dos?
+  Usa esos nombres de worktree tal cual: `/workshop-compare` los busca así. Cada worktree sale de la rama en la que estás y necesita su propio `npm ci` en `app/`. Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el control humano o las dos?

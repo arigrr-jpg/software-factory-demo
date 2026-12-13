@@ -29,5 +29,5 @@ El código tiene más de 200 líneas de comentarios en `src/`, `db/`, `api/`, `s
 - Una regla de ESLint local en `eslint.config.js` prohíbe los comentarios en `.ts`, `.astro` y `.mjs`, salvo directivas: `eslint-disable`, `@ts-expect-error`, referencias `///` y shebangs.
 - Los workflows de `.github/workflows/` quedan fuera: sus comentarios son la documentación que pide `AGENTS.md`.
 - La tabla de arriba queda en `CODING_STANDARDS.md`.
-- La pull request lista cada comentario como *borrado* o *movido → destino*.
+- Los mensajes de commit listan cada comentario como *borrado* o *movido → destino*.
 - `npm run check`, `npm run build` y `npm run test:e2e` pasan.

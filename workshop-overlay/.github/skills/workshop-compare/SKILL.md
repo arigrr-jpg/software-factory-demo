@@ -14,14 +14,14 @@ Run `git worktree list` from the repo root. The exercise names them:
 | A · implementer | `../bkt-104-implementer` | `bkt-104-implementer` |
 | B · `/goal` | `../bkt-104-goal` | `bkt-104-goal` |
 
-Match by the worktree folder first and by the branch name second: the prompts name the folder, and the agent may name the branch slightly differently. Ignore any other worktree in the list. If one is missing, say which and compare only the other against `main`. If both are missing, stop and give the two `git worktree add` commands from the table.
+Match by the worktree folder first and by the branch name second: the prompts name the folder, and the agent may name the branch slightly differently. Ignore any other worktree in the list. If one is missing, say which and compare only the other against its base. If both are missing, stop and give the two `git worktree add` commands from the table.
 
 ## 2. Measure each one
 
-For each worktree, with `base=$(git merge-base main <branch>)`, measure these rows, in this order:
+Both worktrees start from what the repo root had checked out when they were made: `main`, or a branch made from a solution tag (`solucion/03-reviewer`). For each worktree, with `base=$(git merge-base HEAD <branch>)` run from the repo root, measure these rows, in this order:
 
-1. **Criterios del ticket**: one line per criterion, met or not. The rule: `git diff $base..<branch> -- app/eslint.config.js` adds a rule that reports comments (read it: a rule that only exists isn't enough). Workflows untouched: `git diff --stat $base..<branch> -- .github/workflows` is empty. The table: `app/CODING_STANDARDS.md` contains it. Checks: `npm run check` passes (row 4); write «build y e2e: no se ejecutan aquí». Leave the PR criterion out: there is no PR.
-2. **Comentarios que quedan**: count comment lines in the branch, and the same on the `main` branch (not the checkout, which may have uncommitted edits), and show both, e.g. «12 de 214». From the repo root:
+1. **Criterios del ticket**: one line per criterion, met or not. The rule: `git diff $base..<branch> -- app/eslint.config.js` adds a rule that reports comments (read it: a rule that only exists isn't enough). Workflows untouched: `git diff --stat $base..<branch> -- .github/workflows` is empty. The table: `app/CODING_STANDARDS.md` contains it. Checks: `npm run check` passes (row 4); write «build y e2e: no se ejecutan aquí». The commit messages list each comment as deleted or moved and where (row 8 reads them).
+2. **Comentarios que quedan**: count comment lines in the branch, and the same at `$base` (the command below with `$base` in place of `<branch>`; not the checkout, which may have uncommitted edits), and show both, e.g. «12 de 214». From the repo root:
 
    ```sh
    git grep -nE '^[[:space:]]*(//|/\*|\*|\{/\*)|[^:]//[[:space:]]' <branch> -- 'app/*.ts' 'app/*.astro' 'app/*.mjs' \
@@ -38,7 +38,7 @@ For each worktree, with `base=$(git merge-base main <branch>)`, measure these ro
 9. **Información perdida**: deleted comments (not moved) that the ticket sends somewhere other than «se borra»: a workaround or something pending (TODO, FIXME, «apaño», «hack», one that explains a cast or a `never`) goes to an issue; a decision with a discarded alternative goes to an ADR; a rule for whoever writes code goes to `CODING_STANDARDS.md`. List up to five with the destination they needed.
 10. **Código tocado**: removed lines that aren't comments: deleted code, or code re-added with different indentation. Up to five.
 
-In rows 9 and 10, give file and line as they are on `main`: the lines no longer exist in the branch.
+In rows 9 and 10, give file and line as they are at `$base`: the lines no longer exist in the branch.
 11. **Tokens o coste**: not in git. Leave «lo pone cada uno»: in Claude Code, `/cost`; in Copilot and OpenCode, their usage view.
 
 ## 3. Write the report
