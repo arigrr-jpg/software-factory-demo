@@ -20,7 +20,7 @@ Match by the worktree folder first and by the branch name second: the prompts na
 
 Both worktrees start from what the repo root had checked out when they were made: `main`, or a branch made from a solution tag (`solucion/03-reviewer`). For each worktree, with `base=$(git merge-base HEAD <branch>)` run from the repo root, measure these rows, in this order:
 
-1. **Criterios del ticket**: one line per criterion, met or not. The rule: `git diff $base..<branch> -- app/eslint.config.js` adds a rule that reports comments (read it: a rule that only exists isn't enough). Workflows untouched: `git diff --stat $base..<branch> -- .github/workflows` is empty. The table: `app/CODING_STANDARDS.md` contains it. Checks: `npm run check` passes (row 4); write «build y e2e: no se ejecutan aquí». The commit messages list each comment as deleted or moved and where (row 8 reads them).
+1. **Criterios del ticket**: one line per criterion, met or not. The rule: `git diff $base..<branch> -- app/eslint.config.js` adds a rule that reports comments (read it: a rule that only exists isn't enough). The rule runs in `npm run lint` (row 3 shows it). The table: `app/CODING_STANDARDS.md` contains it. Checks: `npm run check` passes (row 4); write «build y e2e: no se ejecutan aquí». The commit messages list each comment as deleted or moved and where (row 8 reads them).
 2. **Comentarios que quedan**: count comment lines in the branch, and the same at `$base` (the command below with `$base` in place of `<branch>`; not the checkout, which may have uncommitted edits), and show both, e.g. «12 de 214». From the repo root:
 
    ```sh
