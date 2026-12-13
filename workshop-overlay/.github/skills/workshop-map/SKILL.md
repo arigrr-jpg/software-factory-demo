@@ -1,6 +1,6 @@
 ---
 name: workshop-map
-description: Explains this repo's structure visually: writes a one-page HTML map of where the app, the tickets, the agents and the skills live, and opens it in the browser. Use when someone asks to explain the project, its structure or where to find things, or runs /workshop-map.
+description: "Explains this repo's structure visually: writes a one-page HTML map of where the app, the tickets, the agents and the skills live, and opens it in the browser. Use when someone asks to explain the project, its structure or where to find things, or runs /workshop-map."
 ---
 
 Explain this repo to someone who has never opened it, in one page they can read in two minutes. Write it in Spanish. Change nothing in the repo: the only file you write is the map (create `.scratch/` if it is missing).

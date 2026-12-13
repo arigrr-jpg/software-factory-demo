@@ -1,6 +1,6 @@
 ---
 name: workshop-compare
-description: Compares the two runs of exercise 4 (BKT-104), the implementer's and /goal's, each in its own worktree: the ticket's criteria, comments left, whether the checks pass, commits, and where each deleted comment went. Writes a side-by-side HTML report and opens it. Use when someone asks to compare the two prompts or worktrees of BKT-104, or runs /workshop-compare.
+description: "Compares the two runs of exercise 4 (BKT-104), the implementer's and /goal's, each in its own worktree: the ticket's criteria, comments left, whether the checks pass, commits, and where each deleted comment went. Writes a side-by-side HTML report and opens it. Use when someone asks to compare the two prompts or worktrees of BKT-104, or runs /workshop-compare."
 ---
 
 Compare the two attempts at BKT-104 so the room can discuss them with numbers. Write the report and the chat answer in Spanish. Change nothing in either worktree or in the repo: read, run the checks, and write only the report (create `.scratch/` if it is missing). Read the ticket first: the `exercises/*.md` file whose frontmatter `id` is `BKT-104`. Its table says where each kind of comment belongs, and its criteria are what you check.

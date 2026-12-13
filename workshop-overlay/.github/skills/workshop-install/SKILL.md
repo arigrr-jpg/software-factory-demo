@@ -1,6 +1,6 @@
 ---
 name: workshop-install
-description: Installs everything the workshop needs and starts BKT Bank: checks Node, installs the app's dependencies and the e2e browser, starts the dev server in the background and answers with the URLs of the app and the board. Use when someone asks to install, set up or start the project, or runs /workshop-install.
+description: "Installs everything the workshop needs and starts BKT Bank: checks Node, installs the app's dependencies and the e2e browser, starts the dev server in the background and answers with the URLs of the app and the board. Use when someone asks to install, set up or start the project, or runs /workshop-install."
 ---
 
 Get BKT Bank running on this machine and tell the person where to open it. Answer in Spanish. Run every `npm` and `npx` command from `app/`. Don't edit any tracked file.
