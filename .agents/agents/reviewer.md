@@ -25,7 +25,15 @@ Reply with:
     ## Spec: PASS | CHANGES REQUESTED
     One line of reasoning, then each finding you fixed.
 
+    ## Door: TWO-WAY | ONE-WAY
+    One line: whether reverting the branch's commits undoes the change, or what it leaves behind (a migration, stored data, a URL or a name someone else depends on).
+
+    ## Evidence
+    When the change shows in the UI: the after screenshot, and the before from the ticket's triage when there is one. Otherwise, one line saying so.
+
     ## Decisions for the person
-    Each finding you left: file:line and the decision it needs.
+    Each finding you left: file:line and the decision it needs. A one-way door is a decision too.
+
+Take the after screenshot of the branch running in the browser and save it as `public/evidencia/<id>-despues.png` for a ticket, or `.scratch/<feature>/despues.png` for a spec. Show it in the verdict by its path.
 
 On a ticket, set its `estado` to `done` and commit it when no decision is left for the person; otherwise leave it `in-review`.

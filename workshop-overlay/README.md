@@ -39,6 +39,12 @@ npm ci
 npm run dev        # http://localhost:4321 (migra y puebla la BD antes)
 ```
 
+O pídeselo al agente: `/workshop-install` comprueba Node, instala las dependencias y el navegador de los tests e2e, arranca el servidor y te da las URLs de la app y del tablero.
+
+Para un mapa visual del repo, escribe `/workshop-map` en el chat del agente: genera `.scratch/mapa-del-proyecto.html` y lo abre en el navegador.
+
+En el ejercicio 4, `/workshop-compare` compara los worktrees `../bkt-104-implementer` y `../bkt-104-goal`: pasa los checks en cada uno, genera `.scratch/comparativa-bkt-104.html` y lo abre en el navegador.
+
 ## Comandos (desde `app/`)
 
 | Comando | Descripción |

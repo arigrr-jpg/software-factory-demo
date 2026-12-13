@@ -14,4 +14,16 @@ Before you open any code, read the spec, `app/AGENTS.md`, `app/GLOSSARY.md` and 
 - Commit with `git commit` on the branch, only with the checks green. Don't push.
 - Finish with at least one commit and a clean working tree.
 
-Run no other agent: the review is the person's call. End with a short report: the branch, the base commit, your commits, each check you ran and its result, what you deliberately left out, and the prompt that reviews it: `Usa el agente reviewer para revisar <the spec's path or BKT-NNN>`.
+Run no other agent: the review is the person's call. End with this report:
+
+    ## Branch: feat/<feature-slug>
+    The base commit, then your commits, one line each.
+
+    ## Checks
+    Each check you ran and its result.
+
+    ## Left out
+    What you deliberately left out, and why. A decision the spec left open goes here.
+
+    ## Review it
+    `Usa el agente reviewer para revisar <the spec's path or BKT-NNN>`
