@@ -1,6 +1,6 @@
 ---
 name: to-spec
-description: Turns the current conversation, usually a plan closed with to-plan, into a spec written in Spanish at `.scratch/<feature>/spec.md`. Use when the user asks for a spec or runs /to-spec, and when to-plan's `spec` or `implement` reply closes a plan.
+description: Turns the current conversation, usually a plan closed with to-plan, into a spec written in Spanish at `.scratch/<feature>/spec.md`. Use when the user asks for a spec or runs /to-spec, and when to-plan's `spec` reply closes a plan.
 ---
 
 <!-- Adapted from Matt Pocock's `to-spec` skill (mattpocock-skills, MIT, see LICENSE). -->
@@ -11,9 +11,9 @@ Synthesize what the conversation already settled into a spec. Do NOT interview t
 
 1. Explore the repo if you haven't already. Use the vocabulary in the app's `GLOSSARY.md` (under `app/` in the workshop repo): in the spec, write each term in its Spanish UI form (the one in brackets).
 
-2. Settle the test seams: the points where tests will exercise the feature. Prefer existing seams, and the highest one possible; the fewer, the better. If the plan's decisions already name the seams, use them without asking. If they don't, propose the seams in one message and wait for the user's answer. When invoked from to-plan's `implement`, pick the highest existing seam instead, and record it under "Decisiones de testing".
+2. Settle the test seams: the points where tests will exercise the feature. Prefer existing seams, and the highest one possible; the fewer, the better. If the plan's decisions already name the seams, use them without asking. If they don't, propose the seams in one message and wait for the user's answer. When to-plan invoked you for a ticket whose open questions it just answered, pick the highest existing seam instead, and record it under "Decisiones de testing".
 
-3. Write the spec with the template below to `.scratch/<feature-slug>/spec.md` (kebab-case slug, create the directory if needed). Overwrite an earlier spec of the same feature only after reading it. Don't publish it anywhere and add no labels: tell the user the path and stop, unless to-plan's `implement` invoked you, in which case return to to-plan.
+3. Write the spec with the template below to `.scratch/<feature-slug>/spec.md` (kebab-case slug, create the directory if needed). Overwrite an earlier spec of the same feature only after reading it. Don't publish it anywhere and add no labels: tell the user the path and stop.
 
 ## Language
 

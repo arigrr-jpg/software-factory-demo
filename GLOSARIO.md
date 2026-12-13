@@ -24,6 +24,14 @@ _Evitar_: bucle interno, agent loop
 Un ciclo alrededor del agente que lo vuelve a ejecutar hasta que las verificaciones automáticas pasan.
 _Evitar_: bucle externo, bucle hasta verde
 
+**Condición de salida**:
+Lo que hace parar un **Outer loop**: el éxito del control duro, un máximo de vueltas, un presupuesto de tokens o tiempo, o vueltas seguidas sin progreso. Sin ella, el loop no termina.
+_Evitar_: criterio de parada, stop condition
+
+**Worktree**:
+Una segunda carpeta del mismo repo de git, con su propia rama (`git worktree add`). Deja a dos agentes trabajar a la vez sobre los mismos ficheros sin pisarse.
+_Evitar_: copia del repo, clon, checkout paralelo
+
 **Software factory**:
 Varios outer loops encadenados por eventos, de la idea al pull request, con una persona que aprueba al final.
 _Evitar_: fábrica de software, dark factory (solo como analogía)
@@ -105,6 +113,14 @@ _Evitar_: compuerta, gate, quality gate
 El punto en el que la software factory se para hasta que una persona actúa. El principal es aprobar y hacer el merge: en una spec, el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**. También lo es un ticket que el triaje marca `needs-a-human` o un agente deja en `agent:blocked`; la **Traza** termina en él mientras espera.
 _Provisional_
 _Evitar_: human gate, compuerta humana, puerta humana, Release
+
+**One-way door**:
+Un cambio que revertir sus commits no deshace: deja una migración, datos guardados o una URL o un nombre del que otro depende. Siempre lo decide una persona. Su contrario, el que se deshace revirtiendo, es una **two-way door**.
+_Evitar_: cambio irreversible, puerta de un solo sentido
+
+**Evidencia**:
+La prueba de lo que dice un agente: una captura del antes y el después, una reproducción o la salida de un comando. El triaje deja el antes y la review, el después.
+_Evitar_: prueba visual, screenshot
 
 **Auto-merge**:
 El merge que hace GitHub sin una persona, cuando pasan los tests, en un pull request que la phase Review aprueba sin dejar decisiones y que no toca rutas de riesgo (workflows, migraciones, dependencias, API). Se decide por pull request, nunca por etiqueta.

@@ -86,6 +86,12 @@ describe('ticketPrompt', () => {
         );
     });
 
+    it('sends a ticket In Review to the reviewer', () => {
+        expect(ticketPrompt({ id: 'BKT-103', estado: 'in-review', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toBe(
+            'Usa el agente reviewer para revisar el ticket BKT-103',
+        );
+    });
+
     it('sends a ticket without questions to the implementer', () => {
         expect(ticketPrompt({ id: 'BKT-103', estado: 'todo', body: '# T\n\n## Triaje\n\n`agent:implement`' })).toBe(
             'Usa el agente implementer para implementar el ticket BKT-103',

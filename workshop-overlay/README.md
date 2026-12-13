@@ -39,6 +39,12 @@ npm ci
 npm run dev        # http://localhost:4321 (migra y puebla la BD antes)
 ```
 
+O pídeselo al agente: `/workshop-install` comprueba Node, instala las dependencias y el navegador de los tests e2e, arranca el servidor y te da las URLs de la app y del tablero.
+
+Para un mapa visual del repo, escribe `/workshop-map` en el chat del agente: genera `.scratch/mapa-del-proyecto.html` y lo abre en el navegador.
+
+En el ejercicio 4, `/workshop-compare` compara los worktrees `../bkt-104-implementer` y `../bkt-104-goal`: pasa los checks en cada uno, genera `.scratch/comparativa-bkt-104.html` y lo abre en el navegador.
+
 ## Comandos (desde `app/`)
 
 | Comando | Descripción |
@@ -56,8 +62,12 @@ Si `test:e2e` falla con "exited early", ejecuta `npx astro preview stop`.
 
 Arranca la sesión con el agente `planner`: `claude --agent planner` en Claude Code, o `/agent` en Copilot CLI. El `planner` propone decisiones numeradas con la skill `to-plan` y tú las aceptas o eliges alternativas. Cuando el plan esté cerrado:
 
-- `spec`: el `planner` escribe la spec en español en `.scratch/<feature>/spec.md` con la skill `to-spec` y para.
-- `implement`: escribe la spec y lanza dos subagentes: `implementer`, que la construye en una rama con tests y commits, y `reviewer`, que la revisa, corrige lo que nadie tiene que decidir y te devuelve solo las decisiones.
+- `spec`: el `planner` escribe la spec en español en `.scratch/<feature>/spec.md` con la skill `to-spec`, te da el prompt del `implementer` y para.
+
+Ningún agente lanza a otro; cada paso lo pides tú:
+
+- `implementer`: construye la spec o el ticket en una rama con tests y commits. No hace push ni abre pull request.
+- `reviewer`, cuando quieras la revisión: revisa los commits de la rama, corrige lo que nadie tiene que decidir y te responde en el chat solo con las decisiones.
 
 ## Tickets y tablero
 
