@@ -17,9 +17,9 @@ Each step starts where the step before it ended, in the solution branch `solucio
 | `03-planner` | `solucion/02-reviewer` | `Usa el agente planner para planificar el ticket BKT-103` |
 | `03-implementer` | `solucion/03-planner` | `Usa el agente implementer para implementar la spec .scratch/huchas-de-ahorro/spec.md` |
 | `03-reviewer` | `solucion/03-implementer` | `Usa el agente reviewer para revisar el ticket BKT-103` |
-| `04` | `solucion/03-reviewer` | the two runs of BKT-104, each in its own session (see 4) |
+| `04` | `solucion/03-reviewer` | the /goal run of BKT-104 (see 4) |
 
-Match what the person wrote to one row: `02-implementer`, «el implementer del ejercicio 2», «empezar el ejercicio 3» (its first step, `03-planner`). `04-implementer` and `04-goal` are both `04`. With no step, or one you can't match, show the table's first two columns and ask which step; change nothing until they answer.
+Match what the person wrote to one row: `02-implementer`, «el implementer del ejercicio 2», «empezar el ejercicio 3» (its first step, `03-planner`). `04-goal` is `04`. With no step, or one you can't match, show the table's first two columns and ask which step; change nothing until they answer.
 
 ## 2. Save their work
 
@@ -35,14 +35,13 @@ Check that `git log -1 --oneline` is the tag's commit.
 
 ## 4. Exercise 4
 
-Its two runs leave from the root's branch, and `/workshop-compare` compares them against it, so the root stays on `paso/04`. If `../bkt-104-implementer` or `../bkt-104-goal` already exist (`git worktree list`), say so and give `git worktree remove --force <path>` to clear each one; don't remove them yourself, they may hold the person's run.
+Its run leaves from the root's branch in the worktree `../bkt-104`, and `/workshop-compare` measures it against that branch, so the root stays on `paso/04`. If `../bkt-104` already exists (`git worktree list`), say so and give `git worktree remove --force ../bkt-104` to clear it; don't remove it yourself, it may hold the person's run.
 
-The next prompts are the board's two for BKT-104, each in a new session:
+The next prompt is the board's for BKT-104, in a new session:
 
-- `En un worktree nuevo, ../bkt-104-implementer, usa el agente implementer para implementar el ticket BKT-104`
-- `/goal en un worktree nuevo, ../bkt-104-goal, implementa el ticket BKT-104`
+- `/goal en un worktree nuevo, ../bkt-104, implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo`
 
-and, when both finish, `/workshop-compare`.
+and, when it finishes, `/workshop-compare`.
 
 ## 5. Answer
 
@@ -55,7 +54,7 @@ Reply with this block inside a code fence, filled in, and nothing before it:
    Tus cambios <guardados en el stash | no había>
 
    Siguiente, en una sesión nueva del agente:
-   <the prompt, or the two prompts of exercise 4>
+   <the prompt>
 ```
 
 After the block, one line: if `npx astro dev status` (in `app/`) shows a dev server running, restart it with `npx astro dev stop` and `npm run dev` so the database is seeded from this step's data; else, start it with `npm run dev`. The board at `/tablero` shows the ticket in its column.
