@@ -133,6 +133,6 @@ _Provisional_
 _Evitar_: feature branch, rama de feature, rama de integración
 
 **Rama de solución**:
-La rama `solucion`, donde se resuelven los ejercicios del workshop uno detrás de otro; cada agente deja en ella sus commits y un tag `solucion/<NN>-<agente>`. Quien se pierde crea su propia rama desde el tag con `git switch -c` y sigue desde ahí.
+La rama `solucion`, donde se resuelven los ejercicios del workshop uno detrás de otro; cada agente deja en ella sus commits y un tag `solucion/<NN>-<agente>`. Quien se pierde crea su rama `paso/<NN>-<agente>` desde el tag del paso anterior, con `git switch -c` o con `/workshop-help`, y sigue desde ahí.
 _Provisional_
 _Evitar_: checkpoint, rama de checkpoint, rama de rescate

@@ -43,6 +43,8 @@ O pídeselo al agente: `/workshop-install` comprueba Node, instala las dependenc
 
 Para un mapa visual del repo, escribe `/workshop-map` en el chat del agente: genera `.scratch/mapa-del-proyecto.html` y lo abre en el navegador.
 
+Si te pierdes, `/workshop-help <paso>` (por ejemplo `/workshop-help 03-planner`) guarda tus cambios en el stash, crea la rama `paso/<paso>` desde el tag de la rama de solución del que sale ese paso y te da el prompt siguiente.
+
 En el ejercicio 4, `/workshop-compare` compara los worktrees `../bkt-104-implementer` y `../bkt-104-goal`: pasa los checks en cada uno, genera `.scratch/comparativa-bkt-104.html` y lo abre en el navegador.
 
 ## Comandos (desde `app/`)
