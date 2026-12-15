@@ -1,0 +1,88 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Amount from '../components/Amount.astro';
+import PageHero from '../components/PageHero.astro';
+import EmptyState from '../components/EmptyState.astro';
+import Icon from '../components/Icon.astro';
+import { getDatabase } from '../lib/db';
+import { getAllHoldings, summarizePortfolio } from '../lib/investments';
+import { formatMoney, formatPercentChange } from '../lib/money';
+
+export const prerender = true;
+
+const holdings = await getAllHoldings(getDatabase());
+const summary = summarizePortfolio(holdings);
+---
+
+<Layout title="BKT Bank - Inversiones">
+  <PageHero eyebrow="Bolsa" title="Inversiones" subtitle="Tu cartera de acciones, ETF y fondos. Datos ficticios de demostración." />
+
+  {holdings.length === 0 ? (
+    <EmptyState text="No tienes inversiones." />
+  ) : (
+    <div data-testid="investments">
+      <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="portfolio-summary">
+        <div class="surface rounded-3xl p-5">
+          <dt class="flex items-center gap-2 text-sm text-slate-300">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-orange-500/10 text-orange-400"><Icon name="coins" class="h-4 w-4" /></span>
+            Valor de mercado
+          </dt>
+          <dd class="mt-2 text-2xl" data-testid="portfolio-value"><Amount cents={summary.marketValueCents} /></dd>
+        </div>
+        <div class="surface rounded-3xl p-5">
+          <dt class="flex items-center gap-2 text-sm text-slate-300">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="wallet" class="h-4 w-4" /></span>
+            Invertido
+          </dt>
+          <dd class="mt-2 text-2xl" data-testid="portfolio-cost"><Amount cents={summary.costCents} /></dd>
+        </div>
+        <div class="surface rounded-3xl p-5">
+          <dt class="flex items-center gap-2 text-sm text-slate-300">
+            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name={summary.gainCents < 0 ? 'trend-down' : 'trend-up'} class="h-4 w-4" /></span>
+            Rentabilidad
+          </dt>
+          <dd class="mt-2 text-2xl" data-testid="portfolio-gain">
+            <Amount cents={summary.gainCents} signed />
+            <span class="ml-1 text-base text-slate-300 tabular-nums">({formatPercentChange(summary.gainPercent)})</span>
+          </dd>
+        </div>
+      </dl>
+
+      <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Posiciones</h2>
+      <div class="surface overflow-x-auto rounded-[2rem]">
+        <table class="w-full min-w-[44rem] text-left text-sm" data-testid="holdings-table">
+          <caption class="sr-only">Posiciones de la cartera</caption>
+          <thead class="text-xs uppercase tracking-wider text-slate-400">
+            <tr class="border-b border-white/10">
+              <th scope="col" class="px-5 py-4 font-semibold">Valor</th>
+              <th scope="col" class="px-5 py-4 font-semibold">Tipo</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Títulos</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Precio medio</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Cotización</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Valor de mercado</th>
+              <th scope="col" class="px-5 py-4 text-right font-semibold">Rentabilidad</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/5">
+            {holdings.map((holding) => (
+              <tr class="transition hover:bg-white/[0.04]" data-testid={`holding-${holding.symbol}`}>
+                <td class="px-5 py-3.5">
+                  <span class="font-medium text-white">{holding.name}</span>
+                  <span class="block text-xs text-slate-400">{holding.symbol}</span>
+                </td>
+                <td class="px-5 py-3.5">
+                  <span class="inline-flex rounded-full bg-slate-500/10 px-2.5 py-1 text-xs font-medium text-slate-300">{holding.type}</span>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-white">{holding.units}</td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-slate-300">{formatMoney(holding.averageCostCents)}</td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right tabular-nums text-slate-300">{formatMoney(holding.priceCents)}</td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={holding.marketValueCents} /></td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right"><Amount cents={holding.gainCents} signed /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )}
+</Layout>

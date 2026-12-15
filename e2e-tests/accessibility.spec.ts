@@ -5,6 +5,7 @@ const pages = [
     { name: 'home', path: '/', ready: 'accounts-grid' },
     { name: 'account details', path: '/accounts/1', ready: 'account-details' },
     { name: 'cards', path: '/cards', ready: 'cards-grid' },
+    { name: 'investments', path: '/investments', ready: 'holdings-table' },
     { name: 'about', path: '/about', ready: 'about-section' },
     { name: 'monthly summary', path: '/resumen/2026-11', ready: 'monthly-summary' },
 ];

@@ -2,7 +2,7 @@
 
 This repo holds the workshop: the theory (`contenido/`), the hands-on exercises (`exercises/`) and **BKT Bank**, the fictional online bank the software factory builds on (the app lives at the repo root).
 
-BKT Bank is a single **Astro 7** site (fully prerendered/static output) styled with **Tailwind CSS v4**. Data lives in a local SQLite database accessed at build time through **Drizzle ORM + Node.js's built-in SQLite driver**; pages query the database directly in frontmatter. There is no client-side UI framework and no backend API, except one Vercel Function (`api/feedback.ts`) for the workshop feedback form.
+BKT Bank (accounts, transactions, cards and a fictional investment portfolio at `/investments`) is a single **Astro 7** site (fully prerendered/static output) styled with **Tailwind CSS v4**. Data lives in a local SQLite database accessed at build time through **Drizzle ORM + Node.js's built-in SQLite driver**; pages query the database directly in frontmatter. There is no client-side UI framework and no backend API, except one Vercel Function (`api/feedback.ts`) for the workshop feedback form.
 
 ## Agent notes
 

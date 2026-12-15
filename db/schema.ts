@@ -41,7 +41,20 @@ export const cards = sqliteTable('cards', {
     status: text('status').notNull(),
 });
 
+// A position in the customer's investment portfolio: whole units of one instrument,
+// bought at an average cost and valued at one fixed price (both per unit, in cents).
+export const holdings = sqliteTable('holdings', {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    symbol: text('symbol').notNull().unique(),
+    name: text('name').notNull(),
+    type: text('type').notNull(),
+    units: integer('units').notNull(),
+    averageCostCents: integer('average_cost_cents').notNull(),
+    priceCents: integer('price_cents').notNull(),
+});
+
 export type AccountRow = typeof accounts.$inferSelect;
 export type CategoryRow = typeof categories.$inferSelect;
 export type TransactionRow = typeof transactions.$inferSelect;
 export type CardRow = typeof cards.$inferSelect;
+export type HoldingRow = typeof holdings.$inferSelect;
