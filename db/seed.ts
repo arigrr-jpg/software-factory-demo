@@ -3,11 +3,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { and, eq } from 'drizzle-orm';
 import { createDatabase, type Database } from '../src/lib/db';
-import { accounts, cards, categories, transactions } from './schema';
+import { accounts, cards, categories, holdings, transactions } from './schema';
 import {
     categoryDescription,
     parseAccountsCsv,
     parseCardsCsv,
+    parseHoldingsCsv,
     parseTransactionsCsv,
     uniqueCategories,
 } from './transforms';
@@ -23,6 +24,7 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
     const accountRows = parseAccountsCsv(readCsv(dir, 'accounts.csv'));
     const transactionRows = parseTransactionsCsv(readCsv(dir, 'transactions.csv'));
     const cardRows = parseCardsCsv(readCsv(dir, 'cards.csv'));
+    const holdingRows = parseHoldingsCsv(readCsv(dir, 'holdings.csv'));
 
     const accountIds = new Map<string, number>();
     for (const row of accountRows) {
@@ -102,6 +104,14 @@ export async function seedDatabase(db: Database, dir: string = here): Promise<vo
             expiry: row.expiry,
             status: row.status,
         });
+    }
+
+    for (const row of holdingRows) {
+        const existing = await db.select().from(holdings).where(eq(holdings.symbol, row.symbol)).limit(1);
+        if (existing.length > 0) {
+            continue;
+        }
+        await db.insert(holdings).values(row);
     }
 }
 

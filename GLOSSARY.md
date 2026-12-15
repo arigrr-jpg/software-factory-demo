@@ -37,3 +37,11 @@ _Avoid_: payment method
 **Amount in cents**:
 Every money value in the app: a signed integer number of euro cents. It becomes euros only when formatted for display.
 _Avoid_: price, float amount
+
+**Holding** (Posición):
+Whole units of one instrument (Acción, ETF or Fondo) in the customer's investment portfolio, with its average cost and one fixed price per unit in cents (`holdings` table). It is not tied to an account, its trades are not transactions, and it does not count in the global position.
+_Avoid_: position, asset, stock
+
+**Portfolio** (Cartera, shown under Inversiones):
+All of the customer's holdings: their market value (units × price), what was invested (units × average cost) and the gain between them, on `/investments`.
+_Avoid_: trading, investments as a data name

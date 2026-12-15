@@ -25,6 +25,15 @@ export interface CardCsvRow {
     status: string;
 }
 
+export interface HoldingCsvRow {
+    symbol: string;
+    name: string;
+    type: string;
+    units: number;
+    averageCostCents: number;
+    priceCents: number;
+}
+
 /** Parse a simple comma-separated text (no quoted commas) into records keyed by header. */
 export function parseCsv(text: string): Record<string, string>[] {
     const lines = text
@@ -74,6 +83,17 @@ export function parseCardsCsv(text: string): CardCsvRow[] {
         last4: r.last4,
         expiry: r.expiry,
         status: r.status,
+    }));
+}
+
+export function parseHoldingsCsv(text: string): HoldingCsvRow[] {
+    return parseCsv(text).map((r) => ({
+        symbol: r.symbol,
+        name: r.name,
+        type: r.type,
+        units: Number.parseInt(r.units, 10),
+        averageCostCents: toCents(r.average_cost),
+        priceCents: toCents(r.price),
     }));
 }
 
