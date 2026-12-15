@@ -25,7 +25,7 @@ Un ciclo alrededor del agente que lo vuelve a ejecutar hasta que las verificacio
 _Evitar_: bucle externo, bucle hasta verde
 
 **Condición de salida**:
-Lo que hace parar un **Outer loop**: el éxito del control duro, un máximo de vueltas, un presupuesto de tokens o tiempo, o vueltas seguidas sin progreso. Sin ella, el loop no termina.
+Lo que hace parar un **Outer loop**: el éxito del control determinista, un máximo de vueltas, un presupuesto de tokens o tiempo, o vueltas seguidas sin progreso. Sin ella, el loop no termina.
 _Evitar_: criterio de parada, stop condition
 
 **Worktree**:
@@ -67,6 +67,14 @@ Un paso de la software factory con una sola responsabilidad; en la práctica la 
 _Provisional_
 _Evitar_: rol, etapa
 
+**Orquestador**:
+El proceso que llama a cada agente cuando ocurre un evento, lo sigue y gestiona sus errores. En la demo es GitHub Actions: poner una etiqueta `agent:*` en un issue lanza el agente de su phase.
+_Evitar_: scheduler, coordinador
+
+**Observabilidad**:
+Medir la software factory entera, no una ejecución suelta: costes, tasa de éxito y qué enfoque funciona. La dan plataformas como Langfuse, LangSmith o la del proveedor del modelo; en la demo, la **Traza**.
+_Evitar_: tracing, analítica
+
 ## Planificación
 
 **Plan**:
@@ -104,15 +112,25 @@ La phase que revisa un pull request, corrige lo que nadie tiene que decidir y de
 _Provisional_
 _Evitar_: Reviewer
 
-**Control**:
-La comprobación que decide si una tarea está hecha. Hay tres: duro (tests, tipos, lint y e2e: pasa o falla, sin opinión), blando (otro modelo revisa) y humano.
+**Ship**:
+El tramo final del flujo de la software factory, después de las phases: el pull request, el merge y el deploy.
 _Provisional_
-_Evitar_: compuerta, gate, quality gate
+_Evitar_: delivery, release pipeline
+
+**Control**:
+La comprobación que decide si una tarea está hecha. Hay tres: determinista (tests, tipos, lint y e2e: pasa o falla, sin opinión), agéntico (otro agente revisa) y humano.
+_Provisional_
+_Evitar_: compuerta, gate, quality gate, control duro, control blando
 
 **Control humano**:
 El punto en el que la software factory se para hasta que una persona actúa. El principal es aprobar y hacer el merge: en una spec, el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**. También lo es un ticket que el triaje marca `needs-a-human` o un agente deja en `agent:blocked`; la **Traza** termina en él mientras espera.
 _Provisional_
 _Evitar_: human gate, compuerta humana, puerta humana, Release
+
+**Pirámide de controles**:
+El orden en que se colocan los **Control**es, del más barato y fiable al más caro: arquitectura (el error no se puede escribir), análisis estático y verificación (control determinista), prosa (reglas y skills que otro agente comprueba: control agéntico) y revisión humana (control humano). Cada corrección que se repite se sube un piso.
+_Provisional_
+_Evitar_: trust pyramid, pirámide de confianza
 
 **One-way door**:
 Un cambio que revertir sus commits no deshace: deja una migración, datos guardados o una URL o un nombre del que otro depende. Siempre lo decide una persona. Su contrario, el que se deshace revirtiendo, es una **two-way door**.
