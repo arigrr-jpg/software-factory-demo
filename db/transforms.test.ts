@@ -41,4 +41,8 @@ describe('parseHoldingsCsv', () => {
             { symbol: 'FVN', name: 'Ferrovía Norte', type: 'Acción', units: 120, averageCostCents: 1420, priceCents: 1685 },
         ]);
     });
+
+    it('returns an empty array for blank input', () => {
+        expect(parseHoldingsCsv('  \n')).toEqual([]);
+    });
 });
