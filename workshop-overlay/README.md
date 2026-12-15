@@ -45,7 +45,7 @@ Para un mapa visual del repo, escribe `/workshop-map` en el chat del agente: gen
 
 Si te pierdes, `/workshop-help <paso>` (por ejemplo `/workshop-help 03-planner`) guarda tus cambios en el stash, crea la rama `paso/<paso>` desde el tag de la rama de solución del que sale ese paso y te da el prompt siguiente.
 
-En el ejercicio 4, `/workshop-compare` compara el worktree `../bkt-104` con el punto del que salió: pasa los checks, genera `.scratch/comparativa-bkt-104.html` y lo abre en el navegador.
+En el ejercicio 4, `/workshop-compare` compara la rama actual con el punto del que salió el loop: pasa los checks, genera `.scratch/comparativa-bkt-104.html` y lo abre en el navegador.
 
 ## Comandos (desde `app/`)
 

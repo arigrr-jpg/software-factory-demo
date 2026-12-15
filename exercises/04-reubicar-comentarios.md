@@ -3,7 +3,7 @@ id: BKT-104
 tipo: chore
 temas: [lint, outer-loop]
 estado: backlog
-prompt: /goal en un worktree nuevo, ../bkt-104, implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo
+prompt: /goal implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo
 ---
 
 # Quitar los comentarios del código

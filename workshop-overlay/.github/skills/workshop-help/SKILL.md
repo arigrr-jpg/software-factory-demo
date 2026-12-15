@@ -35,11 +35,11 @@ Check that `git log -1 --oneline` is the tag's commit.
 
 ## 4. Exercise 4
 
-Its run leaves from the root's branch in the worktree `../bkt-104`, and `/workshop-compare` measures it against that branch, so the root stays on `paso/04`. If `../bkt-104` already exists (`git worktree list`), say so and give `git worktree remove --force ../bkt-104` to clear it; don't remove it yourself, it may hold the person's run.
+Its run commits on `paso/04`, and `/workshop-compare` measures it against the tag it started from.
 
 The next prompt is the board's for BKT-104, in a new session:
 
-- `/goal en un worktree nuevo, ../bkt-104, implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo`
+- `/goal implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo`
 
 and, when it finishes, `/workshop-compare`.
 
