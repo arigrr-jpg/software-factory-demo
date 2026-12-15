@@ -15,9 +15,13 @@ describe('investments data layer', () => {
         ]);
     });
 
-    it('returns holdings ordered by name with value, cost and gain in cents', async () => {
+    it('returns holdings ordered by name', async () => {
         const result = await getAllHoldings(db);
         expect(result.map((h) => h.symbol)).toEqual(['AAA', 'ZZZ']);
+    });
+
+    it('values each holding in cents: market value, cost and gain', async () => {
+        const result = await getAllHoldings(db);
         expect(result[0]).toMatchObject({ marketValueCents: 4500, costCents: 6000, gainCents: -1500 });
         expect(result[1]).toMatchObject({ marketValueCents: 12500, costCents: 10000, gainCents: 2500 });
     });
