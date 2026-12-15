@@ -5,7 +5,7 @@ applyTo: 'app/db/**/*.ts,app/src/lib/*.ts'
 
 # Drizzle ORM + Node SQLite Instructions
 
-- `db/schema.ts`: tablas `accounts`, `categories`, `transactions`, `cards` y tipos inferidos. Fuente única del esquema.
+- `db/schema.ts`: tablas `accounts`, `categories`, `transactions`, `cards`, `holdings` y tipos inferidos. Fuente única del esquema.
 - `db/transforms.ts`: funciones **puras** (parseo CSV, conversión a céntimos). Sin acceso a BD.
 - `db/seed.ts`: seed idempotente desde los CSV de `db/`.
 - `db/migrate.ts` / `db/migrations/`: migraciones generadas (no editar a mano).
