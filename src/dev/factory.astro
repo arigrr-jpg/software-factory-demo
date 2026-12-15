@@ -688,7 +688,11 @@ const outcome = {
         const h = el('h2', 'text-lg font-bold text-white');
         h.id = 'factory-trace-title';
         h.append(anchor(issue.url, `#${issue.number}`), document.createTextNode(` ${issue.title}`));
-        titleBox.append(h, el('p', 'mt-1 text-xs text-slate-300', `Abierto el ${formatTime(issue.createdAt)}`));
+        const meta = el('p', 'mt-1 text-xs text-slate-300', `Abierto el ${formatTime(issue.createdAt)} · `);
+        const issueLink = anchor(issue.url, `Ver el ticket #${issue.number} en GitHub`, 'trace-issue-link');
+        issueLink.setAttribute('aria-label', `Ver el ticket #${issue.number} en GitHub (se abre en una pestaña nueva)`);
+        meta.append(issueLink);
+        titleBox.append(h, meta);
         header.append(titleBox, stageChip(issue));
 
         const stats = el('dl', 'mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4');

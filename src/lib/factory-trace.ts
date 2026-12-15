@@ -596,18 +596,26 @@ export async function loadTrace(client: GitHubClient, issueNumber: number): Prom
                 // A PR that only mentions the ticket stays a line on the timeline; only the ticket's own PRs bring their story along.
                 if (!pullRequestImplements(rawPr, issueNumber)) return null;
                 const pr = parsePullRequest(rawPr);
-                const [prTimeline, branchRuns] = await Promise.all([
+                // The deploy runs on the merge commit, not on the PR's branch: find it by that commit.
+                const mergeSha = pr.mergedAt ? str(obj(rawPr).merge_commit_sha) : '';
+                const [prTimeline, branchRuns, mergeRuns] = await Promise.all([
                     client.getJson(`issues/${number}/timeline?per_page=100`).then(arr),
                     pr.branch
                         ? client.getJson(`actions/runs?per_page=50&branch=${encodeURIComponent(pr.branch)}`).then((r) => arr(obj(r).workflow_runs))
                         : Promise.resolve([]),
+                    mergeSha
+                        ? client
+                              .getJson(`actions/runs?per_page=20&head_sha=${mergeSha}`)
+                              .then((r) => arr(obj(r).workflow_runs).filter((raw) => agentForWorkflow(str(obj(raw).path)) === 'Despliegue'))
+                              .catch(() => [])
+                        : Promise.resolve([]),
                 ]);
-                return { pr, timeline: prTimeline, branchRuns };
+                return { pr, timeline: prTimeline, branchRuns: [...branchRuns, ...mergeRuns] };
             }),
     );
     const pullRequests = linked.filter((entry) => entry !== null);
 
-    // Every way a run points at this ticket: its run-name, a comment's [logs] link, an agent branch's suffix, a PR's branch.
+    // Every way a run points at this ticket: its run-name, a comment's [logs] link, an agent branch's suffix, a PR's branch, the deploy of its merge.
     const byId = new Map<number, unknown>();
     const linkedIds = new Set<number>();
     for (const raw of recentRuns) {

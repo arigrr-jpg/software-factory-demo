@@ -203,6 +203,8 @@ describe('loadTrace', () => {
     const reviewRun = run({ id: 103, path: 'agent-review.yml', title: 'Review PR #70 · agent:review', event: 'pull_request', conclusion: 'failure', start: '2026-12-11T12:21:00Z', end: '2026-12-11T12:25:00Z' });
     const otherRun = run({ id: 104, path: 'agent-triage.yml', title: 'Triage #66 · agent:triage' });
     const skipped = run({ id: 105, path: 'agent-implement.yml', title: 'Triage #65 · agent:triage', conclusion: 'skipped' });
+    const deployRun = run({ id: 106, path: 'deploy.yml', title: 'Deploy to Vercel', event: 'workflow_run', start: '2026-12-11T13:05:00Z', end: '2026-12-11T13:07:00Z' });
+    const mainTestsRun = run({ id: 107, path: 'run-tests.yml', title: 'Fix sign (#70)', event: 'push', start: '2026-12-11T13:00:10Z', end: '2026-12-11T13:04:00Z' });
 
     const responses: Record<string, unknown> = {
         'issues/65': issue65,
@@ -212,21 +214,24 @@ describe('loadTrace', () => {
             { event: 'cross-referenced', created_at: '2026-12-11T12:19:00Z', source: { issue: { number: 70, title: 'Fix sign', pull_request: {} } } },
         ],
         'actions/runs?per_page=100&created=%3E%3D2026-12-11': { workflow_runs: [otherRun, skipped, triageRun] },
-        'pulls/70': { number: 70, title: 'Fix sign', html_url: `${REPO}/pull/70`, state: 'closed', merged_at: '2026-12-11T13:00:00Z', head: { ref: 'agent/issue-65-102' } },
+        'pulls/70': { number: 70, title: 'Fix sign', html_url: `${REPO}/pull/70`, state: 'closed', merged_at: '2026-12-11T13:00:00Z', merge_commit_sha: 'abc123', head: { ref: 'agent/issue-65-102' } },
+        'actions/runs?per_page=20&head_sha=abc123': { workflow_runs: [deployRun, mainTestsRun] },
         'issues/70/timeline?per_page=100': [{ event: 'merged', created_at: '2026-12-11T13:00:00Z' }],
         'actions/runs?per_page=50&branch=agent%2Fissue-65-102': { workflow_runs: [reviewRun] },
         'actions/runs/102': implementRun,
         'actions/runs/101/jobs?per_page=50': { jobs: [{ id: 9001, name: 'triage', status: 'completed', conclusion: 'success', started_at: '2026-12-11T12:05:25Z', completed_at: '2026-12-11T12:07:55Z', html_url: 'j', steps: [{ name: 'Run Claude', conclusion: 'success', started_at: '2026-12-11T12:05:30Z', completed_at: '2026-12-11T12:07:30Z' }] }] },
         'actions/runs/102/jobs?per_page=50': { jobs: [] },
         'actions/runs/103/jobs?per_page=50': { jobs: [] },
+        'actions/runs/106/jobs?per_page=50': { jobs: [] },
     };
 
-    it('links the triage, implement and review runs, in order, and leaves the rest out', async () => {
+    it('links the triage, implement, review and deploy runs, in order, and leaves the rest out', async () => {
         const trace = await loadTrace(fakeClient(responses), 65);
         expect(trace?.runs.map((r) => [r.id, r.agent])).toEqual([
             [101, 'Triaje'],
             [102, 'Implementación'],
             [103, 'Revisión'],
+            [106, 'Despliegue'],
         ]);
         expect(trace?.runs[0].jobs[0]).toMatchObject({ id: 9001, durationMs: 150_000, steps: [{ name: 'Run Claude', durationMs: 120_000 }] });
         expect(trace?.pullRequests).toEqual([{ number: 70, title: 'Fix sign', url: `${REPO}/pull/70`, state: 'merged', branch: 'agent/issue-65-102', mergedAt: '2026-12-11T13:00:00Z' }]);
@@ -243,8 +248,9 @@ describe('loadTrace', () => {
             'comment',
             'run',
             'merged@70',
+            'run',
         ]);
-        expect(trace?.summary).toEqual({ leadTimeMs: 3_600_000, agentTimeMs: (160 + 600 + 240) * 1000, runCount: 3, failedRuns: 1 });
+        expect(trace?.summary).toEqual({ leadTimeMs: 3_600_000, agentTimeMs: (160 + 600 + 240 + 120) * 1000, runCount: 4, failedRuns: 1 });
     });
 
     it('skips a linked run GitHub no longer has instead of failing', async () => {
