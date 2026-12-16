@@ -10,6 +10,7 @@ import { getAccountById, getAllAccountIds, getTransactionsByAccount } from '../.
 import { categoryStyle } from '../../lib/categories';
 import { dailyBalances, summarizeCashFlow } from '../../lib/insights';
 import { compactIban, formatDate, formatIban } from '../../lib/money';
+import { searchResultLabel } from '../../lib/transaction-search';
 
 export const prerender = true;
 
@@ -101,7 +102,28 @@ const savings = account.type === 'Ahorro';
     {movements.length === 0 ? (
       <EmptyState text="Esta cuenta no tiene movimientos." />
     ) : (
-      <div class="surface overflow-x-auto rounded-[2rem]">
+      <>
+      <div class="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <label for="transaction-search" class="block text-sm font-medium text-slate-300">Buscar por concepto</label>
+          <input
+            id="transaction-search"
+            type="search"
+            autocomplete="off"
+            placeholder="Ej.: nómina"
+            class="mt-1 w-72 max-w-full rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
+            data-testid="transaction-search"
+            data-transaction-search
+          />
+        </div>
+        <p class="text-sm text-slate-300" role="status" aria-live="polite" data-testid="transaction-search-status" data-transaction-search-status>
+          {searchResultLabel(movements.length, movements.length)}
+        </p>
+      </div>
+      <div class="mb-4 hidden" data-testid="transaction-search-empty" data-transaction-search-empty>
+        <EmptyState text="Ningún movimiento coincide con la búsqueda." />
+      </div>
+      <div class="surface overflow-x-auto rounded-[2rem]" data-transaction-table>
         <table class="w-full min-w-[32rem] text-left text-sm" data-testid="transactions-table">
           <caption class="sr-only">Movimientos de {account.name}</caption>
           <thead class="text-xs uppercase tracking-wider text-slate-400">
@@ -116,7 +138,7 @@ const savings = account.type === 'Ahorro';
             {movements.map((movement) => {
               const style = categoryStyle(movement.category?.name);
               return (
-                <tr class="transition hover:bg-white/[0.04]" data-testid={`transaction-${movement.id}`}>
+                <tr class="transition hover:bg-white/[0.04]" data-testid={`transaction-${movement.id}`} data-transaction-description={movement.description}>
                   <td class="whitespace-nowrap px-5 py-3.5 text-slate-300">{formatDate(movement.bookingDate)}</td>
                   <td class="px-5 py-3.5 font-medium text-white">{movement.description}</td>
                   <td class="px-5 py-3.5">
@@ -134,11 +156,38 @@ const savings = account.type === 'Ahorro';
           </tbody>
         </table>
       </div>
+      </>
     )}
   </div>
 </Layout>
 
 <script>
+  import { matchesTransactionSearch, searchResultLabel } from '../../lib/transaction-search';
+
+  // Transaction search: hides the table rows whose description doesn't match. Stats and chart stay as built.
+  const searchInput = document.querySelector<HTMLInputElement>('[data-transaction-search]');
+  const searchStatus = document.querySelector<HTMLElement>('[data-transaction-search-status]');
+  const searchEmpty = document.querySelector<HTMLElement>('[data-transaction-search-empty]');
+  const searchTable = document.querySelector<HTMLElement>('[data-transaction-table]');
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('tr[data-transaction-description]'));
+
+  const applySearch = (): void => {
+    const query = searchInput?.value ?? '';
+    let shown = 0;
+    for (const row of rows) {
+      const match = matchesTransactionSearch(row.dataset.transactionDescription ?? '', query);
+      row.hidden = !match;
+      if (match) shown += 1;
+    }
+    searchEmpty?.classList.toggle('hidden', shown > 0);
+    searchTable?.classList.toggle('hidden', shown === 0);
+    if (searchStatus) searchStatus.textContent = searchResultLabel(shown, rows.length);
+  };
+
+  searchInput?.addEventListener('input', applySearch);
+  // A browser that restores the field's value on back/forward gets the filter applied too.
+  if (searchInput?.value) applySearch();
+
   const COPY_STATUS_MS = 2000;
   const button = document.querySelector<HTMLButtonElement>('[data-copy-iban]');
   const status = document.querySelector<HTMLElement>('[data-copy-iban-status]');

@@ -26,4 +26,32 @@ test.describe('Account page', () => {
 
         await expect(page.getByTestId('copy-iban-status')).toHaveText('No se pudo copiar');
     });
+
+    test('Search - filters the transactions by description, ignoring case', async ({ page }) => {
+        await page.goto('/accounts/1');
+        const rows = page.getByTestId('transactions-table').locator('tbody tr');
+        const total = await rows.count();
+        await expect(page.getByTestId('transaction-search-status')).toHaveText(`${total} movimientos`);
+
+        await page.getByLabel('Buscar por concepto').fill('NÓMINA');
+
+        await expect(rows.filter({ visible: true })).toHaveCount(2);
+        await expect(rows.filter({ visible: true }).first()).toContainText('Nómina noviembre');
+        await expect(page.getByTestId('transaction-search-status')).toHaveText(`2 de ${total} movimientos`);
+        // Stats stay as built: only the table follows the search.
+        await expect(page.getByTestId('account-stats')).toContainText(String(total));
+
+        await page.getByLabel('Buscar por concepto').fill('');
+        await expect(rows.filter({ visible: true })).toHaveCount(total);
+    });
+
+    test('Search - shows an empty state when nothing matches', async ({ page }) => {
+        await page.goto('/accounts/1');
+
+        await page.getByLabel('Buscar por concepto').fill('zzz no existe');
+
+        await expect(page.getByTestId('transaction-search-empty')).toBeVisible();
+        await expect(page.getByTestId('transactions-table')).toBeHidden();
+        await expect(page.getByTestId('transaction-search-status')).toHaveText('Ningún movimiento coincide con la búsqueda');
+    });
 });
