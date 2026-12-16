@@ -118,9 +118,9 @@ _Provisional_
 _Evitar_: delivery, release pipeline
 
 **Control**:
-La comprobación que decide si una tarea está hecha. Hay tres: determinista (tests, tipos, lint y e2e: pasa o falla, sin opinión), agéntico (otro agente revisa) y humano.
+La comprobación que decide si una tarea está hecha. Hay cuatro: estructural (la arquitectura hace que el error no se pueda escribir), determinista (tests, tipos, lint y e2e: pasa o falla, sin opinión), agéntico (otro agente revisa) y humano.
 _Provisional_
-_Evitar_: compuerta, gate, quality gate, control duro, control blando
+_Evitar_: compuerta, gate, quality gate, control duro, control blando, control imposible
 
 **Control humano**:
 El punto en el que la software factory se para hasta que una persona actúa. El principal es aprobar y hacer el merge: en una spec, el pull request de la **Rama de spec** a `main`, que la software factory nunca mergea; en un ticket suelto, el pull request que la phase Review no deja al **Auto-merge**. También lo es un ticket que el triaje marca `needs-a-human` o un agente deja en `agent:blocked`; la **Traza** termina en él mientras espera.
@@ -128,7 +128,7 @@ _Provisional_
 _Evitar_: human gate, compuerta humana, puerta humana, Release
 
 **Pirámide de controles**:
-El orden en que se colocan los **Control**es, del más barato y fiable al más caro: arquitectura (el error no se puede escribir), análisis estático y verificación (control determinista), prosa (reglas y skills que otro agente comprueba: control agéntico) y revisión humana (control humano). Cada corrección que se repite se sube un piso.
+El orden en que se colocan los **Control**es, del más barato y fiable al más caro: arquitectura (control estructural: el error no se puede escribir), análisis estático y verificación (control determinista), prosa (reglas y skills que otro agente comprueba: control agéntico) y revisión humana (control humano). La base es lo más barato; cada corrección que se repite baja un piso hacia ella.
 _Provisional_
 _Evitar_: trust pyramid, pirámide de confianza
 
