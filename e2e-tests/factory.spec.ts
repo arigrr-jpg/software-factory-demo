@@ -86,7 +86,8 @@ test.describe('Factory trace', () => {
         await expect(page.getByRole('heading', { level: 1, name: 'Factory Insights' })).toBeVisible();
         await expect(page.getByTestId('metric-yield')).toHaveText('100 %');
         await expect(page.getByTestId('metric-yield-detail')).toHaveText('1 entregados · 0 descartados · 1 abiertos');
-        await expect(page.getByTestId('metric-human')).toHaveText('100 %');
+        await expect(page.getByTestId('metric-human')).toHaveText('50 %');
+        await expect(page.getByTestId('metric-human-detail')).toHaveText('1 de 2 tickets · 1 espera ahora');
         await expect(page.getByTestId('metric-lead')).toHaveText('26 min 27 s');
         await expect(page.getByTestId('metric-prs-discarded')).toHaveText('1');
         await expect(page.getByTestId('metric-prs-detail')).toHaveText('de 4 PRs de agentes · 2 mergeados · 1 abierto');
