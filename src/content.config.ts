@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
@@ -5,7 +6,8 @@ import { resolveExercisesDir, TICKET_LABELS, TICKET_STATUSES, TICKET_TYPES } fro
 
 // The workshop exercises, shown as tickets on /tablero.
 const tickets = defineCollection({
-    loader: glob({ pattern: '[0-9]*.md', base: resolveExercisesDir(process.cwd()) ?? 'exercises' }),
+    // A file URL, because Astro reads a Windows path like C:\... as a URL with scheme `c:`.
+    loader: glob({ pattern: '[0-9]*.md', base: pathToFileURL(resolveExercisesDir(process.cwd()) ?? 'exercises').href }),
     schema: z.object({
         id: z.string().regex(/^BKT-\d+$/),
         tipo: z.enum(TICKET_TYPES),
