@@ -27,9 +27,9 @@ const examples = [
         kind: 'bug',
         icon: 'bug',
         label: 'Rellenar con un bug de ejemplo',
-        title: 'Los importes de cuatro cifras salen sin punto de millares',
+        title: 'El buscador de movimientos de la cuenta no parece un campo de texto',
         description:
-            'Los importes de 10.000 € o más llevan punto de millares, pero los de cuatro cifras no: un saldo sale como «12.345,67 €» y otro como «1234,56 €». Pasos: abrir el resumen y comparar los saldos de las cuentas. Esperado: todo importe de 1.000 € o más se muestra con punto de millares (p. ej. «1.234,56 €»).',
+            'En el detalle de una cuenta, el campo «Buscar por concepto» que hay encima de la tabla de movimientos se confunde con el fondo: tiene el mismo gris que la página y un borde casi invisible, así que no parece un sitio donde escribir. Pasa en modo claro y en modo oscuro. Pasos: entra en una cuenta y mira el buscador encima de los movimientos. Actual: el campo no tiene fondo propio y el borde apenas se ve. Esperado: en los dos modos, el campo tiene el mismo fondo que las tarjetas, un borde con contraste de al menos 3:1 y un texto de ejemplo que se lee bien. Solo cambia este buscador; los demás campos (como los de «Proponer cambio») se quedan igual.',
     },
 ] as const;
 const field =
