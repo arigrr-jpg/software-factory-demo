@@ -1,11 +1,11 @@
 # Issue tracker: Local Markdown
 
-Specs and issues for this repo live as markdown files in `.scratch/` (gitignored). Nothing is published to GitHub from a skill: a spec reaches GitHub when a person drops its `spec.md` into the "Proponer cambio" form of BKT Bank.
+Specs and issues for this repo live as markdown files in `.scratch/` (gitignored). Nothing is published to GitHub from a skill.
 
 ## Conventions
 
 - One feature per directory: `.scratch/<feature-slug>/`
-- The spec is `.scratch/<feature-slug>/spec.md`. Start it with a `# <title>` line: the form uses it as the issue title.
+- The spec is `.scratch/<feature-slug>/spec.md`.
 - Implementation issues are one file per ticket at `.scratch/<feature-slug>/issues/<NN>-<slug>.md`, numbered from `01`, never a single combined tickets file
 - Triage state is recorded as a `Status:` line near the top of each issue file
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading

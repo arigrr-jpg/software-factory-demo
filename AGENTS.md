@@ -85,7 +85,7 @@ BKT Bank (accounts, transactions, cards and a fictional investment portfolio at 
 
 ### Issue tracker
 
-Local markdown under `.scratch/` (gitignored): `to-spec` writes `.scratch/<feature>/spec.md`, and a person drops it into the "Proponer cambio" form to file it. See `docs/agents/issue-tracker.md`.
+Local markdown under `.scratch/` (gitignored): `to-spec` writes `.scratch/<feature>/spec.md`. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 

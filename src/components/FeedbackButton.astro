@@ -96,14 +96,7 @@ const field =
             ))}
         </ol>
 
-        <div data-feedback-compose data-testid="feedback-dropzone" class="group/drop relative grid gap-6 px-6 pb-6 md:grid-cols-[1fr_16rem]">
-            <div
-                aria-hidden="true"
-                class="pointer-events-none absolute inset-x-4 inset-y-0 z-10 hidden flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-orange-500 bg-ink-950/90 text-orange-400 group-data-[dragging=true]/drop:flex"
-            >
-                <Icon name="upload" class="h-8 w-8 animate-bounce" />
-                <p class="text-sm font-semibold">Suelta tu spec .md</p>
-            </div>
+        <div data-feedback-compose class="grid gap-6 px-6 pb-6 md:grid-cols-[1fr_16rem]">
             <form data-feedback-form class="space-y-4" novalidate>
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="space-y-1.5">
@@ -131,17 +124,6 @@ const field =
                             <Icon name={example.icon} class="h-4 w-4 transition group-hover/example:animate-wiggle" />
                         </button>
                     ))}
-                    <div class="ml-auto flex items-center gap-2">
-                        <span class="text-xs text-slate-400">¿Ya tienes una spec? Arrástrala o</span>
-                        <label
-                            data-testid="feedback-markdown"
-                            class="flex cursor-pointer items-center gap-1.5 rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-orange-500 hover:text-orange-400 focus-within:ring-2 focus-within:ring-orange-500/50"
-                        >
-                            <Icon name="upload" class="h-4 w-4" />
-                            Cargar .md
-                            <input type="file" accept=".md,.markdown,text/markdown" data-feedback-file data-testid="feedback-file" class="sr-only" />
-                        </label>
-                    </div>
                 </div>
                 <div class="space-y-1.5">
                     <div class="flex items-baseline justify-between">
@@ -220,8 +202,6 @@ const field =
 </li>
 
 <script>
-    import { isMarkdownFile, proposalFromMarkdown } from '../lib/feedback-markdown';
-
     interface FeedbackResponse {
         issueUrl?: string;
         issueNumber?: number;
@@ -358,52 +338,6 @@ const field =
                 description?.focus();
             }),
         );
-
-        /** Fills title and description from a dropped or picked markdown file (e.g. a to-spec spec.md). */
-        const loadMarkdown = async (file: File | undefined): Promise<void> => {
-            if (!file) return;
-            if (!isMarkdownFile(file.name, file.type)) {
-                showError('Solo se pueden cargar ficheros .md.');
-                return;
-            }
-            const { title, description } = proposalFromMarkdown(await file.text());
-            const titleField = input('title');
-            const descriptionField = input('description');
-            if (titleField && title) titleField.value = title.slice(0, titleField.maxLength);
-            if (descriptionField) descriptionField.value = description;
-            errorEl.classList.add('hidden');
-            renderPreview();
-            play(preview, 'animate-pop');
-            if (descriptionField && description.length > descriptionField.maxLength) {
-                showError(`La spec tiene ${description.length} caracteres y el máximo es ${descriptionField.maxLength}. Recórtala antes de enviarla.`);
-                descriptionField.focus();
-                return;
-            }
-            (titleField && !titleField.value ? titleField : descriptionField)?.focus();
-        };
-
-        const fileInput = root.querySelector<HTMLInputElement>('[data-feedback-file]');
-        fileInput?.addEventListener('change', async () => {
-            await loadMarkdown(fileInput.files?.[0]);
-            fileInput.value = '';
-        });
-
-        const hasFiles = (event: DragEvent): boolean => Boolean(event.dataTransfer?.types.includes('Files'));
-        compose.addEventListener('dragover', (event) => {
-            if (!hasFiles(event)) return;
-            event.preventDefault();
-            if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
-            compose.dataset.dragging = 'true';
-        });
-        compose.addEventListener('dragleave', (event) => {
-            if (!compose.contains(event.relatedTarget as Node | null)) delete compose.dataset.dragging;
-        });
-        compose.addEventListener('drop', (event) => {
-            if (!hasFiles(event)) return;
-            event.preventDefault();
-            delete compose.dataset.dragging;
-            void loadMarkdown(event.dataTransfer?.files[0]);
-        });
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
