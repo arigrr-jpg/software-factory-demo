@@ -94,7 +94,7 @@ describe('vocabulary', () => {
     });
 
     it.each([
-        ['closed', ['agent:in-progress'], 'Hecho'],
+        ['closed', ['agent:in-progress'], 'Done'],
         ['open', ['agent:triage', 'agent:in-progress'], 'Agente trabajando'],
         ['open', ['needs-a-human'], 'Necesita una persona'],
         ['open', ['spec:36'], 'Sin triaje'],
@@ -282,7 +282,7 @@ describe('computeMetrics', () => {
             run({ id: 5, path: 'copilot-setup-steps.yml', title: 'e' }),
         ];
         const metrics = computeMetrics(issues, runs);
-        expect(metrics.tickets).toEqual({ open: 1, closed: 2, byStage: [{ stage: 'Hecho', count: 2 }, { stage: 'Necesita una persona', count: 1 }] });
+        expect(metrics.tickets).toEqual({ open: 1, closed: 2, byStage: [{ stage: 'Done', count: 2 }, { stage: 'Necesita una persona', count: 1 }] });
         expect(metrics.leadTime).toEqual({ medianMs: 2 * 3_600_000, count: 2 });
         expect(metrics.agents).toEqual([
             { agent: 'Triaje', total: 2, success: 1, failure: 1, running: 0, medianDurationMs: 110_000, totalDurationMs: 220_000 },

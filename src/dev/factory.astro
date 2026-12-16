@@ -156,9 +156,13 @@ const outcome = {
         human: 'bg-teal-500/40 ring-1 ring-inset ring-teal-500',
     };
     const stroke = { success: 'stroke-[#0E8A16]', failure: 'stroke-[#B60205]', running: 'stroke-orange-500', other: 'stroke-slate-500' };
-    /** Done is green, waiting on a person red, the agents' own stages orange; the rest grey. */
+    /** The stages no label sets get a colour of their own, as if they were labels: GitHub's purple for a closed ticket. */
+    const UNLABELLED_STAGE_COLOR: Record<string, string> = { Done: '8250DF', 'Sin triaje': 'BF3989' };
+    /** Done is purple, waiting on a person red, the agents' own stages orange, the triage blue; the rest grey. */
     const stageFill: Record<string, string> = {
-        Hecho: fill.success,
+        Done: 'bg-[#8250DF]/40 ring-1 ring-inset ring-[#8250DF]',
+        'Sin triaje': 'bg-[#BF3989]/40 ring-1 ring-inset ring-[#BF3989]',
+        Triaje: 'bg-[#1D76DB]/40 ring-1 ring-inset ring-[#1D76DB]',
         'Necesita una persona': fill.failure,
         Bloqueado: fill.failure,
         'Agente trabajando': fill.running,
@@ -473,9 +477,17 @@ const outcome = {
         return code;
     }
 
-    /** A ticket's stage: the label that sets it, as on GitHub and the board; plain text when no label does (Hecho, Sin triaje). */
+    /** A ticket's stage: the label that sets it, as on GitHub and the board; its own colour when no label does (Done, Sin triaje). */
     function stageChip(issue: IssueSummary): HTMLElement {
-        if (!issue.stageLabel) return el('span', neutralChip, issue.stage);
+        if (!issue.stageLabel) {
+            const color = UNLABELLED_STAGE_COLOR[issue.stage];
+            const span = el('span', color ? chip : neutralChip, issue.stage);
+            if (color) {
+                span.style.borderColor = `#${color}`;
+                span.style.backgroundColor = `#${color}66`;
+            }
+            return span;
+        }
         const code = labelChip(issue.stageLabel.name, issue.stageLabel.color);
         code.title = issue.stage;
         return code;

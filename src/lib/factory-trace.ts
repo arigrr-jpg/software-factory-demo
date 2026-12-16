@@ -223,7 +223,7 @@ const STAGE_BY_LABEL: [string, string][] = [
 ];
 
 export function stageFor(state: string, labels: string[]): string {
-    if (state === 'closed') return 'Hecho';
+    if (state === 'closed') return 'Done';
     return STAGE_BY_LABEL.find(([label]) => labels.includes(label))?.[1] ?? 'Sin triaje';
 }
 

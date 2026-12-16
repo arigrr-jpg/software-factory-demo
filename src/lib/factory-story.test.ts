@@ -15,7 +15,7 @@ function issue(overrides: Partial<IssueSummary> = {}): IssueSummary {
         closedAt: '2026-12-11T14:22:10Z',
         stateReason: 'completed',
         labels: [],
-        stage: 'Hecho',
+        stage: 'Done',
         stageLabel: null,
         ...overrides,
     };
