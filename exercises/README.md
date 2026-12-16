@@ -17,10 +17,8 @@ Los tickets están escritos como los escribiría el equipo de producto. Lo que e
 
 - **BKT-102**: pide al agente que escriba primero un test de regresión que falle, y que el arreglo sea el mínimo: sin tocar más ficheros que la función y su test.
 - **BKT-103**: la descripción deja abiertas varias decisiones (**Por decidir**). Cierra cada una en un plan con el agente `planner` antes de que se escriba código.
-- **BKT-104**: hazlo en un outer loop.
-  1. `npm run lint` lista los comentarios que quedan, con fichero y línea.
-  2. El agente toma un fichero y decide qué hace con cada comentario según la tabla del ticket.
-  3. Commit del fichero; el hook de pre-commit pasa `npm run check`.
-  4. Vuelve al paso 1. El loop termina con 0 errores de lint.
+- **BKT-104**: lánzalo en un outer loop con `/goal` y mide después lo que ha hecho.
+  1. **El loop**: «/goal implementa el ticket BKT-104 hasta que se cumplan todos sus criterios; ejecuta npm run lint y npm run check en app/ para comprobarlo». Tras cada vuelta se comprueba si se cumplen los criterios del ticket y, si no, el agente sigue.
+  2. **Medid**: `/workshop-compare` compara vuestra rama con el punto del que salió el loop: criterios, comentarios que quedan, adónde fue cada uno y qué información se perdió.
 
-  Para que el agente decida igual en cada vuelta, la tabla puede vivir en una skill además de en `CODING_STANDARDS.md`. Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el control humano o las dos?
+  Para comentar: el lint comprueba que no quedan comentarios, no que la información se conservó, y un agente llega a 0 errores borrándolo todo. ¿Quién revisa la lista de decisiones: la phase Review, una persona en el control humano o las dos?

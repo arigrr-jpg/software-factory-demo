@@ -2,7 +2,7 @@
 import { getCollection } from 'astro:content';
 import BoardLayout from '../layouts/BoardLayout.astro';
 import BrandMark from '../components/BrandMark.astro';
-import { BOARD_COLUMNS, splitRenderedTicket, ticketPrompt, ticketTitle } from '../lib/tickets';
+import { BOARD_COLUMNS, splitRenderedTicket, ticketPrompts, ticketTitle } from '../lib/tickets';
 
 const tickets = (await getCollection('tickets'))
     .map((entry) => {
@@ -11,7 +11,7 @@ const tickets = (await getCollection('tickets'))
             ...entry.data,
             title: ticketTitle(body, entry.data.id),
             ...splitRenderedTicket(entry.rendered?.html ?? ''),
-            prompt: ticketPrompt({ ...entry.data, body }),
+            prompts: ticketPrompts({ ...entry.data, body }),
         };
     })
     .sort((a, b) => a.id.localeCompare(b.id, 'es', { numeric: true }));
@@ -117,24 +117,29 @@ const duplicateChip = `${chip} border-[#cfd3d7] bg-[#cfd3d7]/25`;
                         <div class={prose} set:html={ticket.triage} />
                     </section>
                 )}
-                {ticket.prompt && (
-                    <>
-                        <section class="mt-6 border-t border-white/10 pt-4">
-                            <h3 class="font-semibold text-white">Prompt para el agente</h3>
-                            <pre class="mt-2 whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-mono text-sm text-white" data-testid={`prompt-${ticket.id}`}>{ticket.prompt}</pre>
-                        </section>
-                        <div class="mt-4 flex items-center gap-3">
-                            <button
-                                type="button"
-                                class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                                data-testid={`copy-${ticket.id}`}
-                                data-copy-prompt={ticket.prompt}
-                            >
-                                Copiar prompt
-                            </button>
-                            <span class="text-xs text-slate-300" role="status" data-copy-status></span>
-                        </div>
-                    </>
+                {ticket.prompts.length > 0 && (
+                    <section class="mt-6 border-t border-white/10 pt-4">
+                        <h3 class="font-semibold text-white">{ticket.prompts.length > 1 ? 'Prompts para el agente, cada uno en su sesión' : 'Prompt para el agente'}</h3>
+                        {ticket.prompts.map((prompt, index) => {
+                            const suffix = ticket.prompts.length > 1 ? `-${index + 1}` : '';
+                            return (
+                                <div class="mt-3">
+                                    <pre class="whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-mono text-sm text-white" data-testid={`prompt-${ticket.id}${suffix}`}>{prompt}</pre>
+                                    <div class="mt-2 flex items-center gap-3">
+                                        <button
+                                            type="button"
+                                            class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                            data-testid={`copy-${ticket.id}${suffix}`}
+                                            data-copy-prompt={prompt}
+                                        >
+                                            Copiar prompt
+                                        </button>
+                                        <span class="text-xs text-slate-300" role="status" data-copy-status></span>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </section>
                 )}
                 </div>
             </dialog>

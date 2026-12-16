@@ -141,6 +141,10 @@ export interface Delivery {
     open: number;
     /** Delivered out of the decided (delivered + discarded), 0–100; null with nothing decided. */
     yieldPercent: number | null;
+    /** Tickets, open or closed, that carry a `needs-a-human` or `agent:blocked` label. */
+    askedForPerson: number;
+    /** Out of every ticket read, 0–100; null with no tickets. */
+    askedForPersonPercent: number | null;
     /** Open tickets waiting on a person. */
     waitingOnPerson: number;
     /** Tickets delivered on each of the last seven days, today last. */
@@ -156,6 +160,8 @@ export function delivery(issues: IssueSummary[], now: number): Delivery {
     const discarded = issues.filter((issue) => issue.state === 'closed' && !isDelivered(issue)).length;
     const open = issues.filter((issue) => issue.state === 'open');
     const decided = delivered.length + discarded;
+    const asksForPerson = (issue: IssueSummary): boolean => issue.labels.some((label) => HUMAN_LABELS.has(label));
+    const askedForPerson = issues.filter(asksForPerson).length;
     const week = Array.from({ length: 7 }, (_, index) => {
         const day = new Date(now);
         day.setDate(day.getDate() - (6 - index));
@@ -166,7 +172,9 @@ export function delivery(issues: IssueSummary[], now: number): Delivery {
         discarded,
         open: open.length,
         yieldPercent: decided ? Math.round((delivered.length / decided) * 100) : null,
-        waitingOnPerson: open.filter((issue) => issue.labels.some((label) => HUMAN_LABELS.has(label))).length,
+        askedForPerson,
+        askedForPersonPercent: issues.length ? Math.round((askedForPerson / issues.length) * 100) : null,
+        waitingOnPerson: open.filter(asksForPerson).length,
         week,
     };
 }

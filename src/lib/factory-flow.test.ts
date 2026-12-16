@@ -86,17 +86,18 @@ describe('retriedRunIds', () => {
 });
 
 describe('delivery', () => {
-    it('reads the yield, who waits on a person and the last seven days', () => {
+    it('reads the yield, who asked for or waits on a person and the last seven days', () => {
         const issues = [
             issue({ number: 1, state: 'closed', stateReason: 'completed', closedAt: '2026-12-11T12:00:00Z' }),
             issue({ number: 2, state: 'closed', stateReason: 'completed', closedAt: '2026-12-09T12:00:00Z' }),
             issue({ number: 3, state: 'closed', stateReason: 'not_planned', closedAt: '2026-12-11T12:00:00Z' }),
             issue({ number: 4, labels: ['needs-a-human'] }),
             issue({ number: 5, labels: ['agent:implement'] }),
+            issue({ number: 6, state: 'closed', stateReason: 'completed', closedAt: '2026-12-11T13:00:00Z', labels: ['agent:blocked'] }),
         ];
         const result = delivery(issues, at('2026-12-11T15:00:00Z'));
-        expect(result).toMatchObject({ delivered: 2, discarded: 1, open: 2, yieldPercent: 67, waitingOnPerson: 1 });
-        expect(result.week.map((d) => d.count)).toEqual([0, 0, 0, 0, 1, 0, 1]);
-        expect(delivery([], 0).yieldPercent).toBeNull();
+        expect(result).toMatchObject({ delivered: 3, discarded: 1, open: 2, yieldPercent: 75, askedForPerson: 2, askedForPersonPercent: 33, waitingOnPerson: 1 });
+        expect(result.week.map((d) => d.count)).toEqual([0, 0, 0, 0, 1, 0, 2]);
+        expect(delivery([], 0)).toMatchObject({ yieldPercent: null, askedForPersonPercent: null });
     });
 });

@@ -36,6 +36,8 @@ Read `app/AGENTS.md` and `app/GLOSSARY.md` before triaging. The app lives in `ap
    - a survivor → `estado: todo` and `etiquetas: [<label>]`, where `easy-call` is `agent:implement`, `needs-a-human` is `needs-a-human` and `blocked` is `agent:blocked`.
    - a duplicate → `estado: done` and `duplicado_de: BKT-NNN`.
 
+   Set no other key. Never add a `prompt`: the board works out each ticket's prompt from its column and its open questions, and a `prompt` in the frontmatter would win over it for good.
+
    If you cannot finish a ticket, move it to `todo` with `agent:blocked` and say why.
 
 7. CLOSE THE TRIAGE TICKET. BKT-101 is the ticket that asks for this triage. When your run leaves no ticket in `backlog`, set its `estado` to `done`; it is never part of the batch.

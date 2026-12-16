@@ -62,6 +62,7 @@ const outcome = {
                     <dd class="mt-2 flex h-2 overflow-hidden rounded" aria-hidden="true" data-yield-bar></dd>
                 </div>
                 <div class={card}>
+                    {/* Of the latest tickets, open or closed, how many carry a needs-a-human or agent:blocked label now. */}
                     <dt class="text-xs text-slate-300">Piden una persona</dt>
                     <dd class="mt-1 text-2xl font-bold text-white" data-metric="human" data-testid="metric-human">–</dd>
                     <dd class="mt-1 text-xs text-slate-300" data-metric="human-detail" data-testid="metric-human-detail"></dd>
@@ -261,8 +262,8 @@ const outcome = {
                     return part;
                 }),
         );
-        set('human', result.open ? `${Math.round((result.waitingOnPerson / result.open) * 100)} %` : '–');
-        set('human-detail', `${result.waitingOnPerson} de ${plural(result.open, 'abierto espera', 'abiertos esperan')} a una persona`);
+        set('human', result.askedForPersonPercent === null ? '–' : `${result.askedForPersonPercent} %`);
+        set('human-detail', `${result.askedForPerson} de ${plural(overview.issues.length, 'ticket', 'tickets')} · ${result.waitingOnPerson} ${result.waitingOnPerson === 1 ? 'espera' : 'esperan'} ahora`);
         set('lead', metrics.leadTime.medianMs === null ? '–' : formatDuration(metrics.leadTime.medianMs));
         set('lead-detail', `de ${plural(metrics.leadTime.count, 'ticket cerrado', 'tickets cerrados')}`);
         const prs = metrics.pullRequests;
