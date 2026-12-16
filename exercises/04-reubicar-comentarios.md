@@ -28,8 +28,13 @@ Las rutas son relativas a la carpeta de la app, la que tiene `package.json`.
 
 `AGENTS.md` no es destino: se carga en cada sesión y solo debe apuntar a dónde están las cosas. Si `CODING_STANDARDS.md` o `docs/adr/` no existen, se crean.
 
+**Cómo se usa cada destino**
+- **Issue**: un ticket nuevo en `exercises/` (`../exercises/` desde la app) con `estado: backlog`, `tipo: chore` y el siguiente `id` libre (BKT-107, BKT-108…), con el apaño o lo pendiente explicado en el cuerpo. El commit lo nombra: *movido → BKT-107*.
+- **ADR**: cuando el comentario explica por qué se hace algo de una forma y no de otra, o nombra una alternativa que se descartó. Uno por decisión, en `docs/adr/NNNN-<slug>.md` numerado desde `0001`, con tres apartados: contexto, decisión y alternativas descartadas. Lo escribe quien hace el cambio y lo valida la revisión del pull request, como el resto del cambio.
+- **Directivas**: solo se permiten `eslint-disable`, `eslint-disable-next-line`, `eslint-enable`, `@ts-expect-error`, referencias `///` y shebangs. Cualquier otra se trata como comentario: `@ts-ignore` se cambia por `@ts-expect-error`, y `@ts-nocheck`, `prettier-ignore` (el proyecto no usa Prettier) o `c8 ignore` se quitan.
+
 **Criterios**
-- Una regla de ESLint local en `eslint.config.js` prohíbe los comentarios en `.ts`, `.astro` y `.mjs`, también los JSDoc (`/** */`), salvo directivas: `eslint-disable`, `@ts-expect-error`, referencias `///` y shebangs.
+- Una regla de ESLint local en `eslint.config.js` prohíbe los comentarios en `.ts`, `.astro` y `.mjs`, también los JSDoc (`/** */`), salvo las directivas de la lista de arriba.
 - La regla corre en `npm run lint`, así que `npm run check` falla si vuelve un comentario.
 - La tabla de arriba queda en `CODING_STANDARDS.md`.
 - Los mensajes de commit listan cada comentario como *borrado* o *movido → destino*.
