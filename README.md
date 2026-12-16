@@ -28,7 +28,7 @@ Repositorio del workshop sobre la evolución del desarrollo agéntico: de los pr
 
 Datos ficticios en `db/*.csv` (cuentas, movimientos, tarjetas). Importes en céntimos enteros.
 
-Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos, `/cards` tarjetas, `/investments` la cartera de inversiones (datos ficticios), `/resumen/[month]` el resumen mensual de cada mes con Movimientos (p. ej. `/resumen/2026-11`), `/about`, `/tablero`, el tablero de tickets, y `/factory-insights`, la traza de la software factory.
+Páginas: `/` posición global, `/accounts/[id]` detalle de cuenta y movimientos (con búsqueda por concepto), `/cards` tarjetas, `/investments` la cartera de inversiones (datos ficticios), `/resumen/[month]` el resumen mensual de cada mes con Movimientos (p. ej. `/resumen/2026-11`), `/about`, `/tablero`, el tablero de tickets, y `/factory-insights`, la traza de la software factory.
 
 ### Tablero de tickets
 
