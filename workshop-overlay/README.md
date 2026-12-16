@@ -69,7 +69,7 @@ Arranca la sesión con el agente `planner`: `claude --agent planner` en Claude C
 Ningún agente lanza a otro; cada paso lo pides tú:
 
 - `implementer`: construye la spec o el ticket en una rama con tests y commits. No hace push ni abre pull request.
-- `reviewer`, cuando quieras la revisión: revisa los commits de la rama, corrige lo que nadie tiene que decidir y te responde en el chat solo con las decisiones.
+- `reviewer`, cuando quieras la revisión: revisa los commits de la rama, corrige lo que nadie tiene que decidir y te responde en el chat solo con las decisiones. Además te abre en el navegador el informe de la revisión (`.scratch/revision-<id>.html`), con el veredicto, las capturas de antes y después y lo que te toca decidir.
 
 ## Tickets y tablero
 

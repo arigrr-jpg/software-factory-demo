@@ -26,7 +26,7 @@ El flujo local son tres agentes en `.github/agents/` (enlazados desde `.claude/a
 
 - `planner` acuerda el plan con `to-plan` (`.github/skills/to-plan`): propuestas numeradas antes de tocar código. En un ticket con `### Preguntas abiertas`, solo hace esas preguntas, escribe las respuestas en `### Respuestas` y pone `etiquetas: [agent:implement]`, así que el tablero pasa a ofrecer el prompt del `implementer`. Responder `spec` cierra el plan: `planner` escribe la spec con `to-spec` (`.github/skills/to-spec`) en español en `.scratch/<feature>/spec.md` (ignorado por git), te da el prompt del `implementer` y para.
 - `implementer`, con una spec o un ticket, lo construye en una rama y hace commit con los checks en verde. No hace push ni abre pull request, y termina con el prompt del `reviewer`.
-- `reviewer`, cuando tú quieras la revisión, revisa con `code-review` (`.github/skills/code-review`) desde `git merge-base main HEAD`, corrige lo que nadie tiene que decidir y te responde en el chat solo con las decisiones. Sin revisión, el ticket se queda en `in-review`.
+- `reviewer`, cuando tú quieras la revisión, revisa con `code-review` (`.github/skills/code-review`) desde `git merge-base main HEAD`, corrige lo que nadie tiene que decidir y te responde en el chat solo con las decisiones. Al final, la skill `review-report` (`.github/skills/review-report`) escribe el veredicto como una página HTML en `.scratch/` y la abre en el navegador. Sin revisión, el ticket se queda en `in-review`.
 
 ## Tickets y tablero
 

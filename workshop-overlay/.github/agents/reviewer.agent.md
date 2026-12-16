@@ -37,3 +37,5 @@ Reply with:
 Take the after screenshot of the branch running in the browser and save it as `app/public/evidencia/<id>-despues.png` for a ticket, or `.scratch/<feature>/despues.png` for a spec. Show it in the verdict by its path.
 
 On a ticket, set its `estado` to `done` and commit it when no decision is left for the person; otherwise leave it `in-review`.
+
+Last, once the verdict is written and the ticket's `estado` committed, run the `review-report` skill: it turns the verdict into an HTML page and opens it in the browser. Reply with the verdict in the chat as above, and the report's path under it.
