@@ -65,7 +65,7 @@ const PERCENT = new Intl.NumberFormat('es-ES', {
     maximumFractionDigits: 1,
 });
 
-/** Format a share already in percent with exactly one decimal and no sign, e.g. 28.65 -> "28,7 %", 22 -> "22,0 %". */
+/** Format a value already in percent with exactly one decimal and no sign, e.g. 28.65 -> "28,7 %", 22 -> "22,0 %". */
 export function formatPercent(percent: number): string {
     return PERCENT.format(percent / 100);
 }
