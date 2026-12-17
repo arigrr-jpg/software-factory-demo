@@ -22,7 +22,7 @@ const features: Feature[] = [
   <div data-testid="about-section">
     <PageHero eyebrow="El proyecto" title="Acerca de BKT Bank" subtitle="Una banca online ficticia para el workshop de desarrollo agéntico." />
 
-    <section class="surface rounded-[2rem] p-8 sm:p-12">
+    <section class="surface rounded-box p-8 sm:p-12">
       <p class="max-w-2xl text-lg leading-relaxed text-slate-200">
         Esta aplicación no es un banco real: las cuentas, tarjetas y movimientos son datos de ejemplo.
         Sirve como base sobre la que practicar desarrollo asistido por agentes.
@@ -31,8 +31,8 @@ const features: Feature[] = [
 
     <ul class="mt-5 grid gap-5 md:grid-cols-3">
       {features.map((feature) => (
-        <li class="surface rounded-3xl p-6">
-          <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-500/10 text-orange-400"><Icon name={feature.icon} class="h-6 w-6" /></span>
+        <li class="surface rounded-box p-6">
+          <span class="flex h-11 w-11 items-center justify-center rounded-box bg-orange-500/10 text-orange-400"><Icon name={feature.icon} class="h-6 w-6" /></span>
           <h2 class="mt-4 text-base font-semibold text-white">{feature.title}</h2>
           <p class="mt-1 text-sm text-slate-300">{feature.text}</p>
         </li>

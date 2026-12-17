@@ -9,7 +9,7 @@ import BoardLayout from '../layouts/BoardLayout.astro';
 import BrandMark from '../components/BrandMark.astro';
 
 const endpoint = import.meta.env.DEV ? '/__factory' : '/api/factory';
-const card = 'surface rounded-2xl p-4';
+const card = 'surface rounded-box p-4';
 // The status chips' look: the colour at 40 % with a solid edge. Mirrored in the script below.
 const outcome = {
     success: 'bg-[#0E8A16]/40 ring-1 ring-inset ring-[#0E8A16]',
@@ -33,7 +33,7 @@ const outcome = {
         </header>
 
         {/* The deployed function asks for the workshop code (the same one as "Proponer cambio"); astro dev never does. */}
-        <form class="surface mb-6 hidden rounded-2xl p-4" data-code-form data-testid="factory-code-form">
+        <form class="surface mb-6 hidden rounded-box p-4" data-code-form data-testid="factory-code-form">
             <label for="factory-code" class="block text-sm font-semibold text-white">Código del workshop</label>
             <p class="mt-1 text-xs text-slate-300">El mismo que usas en «Proponer cambio». Se guarda en este navegador.</p>
             <div class="mt-3 flex flex-wrap gap-2">
@@ -43,10 +43,10 @@ const outcome = {
                     type="password"
                     autocomplete="off"
                     required
-                    class="w-56 rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
+                    class="w-56 rounded-control border border-white/20 bg-transparent px-3 py-2 text-white hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25"
                     data-testid="factory-code"
                 />
-                <button type="submit" class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="factory-code-submit">Entrar</button>
+                <button type="submit" class="rounded-control bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500" data-testid="factory-code-submit">Entrar</button>
             </div>
             <p class="mt-2 text-sm text-white" role="alert" data-code-error data-testid="factory-code-error"></p>
         </form>
@@ -101,11 +101,11 @@ const outcome = {
                 <h3 class="mt-4 mb-2 text-xs font-semibold uppercase tracking-wide text-slate-300">CI</h3>
                 <ul class="grid gap-3 sm:grid-cols-2" data-ci-body data-testid="metric-ci"></ul>
                 <div class="mt-3 grid gap-3 lg:grid-cols-2">
-                    <section aria-labelledby="factory-durations-title" class="rounded-xl border border-white/10 p-3">
+                    <section aria-labelledby="factory-durations-title" class="rounded-box border border-white/10 p-3">
                         <h3 id="factory-durations-title" class="mb-2 text-sm font-semibold text-white">Duración mediana por agente</h3>
                         <ul class="flex flex-wrap items-start" data-durations data-testid="metric-durations"></ul>
                     </section>
-                    <section aria-labelledby="factory-stages-title" class="rounded-xl border border-white/10 p-3">
+                    <section aria-labelledby="factory-stages-title" class="rounded-box border border-white/10 p-3">
                         <h3 id="factory-stages-title" class="mb-2 text-sm font-semibold text-white">Tickets por etapa</h3>
                         <ul class="space-y-1.5" data-stages data-testid="metric-stages"></ul>
                     </section>
@@ -336,7 +336,7 @@ const outcome = {
     function agentCard(agent: AgentMetrics): HTMLLIElement {
         const other = Math.max(0, agent.total - agent.success - agent.failure - agent.running);
         const percent = agent.total ? Math.round((agent.success / agent.total) * 100) : 0;
-        const card = el('li', 'flex flex-col items-center rounded-xl border border-white/10 p-3 text-center');
+        const card = el('li', 'flex flex-col items-center rounded-box border border-white/10 p-3 text-center');
         card.dataset.testid = `metric-agent-${agent.agent}`;
 
         const line = el('span', 'text-xs text-slate-300');
@@ -358,7 +358,7 @@ const outcome = {
     function ciCard(agent: AgentMetrics): HTMLLIElement {
         const other = Math.max(0, agent.total - agent.success - agent.failure - agent.running);
         const percent = agent.total ? Math.round((agent.success / agent.total) * 100) : 0;
-        const card = el('li', 'flex items-center gap-3 rounded-xl border border-white/10 p-3');
+        const card = el('li', 'flex items-center gap-3 rounded-box border border-white/10 p-3');
         card.dataset.testid = `metric-ci-${agent.agent}`;
         const svg = ring(agent, other, percent);
         svg.setAttribute('class', 'h-14 w-14 shrink-0');
@@ -424,7 +424,7 @@ const outcome = {
         nested.append(...group.tickets.map(issueItem));
         // Folded by default: only the spec shows. It opens by hand, or when the trace open is one of its tickets.
         const spec = group.spec ?? 0;
-        const toggle = el('button', 'mt-1 ml-3 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-orange-400 hover:text-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-500');
+        const toggle = el('button', 'mt-1 ml-3 inline-flex items-center gap-1 rounded-control px-2 py-1 text-xs font-semibold text-orange-400 hover:text-orange-300 focus:outline-none focus:ring-2 focus:ring-orange-500');
         toggle.type = 'button';
         toggle.dataset.testid = `factory-spec-${spec}-toggle`;
         toggle.setAttribute('aria-controls', nested.id);
@@ -450,7 +450,7 @@ const outcome = {
 
     /** `progress` marks a spec: a chip with how many of its tickets are done. */
     function issueButton(issue: IssueSummary, progress?: string): HTMLButtonElement {
-        const button = el('button', 'w-full rounded-xl border border-white/10 p-3 text-left hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500');
+        const button = el('button', 'w-full rounded-box border border-white/10 p-3 text-left hover:border-orange-500 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500');
         button.type = 'button';
         button.dataset.testid = `factory-issue-${issue.number}`;
         button.setAttribute('aria-current', String(issue.number === selected));
@@ -494,7 +494,7 @@ const outcome = {
     }
 
     function jobBlock(job: TraceJob): HTMLLIElement {
-        const li = el('li', 'rounded-xl border border-white/10 p-3');
+        const li = el('li', 'rounded-box border border-white/10 p-3');
         const details = el('details');
         const summary = el('summary', 'flex cursor-pointer flex-wrap items-center gap-2 text-sm text-white');
         summary.append(el('span', 'font-medium', job.name), runChip(job), el('span', 'text-xs text-slate-300', job.durationMs === null ? '' : formatDuration(job.durationMs)));
@@ -512,10 +512,10 @@ const outcome = {
         });
 
         const actions = el('div', 'mt-2 flex flex-wrap items-center gap-3 text-xs');
-        const logButton = el('button', 'rounded-xl border border-white/20 px-3 py-1 text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500', 'Ver log');
+        const logButton = el('button', 'rounded-control border border-white/20 px-3 py-1 text-white hover:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500', 'Ver log');
         logButton.type = 'button';
         logButton.dataset.testid = `job-log-${job.id}`;
-        const output = el('pre', 'mt-2 hidden max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-mono text-xs text-white');
+        const output = el('pre', 'mt-2 hidden max-h-96 overflow-auto whitespace-pre-wrap rounded-box bg-black/30 p-3 font-mono text-xs text-white');
         output.dataset.testid = `job-log-output-${job.id}`;
         output.tabIndex = 0;
         output.setAttribute('aria-label', `Log de ${job.name}`);
@@ -584,7 +584,7 @@ const outcome = {
 
     /** A card under a step (a decision or a comment): an uppercase caption, then its text. */
     function card(className: string, caption: string, at: string | null, children: Node[], url?: string): HTMLDivElement {
-        const box = el('div', `rounded-2xl border px-5 py-3.5 ${className}`);
+        const box = el('div', `rounded-box border px-5 py-3.5 ${className}`);
         const head = el('p', 'mb-1 flex flex-wrap items-baseline gap-x-2 text-[11px] font-semibold uppercase tracking-wide text-slate-300', caption);
         if (at) head.append(timeEl(at, 'font-normal normal-case tracking-normal'));
         box.append(head, ...children);
@@ -615,7 +615,7 @@ const outcome = {
                 sub.append(el('span', ACTOR[actor].text, item.kind === 'gate' ? 'Persona' : item.who));
                 body.append(head, sub);
                 if (item.kind === 'gate') {
-                    const gate = el('div', 'mt-3 rounded-2xl border border-teal-500 bg-teal-500/10 px-5 py-4');
+                    const gate = el('div', 'mt-3 rounded-box border border-teal-500 bg-teal-500/10 px-5 py-4');
                     gate.dataset.testid = 'trace-gate';
                     const p = el('p', 'mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-white', item.text);
                     if (item.label) p.append(labelChip(item.label.name, item.label.color), 'para que siga.');
@@ -711,7 +711,7 @@ const outcome = {
         const stats = el('dl', 'mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4');
         stats.dataset.testid = 'trace-summary';
         const stat = (label: string, value: string): void => {
-            const box = el('div', 'rounded-xl border border-white/10 p-3');
+            const box = el('div', 'rounded-box border border-white/10 p-3');
             box.append(el('dt', 'text-xs text-slate-300', label), el('dd', 'mt-1 font-semibold text-white', value));
             stats.append(box);
         };
@@ -725,7 +725,7 @@ const outcome = {
         const efficiency = flowEfficiency(flow);
         const pctOf = (ms: number): number => Math.round((ms / efficiency.leadMs) * 100);
         const extra = el('div', 'mt-3 grid gap-3 lg:grid-cols-[3fr_2fr]');
-        const effBox = el('div', 'rounded-xl border border-white/10 p-3');
+        const effBox = el('div', 'rounded-box border border-white/10 p-3');
         effBox.dataset.testid = 'trace-efficiency';
         // The bar follows time: each stretch of the lead time painted by who had the ticket.
         const bar = el('div', 'mt-2 flex h-4 overflow-hidden rounded');
@@ -751,7 +751,7 @@ const outcome = {
 
         const retries = trace.runs.filter((run) => retriedRunIds(trace).has(run.id));
         const small = (title: string, value: string, note: string): HTMLDivElement => {
-            const box = el('div', 'rounded-xl border border-white/10 p-3');
+            const box = el('div', 'rounded-box border border-white/10 p-3');
             const body = el('p', 'mt-1 font-semibold text-white', `${value} `);
             body.append(el('span', 'text-xs font-normal text-slate-300', note));
             box.append(el('p', 'text-xs text-slate-300', title), body);

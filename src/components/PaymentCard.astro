@@ -18,7 +18,7 @@ const face = blocked ? 'on-dark bg-[#5f6a83] text-white' : credit ? 'on-dark bg-
 <article class="group" data-testid={`payment-card-${card.id}`}>
   <div
     class:list={[
-      'relative aspect-[1.586/1] overflow-hidden rounded-3xl p-6 shadow-sm',
+      'relative aspect-[1.586/1] overflow-hidden rounded-box p-6 shadow-sm',
       face,
     ]}
   >
@@ -41,7 +41,7 @@ const face = blocked ? 'on-dark bg-[#5f6a83] text-white' : credit ? 'on-dark bg-
     </div>
   </div>
 
-  <div class="surface mt-3 flex items-center justify-between rounded-2xl px-4 py-3 text-sm">
+  <div class="surface mt-3 flex items-center justify-between rounded-box px-4 py-3 text-sm">
     <div class="min-w-0">
       <p class="truncate font-medium text-white">{card.label}</p>
       <p class="truncate text-xs text-slate-400">{card.accountName} · vence {formatDate(`${expYear}-${expMonth}-01`).slice(3)}</p>

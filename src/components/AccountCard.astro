@@ -14,13 +14,13 @@ const savings = account.type === 'Ahorro';
 
 <a
   href={`/accounts/${account.id}`}
-  class="surface group relative flex flex-col overflow-hidden rounded-3xl p-5 transition hover:border-orange-500"
+  class="surface group relative flex flex-col overflow-hidden rounded-box p-5 transition hover:border-orange-500"
   data-testid={`account-card-${account.id}`}
 >
   <div class="flex items-start justify-between">
     <span
       class:list={[
-        'flex h-11 w-11 items-center justify-center rounded-2xl',
+        'flex h-11 w-11 items-center justify-center rounded-box',
         savings ? 'bg-teal-500/10 text-teal-300' : 'bg-orange-500/10 text-orange-400',
       ]}
     >
