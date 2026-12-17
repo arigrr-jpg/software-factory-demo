@@ -3,10 +3,12 @@ import { compactIban, formatDate, formatDayMonth, formatIban, formatMoney, forma
 
 describe('formatIban', () => {
     it.each([
-        ['ES0001820000000000000001', 'ES00 018 200 000 000 000 000 01'],
-        ['DE00123456789', 'DE00 123 456 789'],
+        ['ES0001820000000000000001', 'ES00 0182 0000 0000 0000 0001'],
+        ['DE00123456789', 'DE00 1234 5678 9'],
         ['ES00', 'ES00'],
-    ])('keeps the prefix of %s together, then groups in blocks of three', (iban, expected) => {
+        ['ES0', 'ES0'],
+        ['GB00123456789012345678901234', 'GB00 1234 5678 9012 3456 7890 1234'],
+    ])('groups %s in blocks of four from the first character', (iban, expected) => {
         expect(formatIban(iban)).toBe(expected);
     });
 
