@@ -4,14 +4,16 @@ import Amount from '../components/Amount.astro';
 import PageHero from '../components/PageHero.astro';
 import EmptyState from '../components/EmptyState.astro';
 import Icon from '../components/Icon.astro';
+import PortfolioWeightChart from '../components/PortfolioWeightChart.astro';
 import { getDatabase } from '../lib/db';
-import { getAllHoldings, summarizePortfolio } from '../lib/investments';
+import { getAllHoldings, portfolioWeights, summarizePortfolio } from '../lib/investments';
 import { formatMoney, formatPercentChange } from '../lib/money';
 
 export const prerender = true;
 
 const holdings = await getAllHoldings(getDatabase());
 const summary = summarizePortfolio(holdings);
+const weights = portfolioWeights(holdings);
 ---
 
 <Layout title="BKT Bank - Inversiones">
@@ -48,6 +50,8 @@ const summary = summarizePortfolio(holdings);
         </div>
       </dl>
 
+      <PortfolioWeightChart weights={weights} />
+
       <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Posiciones</h2>
       <div class="surface overflow-x-auto rounded-[2rem]">
         <table class="w-full min-w-[44rem] text-left text-sm" data-testid="holdings-table">
@@ -67,7 +71,7 @@ const summary = summarizePortfolio(holdings);
             {holdings.map((holding) => (
               <tr class="transition hover:bg-white/[0.04]" data-testid={`holding-${holding.symbol}`}>
                 <td class="px-5 py-3.5">
-                  <span class="font-medium text-white">{holding.name}</span>
+                  <a href={`/investments/${holding.symbol}`} class="font-medium text-white hover:text-orange-300" data-testid={`holding-link-${holding.symbol}`}>{holding.name}</a>
                   <span class="block text-xs text-slate-400">{holding.symbol}</span>
                 </td>
                 <td class="px-5 py-3.5">

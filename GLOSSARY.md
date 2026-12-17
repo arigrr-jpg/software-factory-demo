@@ -45,3 +45,7 @@ _Avoid_: position, asset, stock
 **Portfolio** (Cartera, shown under Inversiones):
 All of the customer's holdings: their market value (units × price), what was invested (units × average cost) and the gain between them, on `/investments`.
 _Avoid_: trading, investments as a data name
+
+**Portfolio weight** (Peso en la cartera):
+A holding's market value as a percent of the whole portfolio's market value, for display only; money stays in cents.
+_Avoid_: share, allocation

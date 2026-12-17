@@ -1,0 +1,76 @@
+---
+import type { GetStaticPaths } from 'astro';
+import Layout from '../../layouts/Layout.astro';
+import Amount from '../../components/Amount.astro';
+import Icon from '../../components/Icon.astro';
+import { getDatabase } from '../../lib/db';
+import { getAllHoldings, portfolioWeights } from '../../lib/investments';
+import { formatPercent, formatPercentChange } from '../../lib/money';
+
+export const prerender = true;
+
+export const getStaticPaths = (async () => {
+  const holdings = await getAllHoldings(getDatabase());
+  return holdings.map((holding) => ({ params: { symbol: holding.symbol } }));
+}) satisfies GetStaticPaths;
+
+const { symbol } = Astro.params;
+const holdings = await getAllHoldings(getDatabase());
+const holding = holdings.find((h) => h.symbol === symbol);
+const weight = portfolioWeights(holdings).find((w) => w.symbol === symbol);
+if (!holding || !weight) {
+  return Astro.redirect('/404');
+}
+---
+
+<Layout title={`BKT Bank - ${holding.name}`}>
+  <div data-testid="holding-detail">
+    <a
+      href="/investments"
+      class="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-sm font-medium text-slate-200 transition hover:border-orange-500 hover:text-white"
+      data-testid="holding-detail-back"
+    >
+      <Icon name="back" class="h-4 w-4" /> Volver a inversiones
+    </a>
+
+    <section class="surface relative mt-6 rounded-[2rem] p-6 sm:p-8">
+      <span class="inline-flex rounded-full bg-slate-500/10 px-2.5 py-1 text-xs font-medium text-slate-300">{holding.type}</span>
+      <h1 class="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl">{holding.name}</h1>
+      <p class="mt-1 font-mono text-sm text-slate-400">{holding.symbol}</p>
+    </section>
+
+    <dl class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Títulos</dt>
+        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="holding-detail-units">{holding.units}</dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Precio medio</dt>
+        <dd class="mt-2 text-2xl" data-testid="holding-detail-average-cost"><Amount cents={holding.averageCostCents} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Cotización</dt>
+        <dd class="mt-2 text-2xl" data-testid="holding-detail-price"><Amount cents={holding.priceCents} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Valor de mercado</dt>
+        <dd class="mt-2 text-2xl" data-testid="holding-detail-value"><Amount cents={holding.marketValueCents} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Invertido</dt>
+        <dd class="mt-2 text-2xl" data-testid="holding-detail-cost"><Amount cents={holding.costCents} /></dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Rentabilidad</dt>
+        <dd class="mt-2 text-2xl" data-testid="holding-detail-gain">
+          <Amount cents={holding.gainCents} signed />
+          <span class="ml-1 text-base text-slate-300 tabular-nums">({formatPercentChange(holding.gainPercent)})</span>
+        </dd>
+      </div>
+      <div class="surface rounded-3xl p-5">
+        <dt class="text-sm text-slate-300">Peso en la cartera</dt>
+        <dd class="mt-2 text-2xl font-semibold tabular-nums text-white" data-testid="holding-detail-weight">{formatPercent(weight.weightPercent)}</dd>
+      </div>
+    </dl>
+  </div>
+</Layout>
