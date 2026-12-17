@@ -7,6 +7,17 @@ export interface Holding extends HoldingRow {
     marketValueCents: number;
     costCents: number;
     gainCents: number;
+    /** The gain as a percent of the cost, for display only; money stays in cents. 0 when nothing was invested. */
+    gainPercent: number;
+}
+
+/** A holding's weight in the portfolio: its market value as a percent of the whole portfolio's. */
+export interface HoldingWeight {
+    symbol: string;
+    name: string;
+    marketValueCents: number;
+    /** Unrounded, for display only. 0 for every holding when the portfolio is worth nothing. */
+    weightPercent: number;
 }
 
 /** The whole portfolio's market value, cost and gain in cents, and the gain as a percent of the cost. */
@@ -22,7 +33,8 @@ export interface PortfolioSummary {
 export function valueHolding(row: HoldingRow): Holding {
     const marketValueCents = row.units * row.priceCents;
     const costCents = row.units * row.averageCostCents;
-    return { ...row, marketValueCents, costCents, gainCents: marketValueCents - costCents };
+    const gainCents = marketValueCents - costCents;
+    return { ...row, marketValueCents, costCents, gainCents, gainPercent: costCents === 0 ? 0 : (gainCents * 100) / costCents };
 }
 
 /** Every holding in the portfolio, valued, ordered by name then id. */
@@ -42,4 +54,17 @@ export function summarizePortfolio(list: Holding[]): PortfolioSummary {
         gainCents,
         gainPercent: costCents === 0 ? 0 : (gainCents * 100) / costCents,
     };
+}
+
+/** Each holding's weight in the portfolio, by market value (largest first), ties broken by symbol. */
+export function portfolioWeights(list: Holding[]): HoldingWeight[] {
+    const totalCents = list.reduce((sum, h) => sum + h.marketValueCents, 0);
+    return list
+        .map((h) => ({
+            symbol: h.symbol,
+            name: h.name,
+            marketValueCents: h.marketValueCents,
+            weightPercent: totalCents === 0 ? 0 : (h.marketValueCents * 100) / totalCents,
+        }))
+        .sort((a, b) => b.marketValueCents - a.marketValueCents || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
 }

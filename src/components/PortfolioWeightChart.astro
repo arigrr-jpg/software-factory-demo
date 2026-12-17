@@ -1,0 +1,39 @@
+---
+import type { HoldingWeight } from '../lib/investments';
+import { formatMoney, formatPercent } from '../lib/money';
+
+interface Props {
+  weights: HoldingWeight[];
+}
+
+const { weights } = Astro.props;
+---
+
+<section data-testid="portfolio-weights">
+  <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Distribución de la cartera</h2>
+  <div class="surface rounded-[2rem] p-3">
+    <ul class="space-y-1">
+      {weights.map((weight) => (
+        <li>
+          <a
+            href={`/investments/${weight.symbol}`}
+            class="block rounded-2xl px-3 py-3 transition hover:bg-white/[0.04]"
+            data-testid={`portfolio-weight-${weight.symbol}`}
+          >
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="min-w-0 truncate">
+                <span class="sr-only">Ver detalle de </span><span class="font-medium text-white">{weight.name}</span> <span class="text-xs text-slate-300">{weight.symbol}</span>
+              </span>
+              <span class="flex gap-3 whitespace-nowrap tabular-nums text-slate-300">
+                <span>{formatPercent(weight.weightPercent)}</span> <span>{formatMoney(weight.marketValueCents)}</span>
+              </span>
+            </div>
+            <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10" aria-hidden="true">
+              <div class="h-full rounded-full bg-orange-500" style={`width:${weight.weightPercent}%`}></div>
+            </div>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>

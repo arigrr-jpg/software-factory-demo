@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { compactIban, formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyChange, formatMoneyRounded, formatPercentChange, maskIban } from './money';
+import { compactIban, formatDate, formatDayMonth, formatIban, formatMoney, formatMoneyChange, formatMoneyRounded, formatPercent, formatPercentChange, maskIban } from './money';
 
 describe('formatIban', () => {
     it.each([
@@ -91,5 +91,15 @@ describe('formatPercentChange', () => {
         [100, '+100\u00a0%'],
     ])('formats a change of %d percent as %s', (percent, expected) => {
         expect(formatPercentChange(percent)).toBe(expected);
+    });
+});
+
+describe('formatPercent', () => {
+    it.each([
+        [28.65, '28,7\u00a0%'],
+        [22, '22,0\u00a0%'],
+        [0, '0,0\u00a0%'],
+    ])('formats %d percent with exactly one decimal as %s', (percent, expected) => {
+        expect(formatPercent(percent)).toBe(expected);
     });
 });

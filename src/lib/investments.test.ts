@@ -2,7 +2,12 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { createTestDatabase } from '../../db/test-helpers';
 import { holdings } from '../../db/schema';
 import type { Database } from './db';
-import { getAllHoldings, summarizePortfolio, valueHolding } from './investments';
+import type { HoldingRow } from '../../db/schema';
+import { getAllHoldings, portfolioWeights, summarizePortfolio, valueHolding } from './investments';
+
+function row(id: number, symbol: string, units: number, priceCents: number, averageCostCents: number = priceCents): HoldingRow {
+    return { id, symbol, name: `Name ${symbol}`, type: 'Acción', units, averageCostCents, priceCents };
+}
 
 describe('investments data layer', () => {
     let db: Database;
@@ -48,5 +53,41 @@ describe('summarizePortfolio', () => {
 
     it('is all zero for an empty portfolio', () => {
         expect(summarizePortfolio([])).toEqual({ marketValueCents: 0, costCents: 0, gainCents: 0, gainPercent: 0 });
+    });
+});
+
+describe('valueHolding', () => {
+    it('gives the gain as a percent of the cost', () => {
+        // Aceros del Cantábrico in the seed: 250 units bought at 6,40 €, now at 5,72 €.
+        expect(valueHolding(row(1, 'ACC', 250, 572, 640)).gainPercent).toBe(-10.625);
+    });
+
+    it('gives a 0 % gain when nothing was invested', () => {
+        expect(valueHolding(row(1, 'FREE', 10, 500, 0)).gainPercent).toBe(0);
+    });
+});
+
+describe('portfolioWeights', () => {
+    it('orders by market value, largest first, with unrounded weights', () => {
+        const list = [row(1, 'A', 1, 1000), row(2, 'B', 1, 3000), row(3, 'C', 1, 4000)].map(valueHolding);
+        expect(portfolioWeights(list)).toEqual([
+            { symbol: 'C', name: 'Name C', marketValueCents: 4000, weightPercent: 50 },
+            { symbol: 'B', name: 'Name B', marketValueCents: 3000, weightPercent: 37.5 },
+            { symbol: 'A', name: 'Name A', marketValueCents: 1000, weightPercent: 12.5 },
+        ]);
+    });
+
+    it('breaks ties by symbol, ascending', () => {
+        const list = [row(1, 'ZZ', 1, 1000), row(2, 'MM', 1, 2000), row(3, 'AA', 1, 1000)].map(valueHolding);
+        expect(portfolioWeights(list).map((w) => w.symbol)).toEqual(['MM', 'AA', 'ZZ']);
+    });
+
+    it('returns an empty list for an empty portfolio', () => {
+        expect(portfolioWeights([])).toEqual([]);
+    });
+
+    it('weighs every holding 0 when the portfolio is worth nothing', () => {
+        const list = [row(1, 'A', 0, 1000), row(2, 'B', 5, 0)].map(valueHolding);
+        expect(portfolioWeights(list).map((w) => w.weightPercent)).toEqual([0, 0]);
     });
 });
