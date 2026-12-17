@@ -33,7 +33,7 @@ const examples = [
     },
 ] as const;
 const field =
-    'w-full rounded-xl border border-white/20 bg-transparent px-3 py-2 text-white transition hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25';
+    'w-full rounded-control border border-white/20 bg-transparent px-3 py-2 text-white transition hover:border-white/40 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/25';
 ---
 
 <li data-feedback data-endpoint={endpoint}>
@@ -41,7 +41,7 @@ const field =
         type="button"
         data-feedback-open
         data-testid="nav-feedback"
-        class="group relative flex w-full flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-white lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm"
+        class="group relative flex w-full flex-col items-center gap-1 rounded-control px-3 py-2 text-xs font-medium text-slate-300 transition hover:bg-white/5 hover:text-white lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm"
     >
         <span class="relative">
             <Icon name="message" class="h-5 w-5 shrink-0 transition group-hover:animate-wiggle" />
@@ -57,10 +57,10 @@ const field =
         data-feedback-dialog
         data-testid="feedback-dialog"
         aria-labelledby="feedback-heading"
-        class="surface m-auto max-h-[92vh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto rounded-3xl p-0 text-white shadow-sm open:animate-rise backdrop:bg-black/50"
+        class="surface m-auto max-h-[92vh] w-[calc(100%-1.5rem)] max-w-3xl overflow-y-auto rounded-box p-0 text-white shadow-sm open:animate-rise backdrop:bg-black/50"
     >
         <header class="flex items-start gap-4 border-b border-white/10 px-6 pb-5 pt-6">
-            <span data-feedback-badge class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-500 text-ink-950">
+            <span data-feedback-badge class="flex h-12 w-12 shrink-0 items-center justify-center rounded-box bg-orange-500 text-ink-950">
                 <Icon name="sparkles" class="h-6 w-6" />
             </span>
             <div class="min-w-0 flex-1">
@@ -148,13 +148,13 @@ const field =
                         class={`max-h-[40vh] ${field}`}
                     ></textarea>
                 </div>
-                <p data-feedback-error role="alert" data-testid="feedback-error" class="hidden rounded-xl border border-rose-300/40 px-3 py-2 text-sm text-rose-300"></p>
+                <p data-feedback-error role="alert" data-testid="feedback-error" class="hidden rounded-box border border-rose-300/40 px-3 py-2 text-sm text-rose-300"></p>
                 <div class="flex justify-end gap-2 pt-1">
-                    <button type="button" data-feedback-cancel class="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Cancelar</button>
+                    <button type="button" data-feedback-cancel class="rounded-control border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Cancelar</button>
                     <button
                         type="submit"
                         data-testid="feedback-submit"
-                        class="group/submit inline-flex items-center gap-2 rounded-xl bg-orange-500 px-5 py-2 text-sm font-semibold text-ink-950 transition hover:-translate-y-0.5 hover:bg-orange-600 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
+                        class="group/submit inline-flex items-center gap-2 rounded-control bg-orange-500 px-5 py-2 text-sm font-semibold text-ink-950 transition hover:-translate-y-0.5 hover:bg-orange-600 active:translate-y-0 disabled:pointer-events-none disabled:opacity-60"
                     >
                         <svg data-feedback-spinner class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="3" opacity="0.25"></circle>
@@ -168,7 +168,7 @@ const field =
 
             <aside aria-label="Vista previa del issue" class="space-y-2">
                 <p class="text-xs font-semibold uppercase tracking-wide text-slate-400">Vista previa</p>
-                <div class="rounded-2xl border border-dashed border-white/20 p-4 transition" data-feedback-preview>
+                <div class="rounded-box border border-dashed border-white/20 p-4 transition" data-feedback-preview>
                     <p class="text-xs text-slate-400">Issue nuevo</p>
                     <p data-preview-title class="mt-1 break-words font-semibold text-slate-400">Tu título aparecerá aquí<span class="ml-0.5 inline-block h-4 w-0.5 animate-pulse bg-orange-500 align-middle" aria-hidden="true"></span></p>
                     <span class="mt-2 inline-flex items-center rounded-full border border-orange-500/40 px-2 py-0.5 text-xs font-medium text-orange-400">agent:triage</span>
@@ -194,8 +194,8 @@ const field =
                 <a data-feedback-trace data-testid="feedback-trace-link" class="font-semibold text-orange-400 underline hover:no-underline" href="/factory-insights">Sigue su traza en la software factory</a>
             </p>
             <div class="mt-6 flex justify-center gap-2">
-                <button type="button" data-feedback-again class="rounded-xl border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Proponer otra</button>
-                <button type="button" data-feedback-close class="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 transition hover:bg-orange-600">Cerrar</button>
+                <button type="button" data-feedback-again class="rounded-control border border-white/20 px-4 py-2 text-sm font-medium transition hover:border-orange-500">Proponer otra</button>
+                <button type="button" data-feedback-close class="rounded-control bg-orange-500 px-4 py-2 text-sm font-semibold text-ink-950 transition hover:bg-orange-600">Cerrar</button>
             </div>
         </div>
     </dialog>

@@ -56,7 +56,7 @@ const actions: QuickAction[] = [
 
   <div class="grid gap-5 lg:grid-cols-3">
     <section
-      class="surface relative overflow-hidden rounded-[2rem] p-6 sm:p-8 lg:col-span-2"
+      class="surface relative overflow-hidden rounded-box p-6 sm:p-8 lg:col-span-2"
       aria-labelledby="total-heading"
     >
       <div class="relative">
@@ -82,7 +82,7 @@ const actions: QuickAction[] = [
                 <a
                   href={action.href}
                   data-testid={action.testId}
-                  class="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:border-orange-500"
+                  class="flex items-center gap-2.5 rounded-control border border-white/10 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:border-orange-500"
                 >
                   <Icon name={action.icon} class="h-5 w-5 text-orange-300" />
                   {action.label}
@@ -94,7 +94,7 @@ const actions: QuickAction[] = [
       </div>
     </section>
 
-    <section class="surface flex flex-col justify-between rounded-[2rem] p-6 sm:p-8" aria-labelledby="flow-heading" data-testid="cash-flow">
+    <section class="surface flex flex-col justify-between rounded-box p-6 sm:p-8" aria-labelledby="flow-heading" data-testid="cash-flow">
       <div>
         <h2 id="flow-heading" class="text-sm font-semibold text-slate-300">Ingresos vs. gastos</h2>
         <dl class="mt-5 space-y-5">
@@ -138,7 +138,7 @@ const actions: QuickAction[] = [
   </section>
 
   <div class="mt-12 grid gap-5 lg:grid-cols-5">
-    <section id="gastos" class="surface min-w-0 scroll-mt-6 rounded-[2rem] p-6 sm:p-8 lg:col-span-2" aria-labelledby="spending-heading">
+    <section id="gastos" class="surface min-w-0 scroll-mt-6 rounded-box p-6 sm:p-8 lg:col-span-2" aria-labelledby="spending-heading">
       <h2 id="spending-heading" class="mb-6 text-xl font-semibold text-white">Gasto por categoría</h2>
       {spending.length === 0 ? (
         <p class="text-sm text-slate-300">Aún no hay gastos que analizar.</p>
@@ -147,7 +147,7 @@ const actions: QuickAction[] = [
       )}
     </section>
 
-    <section id="movimientos" class="surface min-w-0 scroll-mt-6 rounded-[2rem] p-6 sm:p-8 lg:col-span-3" aria-labelledby="recent-heading">
+    <section id="movimientos" class="surface min-w-0 scroll-mt-6 rounded-box p-6 sm:p-8 lg:col-span-3" aria-labelledby="recent-heading">
       <h2 id="recent-heading" class="mb-3 text-xl font-semibold text-white">Últimos movimientos</h2>
       {recent.length === 0 ? (
         <p class="text-sm text-slate-300">Aún no hay movimientos.</p>
