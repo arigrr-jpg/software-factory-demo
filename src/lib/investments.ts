@@ -61,6 +61,12 @@ export function summarizePortfolio(list: Holding[]): PortfolioSummary {
     };
 }
 
+/** Code-unit order, not locale order, so static builds stay reproducible. */
+function compareSymbols(a: string, b: string): number {
+    if (a === b) return 0;
+    return a < b ? -1 : 1;
+}
+
 /** Each holding's weight in the portfolio, by market value (largest first), ties broken by symbol. */
 export function portfolioWeights(list: Holding[]): HoldingWeight[] {
     const totalCents = list.reduce((sum, h) => sum + h.marketValueCents, 0);
@@ -71,5 +77,5 @@ export function portfolioWeights(list: Holding[]): HoldingWeight[] {
             marketValueCents: h.marketValueCents,
             weightPercent: percentOf(h.marketValueCents, totalCents),
         }))
-        .sort((a, b) => b.marketValueCents - a.marketValueCents || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
+        .sort((a, b) => b.marketValueCents - a.marketValueCents || compareSymbols(a.symbol, b.symbol));
 }
