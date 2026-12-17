@@ -22,21 +22,21 @@ const summary = summarizePortfolio(holdings);
   ) : (
     <div data-testid="investments">
       <dl class="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="portfolio-summary">
-        <div class="surface rounded-3xl p-5">
+        <div class="surface rounded-box p-5">
           <dt class="flex items-center gap-2 text-sm text-slate-300">
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-orange-500/10 text-orange-400"><Icon name="coins" class="h-4 w-4" /></span>
             Valor de mercado
           </dt>
           <dd class="mt-2 text-2xl" data-testid="portfolio-value"><Amount cents={summary.marketValueCents} /></dd>
         </div>
-        <div class="surface rounded-3xl p-5">
+        <div class="surface rounded-box p-5">
           <dt class="flex items-center gap-2 text-sm text-slate-300">
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name="wallet" class="h-4 w-4" /></span>
             Invertido
           </dt>
           <dd class="mt-2 text-2xl" data-testid="portfolio-cost"><Amount cents={summary.costCents} /></dd>
         </div>
-        <div class="surface rounded-3xl p-5">
+        <div class="surface rounded-box p-5">
           <dt class="flex items-center gap-2 text-sm text-slate-300">
             <span class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-500/10 text-slate-300"><Icon name={summary.gainCents < 0 ? 'trend-down' : 'trend-up'} class="h-4 w-4" /></span>
             Rentabilidad
@@ -49,7 +49,7 @@ const summary = summarizePortfolio(holdings);
       </dl>
 
       <h2 class="mb-5 mt-12 text-xl font-semibold text-white">Posiciones</h2>
-      <div class="surface overflow-x-auto rounded-[2rem]">
+      <div class="surface overflow-x-auto rounded-box">
         <table class="w-full min-w-[44rem] text-left text-sm" data-testid="holdings-table">
           <caption class="sr-only">Posiciones de la cartera</caption>
           <thead class="text-xs uppercase tracking-wider text-slate-400">

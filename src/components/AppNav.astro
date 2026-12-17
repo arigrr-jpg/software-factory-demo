@@ -56,7 +56,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 
   <nav
     aria-label="Principal"
-    class="fixed inset-x-3 bottom-3 z-40 rounded-2xl border border-white/10 bg-ink-800 p-1.5 shadow-lg shadow-black/10 lg:static lg:inset-auto lg:mx-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+    class="fixed inset-x-3 bottom-3 z-40 rounded-box border border-white/10 bg-ink-800 p-1.5 shadow-lg shadow-black/10 lg:static lg:inset-auto lg:mx-4 lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
   >
     <ul class="grid auto-cols-fr grid-flow-col gap-1 lg:flex lg:flex-col lg:gap-1.5">
       {links.map((link) => {
@@ -68,7 +68,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
               data-testid={link.testId}
               aria-current={active ? 'page' : undefined}
               class:list={[
-                'group flex flex-col items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium transition lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm',
+                'group flex flex-col items-center gap-1 rounded-control px-3 py-2 text-xs font-medium transition lg:flex-row lg:gap-3 lg:px-4 lg:py-3 lg:text-sm',
                 active
                   ? 'bg-orange-500 text-ink-950'
                   : 'text-slate-300 hover:bg-white/5 hover:text-white',
@@ -85,12 +85,12 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
   </nav>
 
   <div class="mt-auto hidden space-y-4 p-4 lg:block">
-    <div class="surface rounded-2xl p-5">
-      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-orange-500/10 text-orange-400"><Icon name="shield" /></span>
+    <div class="surface rounded-box p-5">
+      <span class="flex h-9 w-9 items-center justify-center rounded-box bg-orange-500/10 text-orange-400"><Icon name="shield" /></span>
       <p class="mt-3 text-sm font-semibold text-white">Tu dinero, en tiempo real</p>
       <p class="mt-1 text-xs leading-relaxed text-slate-300">Controla gastos, tarjetas y ahorro desde un único panel.</p>
     </div>
-    <div class="flex items-center gap-3 rounded-2xl border border-white/10 p-3">
+    <div class="flex items-center gap-3 rounded-box border border-white/10 p-3">
       <span class="flex h-10 w-10 items-center justify-center rounded-full bg-slate-500/15 text-sm font-bold text-white" aria-hidden="true">AM</span>
       <div class="min-w-0">
         <p class="truncate text-sm font-semibold text-white">Ana Martín</p>

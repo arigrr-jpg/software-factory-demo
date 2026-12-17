@@ -17,6 +17,13 @@
   --color-orange-600: #f76900;
   --color-orange-700: #bd4313;
   /* Asap (OFL): la alternativa libre más parecida a BankinterSans, servida desde @fontsource-variable/asap. */
+  /*
+   * Dos radios de esquina (ver style.instructions.md): caja para lo que agrupa contenido y control
+   * para botones y campos. Lo redondo sigue con `rounded-full`.
+   */
+  --radius-box: 0.5rem;
+  --radius-control: 0.75rem;
+
   --font-sans: "Asap Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
 
   /* Movimiento del diálogo "Proponer cambio" (se anula con prefers-reduced-motion, más abajo). */
@@ -98,7 +105,7 @@ html.dark {
     background-color: var(--page-bg);
     -webkit-font-smoothing: antialiased;
   }
-  :focus-visible { outline: 2px solid var(--color-orange-400); outline-offset: 3px; border-radius: 0.5rem; }
+  :focus-visible { outline: 2px solid var(--color-orange-400); outline-offset: 3px; }
 }
 
 @layer components {

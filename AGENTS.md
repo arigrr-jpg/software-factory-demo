@@ -48,6 +48,7 @@ BKT Bank (accounts, transactions, cards and a fictional investment portfolio at 
 ### Styling
 
 - Tailwind utility classes only, with the BKT Bank theme: `ink-*` tokens, orange accent, light/dark mode. See `style.instructions.md`.
+- Two corner radii from the theme: `rounded-box` (8 px) for whatever groups content and `rounded-control` (12 px) for buttons, button-like links and fields; `rounded-full` for what is round. The only exceptions are the Traza's chart marks, the card chip in `PaymentCard.astro` and the nav's `lg:rounded-none`. `src/lib/radius-norm.test.ts` fails on any other radius in `src/`.
 - Meet WCAG 2.1 AA; the E2E suite runs axe in both modes.
 
 ### GitHub Actions workflows

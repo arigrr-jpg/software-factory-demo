@@ -43,7 +43,7 @@ const changeLabel = (day: DailyBalance): string =>
 
     <div class="ml-16 mb-7">
       <div
-        class="relative h-44 rounded-lg outline-offset-4 sm:h-52"
+        class="relative h-44 rounded-box outline-offset-4 sm:h-52"
         tabindex="0"
         role="group"
         aria-label="Gráfica del saldo diario. Usa las flechas para recorrer los días."
@@ -105,7 +105,7 @@ const changeLabel = (day: DailyBalance): string =>
           aria-hidden="true"
         ></div>
         <div
-          class="surface pointer-events-none absolute top-0 z-10 hidden min-w-40 rounded-xl px-3 py-2 text-xs shadow-lg"
+          class="surface pointer-events-none absolute top-0 z-10 hidden min-w-40 rounded-box px-3 py-2 text-xs shadow-lg"
           data-chart-tooltip
           data-testid="balance-chart-tooltip"
           aria-live="polite"
