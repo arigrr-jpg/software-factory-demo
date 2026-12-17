@@ -87,7 +87,7 @@ test.describe('Investments page', () => {
         await expect(page.getByTestId('portfolio-weights')).toBeVisible();
     });
 
-    test('an unknown holding shows the BKT Bank 404', async ({ page }) => {
+    test('Investments - an unknown holding shows the BKT Bank 404', async ({ page }) => {
         const response = await page.goto('/investments/XYZ');
         expect(response?.status()).toBe(404);
         await expect(page.getByTestId('not-found')).toBeVisible();
