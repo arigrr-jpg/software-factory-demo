@@ -38,6 +38,7 @@ Todos los comandos `npm` se ejecutan desde `app/`. Las reglas del repo (rama `ma
 
 - Solo utilidades Tailwind; tema oscuro (tokens `ink-*` en `global.css`), acento **naranja** (`orange`) con matices violeta/coral. Nunca logos ni texto de marcas reales.
 - Tema claro/oscuro: clase `dark` en `<html>` (script anti-parpadeo en `Layout.astro`, botón `theme-toggle` en `AppNav.astro`, preferencia en `localStorage`). `global.css` remapea tokens en claro; las superficies que siguen oscuras llevan `.on-dark`. Prueba axe en ambos temas.
+- Dos radios de esquina del tema: `rounded-box` (8 px) para lo que agrupa contenido y `rounded-control` (12 px) para botones, enlaces con aspecto de botón y campos; `rounded-full` para lo redondo. Solo quedan fuera las marcas de los gráficos de la Traza, el chip de `PaymentCard.astro` y el `lg:rounded-none` de la navegación. `src/lib/radius-norm.test.ts` falla con cualquier otro radio en `src/`.
 - Superficies con `.glass`; textos sobre gradientes naranja en `ink-950` (contraste AA).
 - Cumple WCAG 2.1 AA (los tests e2e ejecutan axe).
 - Interfaz en español (`lang="es"`).
