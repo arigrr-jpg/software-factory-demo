@@ -4,7 +4,7 @@ test.describe('Account page', () => {
     test('Copy IBAN - copies the IBAN without spaces and announces it', async ({ page, context }) => {
         await context.grantPermissions(['clipboard-read', 'clipboard-write']);
         await page.goto('/accounts/1');
-        await expect(page.getByTestId('account-iban')).toHaveText('ES00 018 200 000 000 000 000 01');
+        await expect(page.getByTestId('account-iban')).toHaveText('ES00 0182 0000 0000 0000 0001');
 
         await page.getByRole('button', { name: 'Copiar IBAN' }).click();
 
