@@ -7,18 +7,13 @@ describe('formatIban', () => {
         ['DE00123456789', 'DE00 1234 5678 9'],
         ['ES00', 'ES00'],
         ['ES0', 'ES0'],
+        ['GB00123456789012345678901234', 'GB00 1234 5678 9012 3456 7890 1234'],
     ])('groups %s in blocks of four from the first character', (iban, expected) => {
         expect(formatIban(iban)).toBe(expected);
     });
 
     it('returns an empty IBAN unchanged', () => {
         expect(formatIban('')).toBe('');
-    });
-
-    it('never leaves a block longer than four characters', () => {
-        const blocks = formatIban('GB00123456789012345678901234').split(' ');
-        expect(blocks.every((block) => block.length <= 4)).toBe(true);
-        expect(blocks.slice(0, -1).every((block) => block.length === 4)).toBe(true);
     });
 });
 
