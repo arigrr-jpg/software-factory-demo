@@ -3,7 +3,7 @@ import { createTestDatabase } from '../../db/test-helpers';
 import { holdings } from '../../db/schema';
 import type { Database } from './db';
 import type { HoldingRow } from '../../db/schema';
-import { getAllHoldings, portfolioWeights, summarizePortfolio, valueHolding } from './investments';
+import { getAllHoldings, percentOf, portfolioWeights, summarizePortfolio, valueHolding } from './investments';
 
 function row(id: number, symbol: string, units: number, priceCents: number, averageCostCents: number = priceCents): HoldingRow {
     return { id, symbol, name: `Name ${symbol}`, type: 'Acción', units, averageCostCents, priceCents };
@@ -89,5 +89,15 @@ describe('portfolioWeights', () => {
     it('weighs every holding 0 when the portfolio is worth nothing', () => {
         const list = [row(1, 'A', 0, 1000), row(2, 'B', 5, 0)].map(valueHolding);
         expect(portfolioWeights(list).map((w) => w.weightPercent)).toEqual([0, 0]);
+    });
+});
+
+describe('percentOf', () => {
+    it('gives the part as an unrounded percent of the whole', () => {
+        expect(percentOf(-170, 1600)).toBe(-10.625);
+    });
+
+    it('gives 0 when the whole is 0', () => {
+        expect(percentOf(500, 0)).toBe(0);
     });
 });

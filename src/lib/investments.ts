@@ -29,12 +29,17 @@ export interface PortfolioSummary {
     gainPercent: number;
 }
 
+/** `part` as a percent of `whole`, unrounded, for display only; 0 when `whole` is 0. */
+export function percentOf(part: number, whole: number): number {
+    return whole === 0 ? 0 : (part * 100) / whole;
+}
+
 /** Value one holding row: units × price and units × average cost. */
 export function valueHolding(row: HoldingRow): Holding {
     const marketValueCents = row.units * row.priceCents;
     const costCents = row.units * row.averageCostCents;
     const gainCents = marketValueCents - costCents;
-    return { ...row, marketValueCents, costCents, gainCents, gainPercent: costCents === 0 ? 0 : (gainCents * 100) / costCents };
+    return { ...row, marketValueCents, costCents, gainCents, gainPercent: percentOf(gainCents, costCents) };
 }
 
 /** Every holding in the portfolio, valued, ordered by name then id. */
@@ -52,7 +57,7 @@ export function summarizePortfolio(list: Holding[]): PortfolioSummary {
         marketValueCents,
         costCents,
         gainCents,
-        gainPercent: costCents === 0 ? 0 : (gainCents * 100) / costCents,
+        gainPercent: percentOf(gainCents, costCents),
     };
 }
 
@@ -64,7 +69,7 @@ export function portfolioWeights(list: Holding[]): HoldingWeight[] {
             symbol: h.symbol,
             name: h.name,
             marketValueCents: h.marketValueCents,
-            weightPercent: totalCents === 0 ? 0 : (h.marketValueCents * 100) / totalCents,
+            weightPercent: percentOf(h.marketValueCents, totalCents),
         }))
         .sort((a, b) => b.marketValueCents - a.marketValueCents || (a.symbol < b.symbol ? -1 : a.symbol > b.symbol ? 1 : 0));
 }
